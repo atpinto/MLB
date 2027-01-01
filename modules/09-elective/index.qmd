@@ -1,0 +1,79 @@
+---
+title: "Module 9: Elective topic"
+engine: knitr
+format:
+  html:
+    toc: false
+    fig-cap-location: margin
+  # Printable notes (index.pdf), linked from the page
+  typst:
+    papersize: a4
+    margin: {x: 2cm, y: 2cm}
+    fontsize: 10.5pt
+    toc: true
+    toc-depth: 2
+    fig-cap-location: bottom
+    filters: [../../_pdf/mlb-pdf.lua]
+---
+
+```{r}
+#| label: setup
+#| include: false
+source(file.path(Sys.getenv("QUARTO_PROJECT_DIR", "../.."), "_setup.R"))
+```
+
+::::: {.week-plan}
+
+:::: {.plan-objectives}
+## Learning objectives
+
+By the end of this module you should be able to:
+
+1. Learn a machine learning method on your own from a paper, a book chapter or a package's documentation
+2. Explain the method in plain language: what it assumes, how it is tuned, and when it helps
+3. Compare it fairly with a method from Modules 1 to 8 on the same data
+
+::::
+
+:::: {.plan-activities}
+## Activities
+
+| | Activity | Where | Objectives |
+|-|----------|-------|:----------:|
+| ☐ | Pick a method | [9.1](topics.qmd) | 1 |
+| ☐ | Compare two methods on the same folds | [9.2](comparison.qmd) | 3 |
+
+::::
+
+:::::
+
+::: {.column-margin}
+**Assessment.** The elective topic is part of the second major assignment. The task and the marking are in Canvas.
+:::
+
+::: {.content-visible when-format="html"}
+## The notes for this module {.unnumbered}
+
+::: {.subpage-list}
+1. [**9.1** Choosing a topic](topics.qmd)
+2. [**9.2** A fair comparison](comparison.qmd)
+:::
+:::
+
+<!-- The PDF (index.pdf) is the whole module in one document: -->
+::: {.content-visible when-format="typst"}
+## 9.1 Choosing a topic {#topics}
+
+{{< include _topics.qmd >}}
+
+## 9.2 A fair comparison {#comparison}
+
+{{< include _comparison.qmd >}}
+
+```{r}
+#| echo: false
+#| results: asis
+# PDF appendix: quick-check answers and the data dictionaries
+dataset_modals()
+```
+:::

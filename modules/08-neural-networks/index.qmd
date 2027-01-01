@@ -1,0 +1,127 @@
+---
+title: "Module 8: Neural networks and deep learning"
+engine: knitr
+webr:
+  packages: ["nnet"]
+format:
+  live-html:
+    toc: false
+    fig-cap-location: margin
+  # Printable notes (index.pdf), linked from the page
+  typst:
+    papersize: a4
+    margin: {x: 2cm, y: 2cm}
+    fontsize: 10.5pt
+    toc: true
+    toc-depth: 2
+    fig-cap-location: bottom
+    filters: [../../_pdf/mlb-pdf.lua]
+---
+
+{{< include ../../_extensions/r-wasm/live/_knitr.qmd >}}
+
+```{r}
+#| label: setup
+#| include: false
+source(file.path(Sys.getenv("QUARTO_PROJECT_DIR", "../.."), "_setup.R"))
+```
+
+<!-- The interactive picture at the top of the web page. The drawing is START[8] in design/widgets.js. -->
+::: {.opening-picture alt="A small neural network: inputs on the left, two hidden layers, and a predicted probability on the right."}
+Two measurements go in on the left and a probability comes out on the right. Move over the picture to change the [**inputs**]{.cp}, and follow the signal through the hidden layers to the [**output**]{.co}.
+:::
+
+::::: {.week-plan}
+
+:::: {.plan-objectives}
+## Learning objectives
+
+By the end of this module you should be able to:
+
+1. Describe a neural network as a chain of simple regressions with an activation function
+2. Explain how a network is trained: loss, gradient descent, backpropagation, and how overfitting is controlled
+3. Fit and tune a network in R, and compare it fairly with simpler models
+4. Explain in general terms how convolutional networks and transformers work
+5. Explain how a large language model generates text, and where it can and can't be trusted in health research
+6. Use TabPFN for a small or medium table, and explain why it needs no tuning
+
+::::
+
+:::: {.plan-activities}
+## Activities
+
+| | Activity | Where | Objectives |
+|-|----------|-------|:----------:|
+| ☐ | One neuron, then many | [8.1](neurons.qmd) | 1 |
+| ☐ | Loss, gradient descent and regularisation | [8.2](training.qmd) | 2 |
+| ☐ | Fit, tune and compare | [8.3](networks-in-r.qmd) | 3 |
+| ☐ | Convolutions, sequences and attention | [8.4](deep-learning.qmd) | 4 |
+| ☐ | Predict the next token | [8.5](llm.qmd) | 5 |
+| ☐ | Use them, and check them | [8.6](llm-research.qmd) | 5 |
+| ☐ | A network that has already seen millions of datasets | [8.7](tabpfn.qmd) | 6 |
+| ☐ | Practice and homework on neural networks | [8.8](exercises.qmd) | All |
+
+::::
+
+:::::
+
+::: {.column-margin}
+**Readings.** The 1st edition of ISLR has no chapter on neural networks. Each page of this module lists free readings.
+:::
+
+::: {.content-visible when-format="html"}
+## The notes for this module {.unnumbered}
+
+::: {.subpage-list}
+1. [**8.1** From regression to neural networks](neurons.qmd)
+2. [**8.2** How a network learns](training.qmd)
+3. [**8.3** Neural networks in R](networks-in-r.qmd)
+4. [**8.4** Deep learning for images and sequences](deep-learning.qmd)
+5. [**8.5** Large language models: how they work](llm.qmd)
+6. [**8.6** Large language models in health research](llm-research.qmd)
+7. [**8.7** TabPFN: a foundation model for tables](tabpfn.qmd)
+8. [**8.8** Exercises and homework](exercises.qmd)
+:::
+:::
+
+<!-- The PDF (index.pdf) is the whole module in one document: -->
+::: {.content-visible when-format="typst"}
+## 8.1 From regression to neural networks {#neurons}
+
+{{< include _neurons.qmd >}}
+
+## 8.2 How a network learns {#training}
+
+{{< include _training.qmd >}}
+
+## 8.3 Neural networks in R {#networks-in-r}
+
+{{< include _networks-in-r.qmd >}}
+
+## 8.4 Deep learning for images and sequences {#deep-learning}
+
+{{< include _deep-learning.qmd >}}
+
+## 8.5 Large language models: how they work {#llm}
+
+{{< include _llm.qmd >}}
+
+## 8.6 Large language models in health research {#llm-research}
+
+{{< include _llm-research.qmd >}}
+
+## 8.7 TabPFN: a foundation model for tables {#tabpfn}
+
+{{< include _tabpfn.qmd >}}
+
+## 8.8 Exercises and homework {#exercises}
+
+{{< include _exercises.qmd >}}
+
+```{r}
+#| echo: false
+#| results: asis
+# PDF appendix: quick-check answers and the data dictionaries
+dataset_modals()
+```
+:::

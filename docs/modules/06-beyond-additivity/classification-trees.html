@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>6.2 Classification trees | MLB</title>
+<meta name="generator" content="Quarto, MLB design">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="../../images/favicon.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=IBM+Plex+Sans:wght@400;500;600&family=Spectral:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css"><link rel="stylesheet" href="../../design/style.css"></head>
+<body data-root="../../" data-n="6" data-page="classification-trees">
+<div class="bar pad"><a class="logo" href="../../index.html" aria-label="Unit home"><img src="../../images/bca-logo.png" width="440" height="435" alt="Biostatistics Collaboration of Australia"></a><button class="menu" id="menu"><i></i>Modules</button><nav aria-label="Sections in this module"><a href="index.html">Overview</a><a href="regression-trees.html">6.1 Regression trees</a><a href="classification-trees.html" class="on" aria-current="page">6.2 Classification trees</a><a href="bagging.html">6.3 Bagging</a><a href="random-forests.html">6.4 Random forests</a><a href="boosting.html">6.5 Boosting</a><a href="svm.html">6.6 SVM</a><a href="exercises.html">6.7 Exercises</a></nav><div class="seg" id="lang" role="group" aria-label="R framework shown in the code"><button data-k="caret" aria-pressed="true">caret</button><button data-k="tidymodels" aria-pressed="false">tidymodels</button></div></div>
+<dialog class="draw" id="dlg" aria-label="All modules"><header><strong>Machine Learning for Biostatistics</strong><button id="shut">Close</button></header><div class="find"><label for="find">Search the notes</label><input type="search" id="find" autocomplete="off"><div id="found" aria-live="polite"></div></div><ol id="mods"><li><a href="../../index.html"><b></b><span>Unit home</span></a></li><li><a href="../../modules/01-introduction/index.html"><b>1</b><span>Introduction to machine learning</span></a></li><li><a href="../../modules/02-regression-classification/index.html"><b>2</b><span>Regression and classification</span></a></li><li><a href="../../modules/03-resampling/index.html"><b>3</b><span>Resampling methods</span></a></li><li><a href="../../modules/04-regularisation/index.html"><b>4</b><span>Regularisation and model selection</span></a></li><li><a href="../../modules/05-beyond-linearity/index.html"><b>5</b><span>Beyond linearity</span></a></li><li><a href="../../modules/06-beyond-additivity/index.html" class="on"><b>6</b><span>Beyond additivity</span></a></li><li><a href="../../modules/07-unsupervised/index.html"><b>7</b><span>Unsupervised learning</span></a></li><li><a href="../../modules/08-neural-networks/index.html"><b>8</b><span>Neural networks and deep learning</span></a></li><li><a href="../../modules/09-elective/index.html"><b>9</b><span>Elective topic</span></a></li></ol></dialog>
+<dialog class="pop" id="zoom" aria-label="Enlarged figure"><header><strong>Figure</strong><button data-close>Close</button></header><div class="pb"></div></dialog>
+<main>
+<section class="s pad" id="classification-trees"><div class="crumb"><a href="index.html">Module 6: Beyond additivity</a><div class="get"><a class="btn nx" href="index.pdf">Download the notes (PDF)</a></div></div><div class="sh"><h2><small>6.2</small>Classification trees</h2><div class="key"><p>A classification tree works in the same way, but each leaf predicts its most common category. It looks for splits that make the groups <strong>pure</strong>, and it measures purity with the Gini index or the entropy.</p></div></div><div class="row r2"><div class="tx stackd0"><p>The RSS makes no sense for categories. Let <span class="math inline">\(\hat p_{mk}\)</span> be the proportion of people of category <span class="math inline">\(k\)</span> in node <span class="math inline">\(m\)</span>. Three ways to measure how mixed a node is:</p></div><div class="stackd"><div class="scroll"><table>
+<thead>
+<tr>
+<th>Measure</th>
+<th>Formula</th>
+<th>Two categories, half and half</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Misclassification error</td>
+<td><span class="math inline">\(1 - \max_k \hat p_{mk}\)</span></td>
+<td>0.5</td>
+</tr>
+<tr>
+<td>Gini index</td>
+<td><span class="math inline">\(\sum_k \hat p_{mk}(1 - \hat p_{mk})\)</span></td>
+<td>0.5</td>
+</tr>
+<tr>
+<td>Entropy</td>
+<td><span class="math inline">\(-\sum_k \hat p_{mk}\log \hat p_{mk}\)</span></td>
+<td>0.69</td>
+</tr>
+</tbody>
+</table></div></div></div><div class="row r2 mid"><div class="tx stackd0"><p>All three are zero when everyone in the node belongs to the same category, and largest when the categories are equally mixed.</p><div class="readb"><b>Reading</b><p>ISLR, sections 8.1.2 to 8.1.4.</p></div></div><div class="stackd"><figure class="fig" id="fig-gini"><div class="wh"><button class="zoom" aria-label="Enlarge figure"><img alt="Three curves that are zero at 0 and 1 and highest at one half. The misclassification error is a triangle, the other two are rounded." height="792" loading="lazy" src="classification-trees_files/figure-html/fig-gini-1.png" width="1540"/></button></div><figcaption><strong>Figure 6.2</strong> The three measures for two categories, against the proportion in the first one. The entropy is divided by 2 log 2, so that all the curves reach 0.5.</figcaption><details class="src"><summary>Code for this figure</summary><pre tabindex="0">p &lt;- seq(0.001, 0.999, 0.001)
+d &lt;- rbind(data.frame(p, v = pmin(p, 1 - p), m = "Misclassification"),
+           data.frame(p, v = 2 * p * (1 - p), m = "Gini index"),
+           data.frame(p, v = -(p * log(p) + (1 - p) * log(1 - p)) / (2 * log(2)), m = "Entropy (scaled)"))
+ggplot(d, aes(p, v, colour = m)) + geom_line(linewidth = 1) +
+  scale_colour_manual(values = c(mlb_orange, mlb_blue, mlb_green)) +
+  labs(x = "Proportion in the first category", y = "Impurity", colour = NULL)</pre></details></figure></div></div><div class="row"><div class="tx"><p>To <em>grow</em> a tree we use the Gini index or the entropy, because they reward a split that makes one of the groups purer even when the predicted category does not change. To <em>prune</em> it, the misclassification error is also reasonable if the aim is to classify well.</p></div></div><div class="row rt"><div class="tx stackd0"><h3 id="one-split-by-hand">One split by hand</h3><p>A node has 100 people, 40 with the disease. A split sends 50 to the left, 35 of them with the disease, and 50 to the right, 5 with the disease.</p></div><div class="stackd"><div class="live"><div class="ex runme"><div class="code"><header><span>R</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="4" aria-label="R code: live example">gini &lt;- function(p) 2 * p * (1 - p)                # two categories
+before &lt;- gini(40 / 100)
+after  &lt;- 50/100 * gini(35 / 50) + 50/100 * gini(5 / 50)   # weighted by the size
+c(before = before, after = after, gain = before - after)</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0">before  after   gain 
+  0.48   0.30   0.18</pre></div><template class="su"></template></div></div></div></div><div class="row"><div class="tx"><p>The tree tries all the predictors and cut-points, and takes the split with the largest gain.</p></div></div><div class="row blk"><h3 id="example-coronary-heart-disease">Example: coronary heart disease</h3><div class="stackd"><div class="live"><div class="ex runme"><div class="code"><header><span>R</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="9" aria-label="R code: live example">library(rpart)
+library(rpart.plot)
+heart &lt;- read.csv(&quot;https://raw.githubusercontent.com/atpinto/MLB/main/data/SA_heart.csv&quot;)
+heart &lt;- heart[, names(heart) != &quot;id&quot;]
+heart$chd &lt;- factor(ifelse(heart$chd == 1, &quot;yes&quot;, &quot;no&quot;), levels = c(&quot;yes&quot;, &quot;no&quot;))
+
+set.seed(1974)
+big  &lt;- rpart(chd ~ ., data = heart, control = rpart.control(cp = 0.005))
+round(big$cptable, 3)</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0">     CP nsplit rel error xerror  xstd
+1 0.125      0     1.000  1.000 0.064
+2 0.100      1     0.875  1.019 0.064
+3 0.062      2     0.775  0.875 0.062
+4 0.025      3     0.713  0.819 0.061
+5 0.019      5     0.663  0.775 0.060
+6 0.013      7     0.625  0.781 0.060
+7 0.009      8     0.613  0.812 0.060
+8 0.006     16     0.531  0.869 0.062
+9 0.005     19     0.513  0.919 0.063
+
+tree &lt;- rpart::prune(big, cp = 0.02)
+rpart.plot(tree, extra = 104, box.palette = "OrBu", roundint = FALSE)</pre><div class="wh"><img alt="" height="990" loading="lazy" src="classification-trees_files/figure-html/ctree-1.png" width="1540"/></div></div><template class="su"></template></div></div></div></div><div class="row r2 mid"><div class="tx stackd0"><p>Each box shows the predicted category, the proportion in each category, and the percentage of all the men who are there. Follow the questions from the top. Notice that the questions after the first one are not the same on the two sides: that is an interaction.</p></div><div class="stackd"><div class="noteb"><b>Two settings of <code>rpart()</code></b><p><code>parms = list(split = "information")</code> uses the entropy in place of the Gini index, and the trees are usually similar. <code>parms = list(loss = ...)</code> makes one kind of mistake more costly than the other, which is useful when missing a case is worse than a false alarm.</p></div></div></div><div class="row blk"><h3 id="with-a-framework">With a framework</h3><div class="stackd"><div class="live"><div class="ex runme" data-l="caret"><div class="code"><header><span>caret</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="7" aria-label="R code: live example">library(caret)
+set.seed(1974)
+fit &lt;- train(chd ~ ., data = heart, method = &quot;rpart&quot;, metric = &quot;ROC&quot;,
+             tuneGrid  = data.frame(cp = c(0.002, 0.005, 0.01, 0.02, 0.03, 0.05, 0.1)),
+             trControl = trainControl(method = &quot;repeatedcv&quot;, number = 10, repeats = 5,
+                                      classProbs = TRUE, summaryFunction = twoClassSummary))
+fit$results[, c(&quot;cp&quot;, &quot;ROC&quot;, &quot;Sens&quot;, &quot;Spec&quot;)]</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again. The first run downloads R and the packages, which can take a minute or two.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0">     cp    ROC   Sens   Spec
+1 0.002 0.6957 0.5038 0.7543
+2 0.005 0.6936 0.4863 0.7669
+3 0.010 0.6922 0.4662 0.7969
+4 0.020 0.6785 0.4412 0.8417
+5 0.030 0.6618 0.4662 0.8423
+6 0.050 0.6626 0.4300 0.8523
+7 0.100 0.6332 0.3837 0.8169</pre></div><template class="su">heart &lt;- read.csv(&quot;https://raw.githubusercontent.com/atpinto/MLB/main/data/SA_heart.csv&quot;)
+heart &lt;- heart[, names(heart) != &quot;id&quot;]
+heart$chd &lt;- factor(ifelse(heart$chd == 1, &quot;yes&quot;, &quot;no&quot;), levels = c(&quot;yes&quot;, &quot;no&quot;))</template></div><div class="ex runme" data-l="tidymodels" hidden><div class="code"><header><span>tidymodels</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="10" aria-label="R code: live example">library(tidymodels)
+set.seed(1974)
+folds &lt;- vfold_cv(heart, v = 10, repeats = 5, strata = chd)
+tree_spec &lt;- decision_tree(cost_complexity = tune()) |&gt;
+  set_engine(&quot;rpart&quot;) |&gt; set_mode(&quot;classification&quot;)
+res &lt;- workflow(chd ~ ., tree_spec) |&gt;
+  tune_grid(folds, metrics = metric_set(roc_auc, sens, spec),
+            grid = tibble(cost_complexity = c(0.002, 0.005, 0.01, 0.02, 0.03, 0.05, 0.1)))
+collect_metrics(res) |&gt; select(cost_complexity, .metric, mean) |&gt;
+  pivot_wider(names_from = .metric, values_from = mean)</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again. The first run downloads R and the packages, which can take a minute or two.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0"># A tibble: 7 × 4
+  cost_complexity roc_auc  sens  spec
+            &lt;dbl&gt;   &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt;
+1           0.002   0.697 0.492 0.750
+2           0.005   0.697 0.485 0.763
+3           0.01    0.707 0.491 0.795
+4           0.02    0.697 0.482 0.851
+5           0.03    0.674 0.484 0.855
+6           0.05    0.663 0.432 0.854
+7           0.1     0.636 0.435 0.790</pre></div><template class="su">heart &lt;- read.csv(&quot;https://raw.githubusercontent.com/atpinto/MLB/main/data/SA_heart.csv&quot;)
+heart &lt;- heart[, names(heart) != &quot;id&quot;]
+heart$chd &lt;- factor(ifelse(heart$chd == 1, &quot;yes&quot;, &quot;no&quot;), levels = c(&quot;yes&quot;, &quot;no&quot;))</template></div></div></div></div><div class="row r2"><div class="tx stackd0"><h3 id="good-and-bad">Good and bad</h3><p><strong>Good:</strong> a small tree is the easiest model to explain to a patient or a clinician. It handles categorical predictors, interactions and missing values, and the units don’t matter.</p><p><strong>Bad:</strong> it does not predict as well as other methods, and it is <strong>unstable</strong>. Grow the tree in two halves of the same data and you may get two different stories:</p></div><div class="stackd"><figure class="fig" id="fig-unstable"><div class="wh"><button class="zoom" aria-label="Enlarge figure"><img alt="Two trees side by side, with different questions." height="880" loading="lazy" src="classification-trees_files/figure-html/fig-unstable-1.png" width="2200"/></button></div><figcaption><strong>Figure 6.3</strong> Trees grown with two random halves of the same 462 men.</figcaption><details class="src"><summary>Code for this figure</summary><pre tabindex="0">set.seed(1974)
+half &lt;- sample(nrow(heart), nrow(heart) / 2)
+par(mfrow = c(1, 2))
+for (i in list(half, -half))
+  rpart.plot::rpart.plot(rpart::rpart(chd ~ ., data = heart[i, ], control = rpart::rpart.control(cp = 0.03)),
+                         extra = 104, box.palette = "OrBu", roundint = FALSE)</pre></details></figure></div></div><div class="row"><div class="tx"><p>That is high variance. The next three sections turn this weakness into a strength, by using many trees.</p></div></div><div class="qc" data-qs><h3>Quick check</h3><div class="qs"><div class="q" data-i="0"><p>A node has 8 people with the disease and 2 without. What is its Gini index, p₁(1 − p₁) + p₂(1 − p₂)?</p><div class="num"><input type="text" inputmode="decimal" id="q6-4" aria-label="Your answer" data-a="0.32" data-t="0.001"><button class="btn">Check</button></div><template><span>0.8 × 0.2 + 0.2 × 0.8 = 0.32.</span></template><div class="why" aria-live="polite"></div></div><div class="q" data-i="1"><p>When is the entropy of a node equal to zero?</p><label data-ok="0" data-k="1"><input type="radio" name="q6-5" value="1"><span>When the categories are equally common</span></label><label data-ok="1" data-k="2"><input type="radio" name="q6-5" value="2"><span>When everyone is in the same category</span></label><label data-ok="0" data-k="3"><input type="radio" name="q6-5" value="3"><span>Never</span></label><template><span data-k="1">That is where it is largest.</span><span data-k="2">A pure node has no uncertainty.</span><span data-k="3">It is zero in a pure node.</span></template><div class="why" aria-live="polite"></div></div><div class="q" data-i="2"><p>The left side of a tree asks about age and the right side about tobacco. What does this show?</p><label data-ok="0" data-k="1"><input type="radio" name="q6-6" value="1"><span>The tree is wrong</span></label><label data-ok="1" data-k="2"><input type="radio" name="q6-6" value="2"><span>An interaction: the effect of a predictor depends on the group you are in</span></label><label data-ok="0" data-k="3"><input type="radio" name="q6-6" value="3"><span>Age and tobacco are correlated</span></label><template><span data-k="1">It is a normal result.</span><span data-k="2">No need to specify it beforehand.</span><span data-k="3">The tree says nothing directly about that.</span></template><div class="why" aria-live="polite"></div></div></div></div><nav class="pager" aria-label="Previous and next page"><a class="pv" href="regression-trees.html"><small>Previous</small>6.1 Regression trees</a><a class="nt" href="bagging.html"><small>Next</small>6.3 Bagging</a></nav></section>
+</main>
+<footer class="pad">Machine Learning for Biostatistics · <a href="https://profiles.sydney.edu.au/armando.teixeira-pinto">Teixeira-Pinto A</a></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script>const RX={"packages": ["rpart", "randomForest"], "live": "", "ex": {}};</script>
+<script src="../../design/lib.js"></script><script src="../../design/rlive.js"></script><script src="../../design/app.js"></script>
+</body></html>

@@ -1,0 +1,136 @@
+<!-- Section 7.4. Included by exercises.qmd (web page) and index.qmd (PDF notes). -->
+
+::: {.key-idea}
+There is no outcome to check your answer against. Describe what you find, test how stable it is, and be modest in the conclusions.
+:::
+
+### Practice in your browser {#practice-in-your-browser}
+
+```{webr}
+#| setup: true
+#| exercise: [ex1, ex2, ex3]
+fat <- read.csv("https://raw.githubusercontent.com/atpinto/MLB/main/data/fat.csv")
+body <- fat[fat$height > 40, c("neck", "chest", "abdom", "hip", "thigh", "knee", "ankle", "biceps", "forearm", "wrist")]
+```
+
+The data loaded are `body`, with ten body circumferences (in cm) of 251 men.
+
+#### Exercise 1: variance explained
+
+What proportion of the variance of the ten standardised circumferences does the first principal component explain?
+
+```{webr}
+#| exercise: ex1
+pc <- prcomp(body, scale. = ______)
+pc$sdev[1]^2 / ______(pc$sdev^2)
+```
+
+::: {.hint exercise="ex1"}
+The variance of a component is its sdev squared. Divide by the total.
+:::
+
+::: {.solution exercise="ex1"}
+```r
+pc <- prcomp(body, scale. = TRUE)
+pc$sdev[1]^2 / sum(pc$sdev^2)
+```
+:::
+
+```{webr}
+#| exercise: ex1
+#| check: true
+p <- prcomp(body, scale. = TRUE); target <- p$sdev[1]^2 / sum(p$sdev^2)
+if (is.numeric(.result) && length(.result) == 1 && abs(.result - target) < 1e-8) {
+  list(correct = TRUE, message = sprintf("Correct! It explains %.0f%%. The circumferences go up and down together, so this component is the overall size.", 100 * target))
+} else list(correct = FALSE, message = "Standardise the variables, and divide by the sum of the variances.")
+```
+
+#### Exercise 2: K-means
+
+Divide the men into 3 clusters, with the standardised variables and 20 random starts. Give the size of the largest cluster.
+
+```{webr}
+#| exercise: ex2
+set.seed(4)
+km <- kmeans(scale(body), centers = ______, nstart = ______)
+max(km$______)
+```
+
+::: {.hint exercise="ex2"}
+km$size has the number of people in each cluster.
+:::
+
+::: {.solution exercise="ex2"}
+```r
+set.seed(4)
+km <- kmeans(scale(body), centers = 3, nstart = 20)
+max(km$size)
+```
+:::
+
+```{webr}
+#| exercise: ex2
+#| check: true
+set.seed(4)
+target <- max(kmeans(scale(body), centers = 3, nstart = 20)$size)
+if (is.numeric(.result) && length(.result) == 1 && .result == target) {
+  list(correct = TRUE, message = sprintf("Correct! The largest cluster has %d men. Look at km$centers: the clusters are small, medium and large men.", target))
+} else list(correct = FALSE, message = "Use centers = 3, nstart = 20, and the size of each cluster.")
+```
+
+#### Exercise 3: cut a tree
+
+Use hierarchical clustering with Ward's linkage and cut the tree into 3 clusters. How many men are in the **smallest** cluster?
+
+```{webr}
+#| exercise: ex3
+hc <- hclust(dist(scale(body)), method = "ward.D2")
+cl <- ______(hc, k = ______)
+min(table(cl))
+```
+
+::: {.hint exercise="ex3"}
+The function that cuts a tree is cutree().
+:::
+
+::: {.solution exercise="ex3"}
+```r
+hc <- hclust(dist(scale(body)), method = "ward.D2")
+cl <- cutree(hc, k = 3)
+min(table(cl))
+```
+:::
+
+```{webr}
+#| exercise: ex3
+#| check: true
+target <- min(table(cutree(hclust(dist(scale(body)), method = "ward.D2"), k = 3)))
+if (is.numeric(.result) && length(.result) == 1 && .result == target) {
+  list(correct = TRUE, message = sprintf("Correct! It has %d men.", target))
+} else list(correct = FALSE, message = "Use cutree() with k = 3.")
+```
+
+### Homework {#homework}
+
+1. With `r dataset("fat")`, take the ten circumferences (`neck` to `wrist`).
+   a. How many principal components do you need to explain 90% of the variance?
+   b. Interpret the loadings of the first two.
+   c. Predict `brozek` with the first 1, 2, 3, … components, and choose how many by cross-validation. Compare the error with the lasso on the original variables.
+2. With `r dataset("SBI")`, cluster the children by `age`, `fever_hours`, `wcc`, `pct` and `crp`.
+   a. Use K-means on the original values, and then on `log(x + 1)` of the last three, always standardised. What changes?
+   b. Choose K with the silhouette.
+   c. Compare the clusters with the diagnosis in `sbi`. Would they be useful to a doctor?
+3. Create 200 people with 5 independent variables from a standard normal distribution, so there are no clusters at all. Use K-means with K = 3, and plot the first two principal components coloured by cluster. Would the picture convince a careless reader?
+
+### Summary
+
+::: {.callout-tip}
+### This module's key concepts
+
+1. Unsupervised learning looks for structure without an outcome, so there is no test error to check the answer.
+2. Principal components are uncorrelated weighted sums of the variables, in order of variance. Loadings describe the component and scores describe the people.
+3. K-means needs K in advance, and many random starts.
+4. Hierarchical clustering gives a tree that can be cut at any height. The linkage matters.
+5. Standardise, unless you have a good reason not to.
+6. An algorithm will always find clusters. Check that they are stable and useful.
+:::

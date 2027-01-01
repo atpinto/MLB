@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>8.3 Neural networks in R | MLB</title>
+<meta name="generator" content="Quarto, MLB design">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="../../images/favicon.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=IBM+Plex+Sans:wght@400;500;600&family=Spectral:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css"><link rel="stylesheet" href="../../design/style.css"></head>
+<body data-root="../../" data-n="8" data-page="networks-in-r">
+<div class="bar pad"><a class="logo" href="../../index.html" aria-label="Unit home"><img src="../../images/bca-logo.png" width="440" height="435" alt="Biostatistics Collaboration of Australia"></a><button class="menu" id="menu"><i></i>Modules</button><nav aria-label="Sections in this module"><a href="index.html">Overview</a><a href="neurons.html">8.1 Neurons and layers</a><a href="training.html">8.2 Training</a><a href="networks-in-r.html" class="on" aria-current="page">8.3 In R</a><a href="deep-learning.html">8.4 Images and sequences</a><a href="llm.html">8.5 LLMs: how they work</a><a href="llm-research.html">8.6 LLMs in research</a><a href="tabpfn.html">8.7 TabPFN</a><a href="exercises.html">8.8 Exercises</a></nav><div class="seg" id="lang" role="group" aria-label="R framework shown in the code"><button data-k="caret" aria-pressed="true">caret</button><button data-k="tidymodels" aria-pressed="false">tidymodels</button></div></div>
+<dialog class="draw" id="dlg" aria-label="All modules"><header><strong>Machine Learning for Biostatistics</strong><button id="shut">Close</button></header><div class="find"><label for="find">Search the notes</label><input type="search" id="find" autocomplete="off"><div id="found" aria-live="polite"></div></div><ol id="mods"><li><a href="../../index.html"><b></b><span>Unit home</span></a></li><li><a href="../../modules/01-introduction/index.html"><b>1</b><span>Introduction to machine learning</span></a></li><li><a href="../../modules/02-regression-classification/index.html"><b>2</b><span>Regression and classification</span></a></li><li><a href="../../modules/03-resampling/index.html"><b>3</b><span>Resampling methods</span></a></li><li><a href="../../modules/04-regularisation/index.html"><b>4</b><span>Regularisation and model selection</span></a></li><li><a href="../../modules/05-beyond-linearity/index.html"><b>5</b><span>Beyond linearity</span></a></li><li><a href="../../modules/06-beyond-additivity/index.html"><b>6</b><span>Beyond additivity</span></a></li><li><a href="../../modules/07-unsupervised/index.html"><b>7</b><span>Unsupervised learning</span></a></li><li><a href="../../modules/08-neural-networks/index.html" class="on"><b>8</b><span>Neural networks and deep learning</span></a></li><li><a href="../../modules/09-elective/index.html"><b>9</b><span>Elective topic</span></a></li></ol></dialog>
+<dialog class="pop" id="zoom" aria-label="Enlarged figure"><header><strong>Figure</strong><button data-close>Close</button></header><div class="pb"></div></dialog>
+<main>
+<section class="s pad" id="networks-in-r"><div class="crumb"><a href="index.html">Module 8: Neural networks and deep learning</a><div class="get"><a class="btn nx" href="index.pdf">Download the notes (PDF)</a></div></div><div class="sh"><h2><small>8.3</small>Neural networks in R</h2><div class="key"><p>For a table with a few hundred or a few thousand patients, a small network with weight decay is enough, and it must be tuned like any other method. Compare it with a regression and a random forest. It often does not win.</p></div></div><div class="row blk solo"><div class="stackd"><div class="noteb"><p><strong>Reading (free):</strong> <em>An Introduction to Statistical Learning</em>, <strong>2nd edition</strong>, sections 10.6 and 10.9, at <a href="https://www.statlearning.com">statlearning.com</a>. <a href="https://skeydan.github.io/Deep-Learning-and-Scientific-Computing-with-R-torch/">Deep Learning and Scientific Computing with R torch</a> is also free online.</p></div></div></div><div class="row rt"><div class="tx stackd0"><h3 id="a-first-network">A first network</h3><p>The package <code>nnet</code> comes with R and fits networks with one hidden layer. We predict the diagnosis of the breast masses in <button class="chip" data-dlg="ds-bdiag">bdiag.csv</button> from the 10 mean features.</p></div><div class="stackd"><div class="live"><div class="ex runme"><div class="code"><header><span>R</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="10" aria-label="R code: live example">library(nnet)
+bdiag &lt;- read.csv(&quot;https://raw.githubusercontent.com/atpinto/MLB/main/data/bdiag.csv&quot;)
+d &lt;- data.frame(y = factor(bdiag$diagnosis, levels = c(&quot;B&quot;, &quot;M&quot;)),
+                scale(bdiag[, 3:12]))                     # standardised inputs
+
+set.seed(1974)
+train &lt;- sample(nrow(d), 0.7 * nrow(d))
+net &lt;- nnet(y ~ ., data = d[train, ], size = 5,           # 5 hidden neurons
+            decay = 0.1, maxit = 500, trace = FALSE)      # weight decay
+net</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0">a 10-5-1 network with 61 weights
+inputs: radius_mean texture_mean perimeter_mean area_mean smoothness_mean compactness_mean concavity_mean concave_points_mean symmetry_mean fractal_dimension_mean 
+output(s): y 
+options were - entropy fitting  decay=0.1
+
+p &lt;- predict(net, newdata = d[-train, ])                 <i> # probability of M</i>
+table(predicted = ifelse(p &gt; 0.5, "M", "B"), observed = d$y[-train])
+         observed
+predicted   B   M
+        B 105   7
+        M   2  57</pre></div><template class="su"></template></div></div></div></div><div class="row"><div class="tx"><p><code>size</code> is the number of hidden neurons and <code>decay</code> the penalty. They are the two tuning parameters. The first line of the output, <code>10-5-1</code>, is the shape of the network: 10 inputs, 5 hidden neurons and 1 output.</p></div></div><div class="row blk"><h3 id="tuning-with-a-framework">Tuning with a framework</h3><div class="stackd"><div class="code"><header><span data-l="caret">caret</span><span data-l="tidymodels" hidden>tidymodels</span><button>Copy</button></header><div data-l="caret"><pre class="" tabindex="0">library(caret)
+bdiag &lt;- read.csv("https://raw.githubusercontent.com/atpinto/MLB/main/data/bdiag.csv")
+d &lt;- data.frame(y = factor(bdiag$diagnosis, levels = c("M", "B")), bdiag[, 3:12])
+
+ctrl &lt;- trainControl(method = "cv", number = 10, classProbs = TRUE,
+                     summaryFunction = twoClassSummary)
+set.seed(1974)
+fit &lt;- train(y ~ ., data = d, method = "nnet", metric = "ROC",
+             preProcess = c("center", "scale"),
+             tuneGrid = expand.grid(size = c(2, 5, 10), decay = c(0.001, 0.01, 0.1, 1)),
+             maxit = 500, trace = FALSE, trControl = ctrl)
+fit$results[, c("size", "decay", "ROC", "Sens", "Spec")]</pre><pre class="out" tabindex="0">   size decay    ROC   Sens   Spec
+1     2 0.001 0.9796 0.8820 0.9549
+2     2 0.010 0.9811 0.9104 0.9578
+3     2 0.100 0.9852 0.9145 0.9551
+4     2 1.000 0.9858 0.8864 0.9690
+5     5 0.001 0.9633 0.9147 0.9437
+6     5 0.010 0.9829 0.9197 0.9270
+7     5 0.100 0.9892 0.9240 0.9663
+8     5 1.000 0.9854 0.8864 0.9718
+9    10 0.001 0.9822 0.9100 0.9295
+10   10 0.010 0.9829 0.9335 0.9352
+11   10 0.100 0.9894 0.9145 0.9606
+12   10 1.000 0.9856 0.8864 0.9718
+
+fit$bestTune</pre><pre class="out" tabindex="0">   size decay
+11   10   0.1
+
+<i># other methods in the same folds</i>
+run &lt;- function(...) { set.seed(1974); max(train(y ~ ., data = d, metric = "ROC", trControl = ctrl, ...)$results$ROC) }
+c(network  = max(fit$results$ROC),
+  logistic = run(method = "glmnet", tuneLength = 5, preProcess = c("center", "scale")),
+  forest   = run(method = "rf", tuneLength = 3)) |&gt; round(3)</pre><pre class="out" tabindex="0"> network logistic   forest 
+   0.989    0.986    0.984</pre></div><div data-l="tidymodels" hidden><pre class="" tabindex="0">library(tidymodels)
+bdiag &lt;- read.csv("https://raw.githubusercontent.com/atpinto/MLB/main/data/bdiag.csv")
+d &lt;- data.frame(y = factor(bdiag$diagnosis, levels = c("M", "B")), bdiag[, 3:12])
+
+set.seed(1974)
+folds &lt;- vfold_cv(d, v = 10, strata = y)
+rec   &lt;- recipe(y ~ ., data = d) |&gt; step_normalize(all_predictors())
+<i># mlp is a "multilayer perceptron", another name for this kind of network.</i>
+<i># set_engine("brulee") fits it with torch and allows several layers.</i>
+net &lt;- mlp(hidden_units = tune(), penalty = tune(), epochs = 500) |&gt;
+  set_engine("nnet") |&gt; set_mode("classification")
+res &lt;- tune_grid(workflow(rec, net), folds, metrics = metric_set(roc_auc),
+                 grid = expand_grid(hidden_units = c(2, 5, 10), penalty = c(0.001, 0.01, 0.1, 1)))
+collect_metrics(res) |&gt; select(hidden_units, penalty, mean, std_err)</pre><pre class="out" tabindex="0"># A tibble: 12 × 4
+   hidden_units penalty  mean std_err
+          &lt;dbl&gt;   &lt;dbl&gt; &lt;dbl&gt;   &lt;dbl&gt;
+ 1            2   0.001 0.973 0.00738
+ 2            2   0.01  0.984 0.00473
+ 3            2   0.1   0.988 0.00354
+ 4            2   1     0.984 0.00330
+ 5            5   0.001 0.976 0.00635
+ 6            5   0.01  0.969 0.00796
+ 7            5   0.1   0.990 0.00336
+ 8            5   1     0.984 0.00347
+ 9           10   0.001 0.983 0.00422
+10           10   0.01  0.983 0.00436
+11           10   0.1   0.990 0.00307
+12           10   1     0.984 0.00337
+
+<i># other methods in the same folds</i>
+auc &lt;- function(model) fit_resamples(workflow(rec, model), folds, metrics = metric_set(roc_auc)) |&gt;
+  collect_metrics()
+bind_rows(network  = show_best(res, metric = "roc_auc", n = 1),
+          logistic = auc(logistic_reg(penalty = 0.01, mixture = 0.5) |&gt; set_engine("glmnet")),
+          forest   = auc(rand_forest(trees = 500) |&gt; set_mode("classification")),
+          .id = "method") |&gt; select(method, mean, std_err)</pre><pre class="out" tabindex="0"># A tibble: 3 × 3
+  method    mean std_err
+  &lt;chr&gt;    &lt;dbl&gt;   &lt;dbl&gt;
+1 network  0.990 0.00307
+2 logistic 0.984 0.00311
+3 forest   0.985 0.00381</pre></div></div></div></div><div class="row"><div class="tx"><p>Two things to notice. The weight decay matters more than the number of neurons: with a good penalty, extra neurons do little harm. And the penalised logistic regression is about as good as the network, with far less work.</p></div></div><div class="row rt"><div class="tx stackd0"><h3 id="deeper-networks-with-torch">Deeper networks with torch</h3><p>For several layers, dropout or a graphics card we need other software. <code>torch</code> brings the engine of PyTorch to R, without Python, and <code>luz</code> takes care of the training loop. This code was run when the site was built. It does not run in the browser.</p></div><div class="stackd"><div class="code"><header><span>R</span><button>Copy</button></header><pre class="" tabindex="0">library(torch)
+library(luz)
+torch_manual_seed(1974); set.seed(1974)
+torch_set_num_threads(2)
+
+X &lt;- scale(as.matrix(bdiag[, 3:32]))                     <i> # all 30 features</i>
+y &lt;- as.numeric(bdiag$diagnosis == "M")
+id    &lt;- sample(rep(c("train", "valid", "test"), c(341, 114, 114)))
+part  &lt;- function(k) tensor_dataset(torch_tensor(X[id == k, ], dtype = torch_float()),
+                                    torch_tensor(matrix(y[id == k]), dtype = torch_float()))
+
+net &lt;- nn_module(
+  initialize = function(p) {
+    self$layers &lt;- nn_sequential(
+      nn_linear(p, 64),  nn_relu(), nn_dropout(0.3),     <i> # first hidden layer</i>
+      nn_linear(64, 64), nn_relu(), nn_dropout(0.3),     <i> # second hidden layer</i>
+      nn_linear(64, 1))                                  <i> # output, on the log-odds scale</i>
+  },
+  forward = function(x) self$layers(x)
+)
+
+fitted &lt;- net |&gt;
+  setup(loss = nn_bce_with_logits_loss(), optimizer = optim_adam) |&gt;
+  set_hparams(p = 30) |&gt; set_opt_hparams(lr = 0.001) |&gt;
+  fit(dataloader(part("train"), batch_size = 32, shuffle = TRUE), epochs = 200,
+      valid_data = dataloader(part("valid"), batch_size = 114),
+      callbacks = list(luz_callback_early_stopping(patience = 15)),  <i> # early stopping</i>
+      accelerator = accelerator(cpu = TRUE), verbose = FALSE)
+
+logit &lt;- as.numeric(as_array(predict(fitted, dataloader(part("test"), batch_size = 114))$cpu()))
+c(epochs = nrow(get_metrics(fitted)) / 2,
+  test_AUC = as.numeric(pROC::auc(y[id == "test"], logit, quiet = TRUE)))</pre><pre class="out" tabindex="0">  epochs test_AUC 
+ 41.0000   0.9926</pre></div></div></div><div class="row"><div class="tx"><h3 id="when-is-a-network-worth-it">When is a network worth it?</h3><p>For <strong>tables</strong> of clinical variables, boosted trees and penalised regressions are hard to beat, train in seconds, and are easier to explain. Networks take the lead when the raw data have a structure that we can’t write as a few columns: images, sound, signals, text. That is the next section. TabPFN (section 8.7) is an interesting exception.</p></div></div><div class="qc" data-qs><h3>Quick check</h3><div class="qs"><div class="q" data-i="0"><p>In nnet, which setting protects against overfitting?</p><label data-ok="0" data-k="1"><input type="radio" name="q8-9" value="1"><span>maxit, with a larger value</span></label><label data-ok="1" data-k="2"><input type="radio" name="q8-9" value="2"><span>decay</span></label><label data-ok="0" data-k="3"><input type="radio" name="q8-9" value="3"><span>trace</span></label><template><span data-k="1">More iterations fit the training data more closely.</span><span data-k="2">It is the ridge penalty on the weights.</span><span data-k="3">It only prints the progress.</span></template><div class="why" aria-live="polite"></div></div><div class="q" data-i="1"><p>You have 300 patients and 12 clinical variables. What is a sensible plan?</p><label data-ok="0" data-k="1"><input type="radio" name="q8-10" value="1"><span>A deep network, because it is the most modern method</span></label><label data-ok="1" data-k="2"><input type="radio" name="q8-10" value="2"><span>A penalised regression first, and other methods compared with it in the same folds</span></label><template><span data-k="1">With 300 patients there is little for a deep network to learn.</span><span data-k="2">If the complex model does not win clearly, keep the simple one.</span></template><div class="why" aria-live="polite"></div></div><div class="q" data-i="2"><p>The output of nnet says ‘12-4-1 network’. How many hidden neurons does it have?</p><div class="num"><input type="text" inputmode="decimal" id="q8-11" aria-label="Your answer" data-a="4" data-t="0.1"><button class="btn">Check</button></div><template><span>12 inputs, 4 hidden neurons, 1 output.</span></template><div class="why" aria-live="polite"></div></div></div></div><nav class="pager" aria-label="Previous and next page"><a class="pv" href="training.html"><small>Previous</small>8.2 How a network learns</a><a class="nt" href="deep-learning.html"><small>Next</small>8.4 Deep learning for images and sequences</a></nav></section><dialog class="pop" id="ds-bdiag"><header><strong>Breast cancer diagnosis (Wisconsin)</strong><button data-close>Close</button></header><div class="pb"><p><strong>File:</strong> <code>bdiag.csv</code><br/>
+<strong>Dimensions:</strong> 569 rows × 32 columns</p>
+<h3 class="anchored">Description</h3>
+<p>Features computed from a digitised image of a fine needle aspirate of a breast
+mass, for 569 women, with the diagnosis (benign or malignant). Ten features were
+measured on the cell nuclei in each image. For each one the file has the mean
+over the nuclei (<code>_mean</code>), its standard error (<code>_se</code>) and the mean of the three
+largest values (<code>_worst</code>), which gives 30 predictors. From Wolberg, Street and
+Mangasarian, UCI Machine Learning Repository.</p>
+<h3 class="anchored">Data dictionary</h3>
+<p>Each feature below appears three times, ending in <code>_mean</code>, <code>_se</code> and <code>_worst</code>.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Description</th>
+<th>Type / values</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>id</td>
+<td>Subject ID</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>diagnosis</td>
+<td>Diagnosis</td>
+<td>B = benign, M = malignant</td>
+</tr>
+<tr>
+<td>radius</td>
+<td>Mean distance from the centre to the edge</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>texture</td>
+<td>Standard deviation of the grey-scale values</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>perimeter</td>
+<td>Perimeter</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>area</td>
+<td>Area</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>smoothness</td>
+<td>Local variation in the radius</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>compactness</td>
+<td>perimeter² / area − 1</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>concavity</td>
+<td>Severity of the concave parts of the contour</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>concave_points</td>
+<td>Number of concave parts of the contour (scaled)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>symmetry</td>
+<td>Symmetry</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>fractal_dimension</td>
+<td>"Coastline approximation" − 1</td>
+<td>numeric</td>
+</tr>
+</tbody>
+</table></div></div></dialog>
+</main>
+<footer class="pad">Machine Learning for Biostatistics · <a href="https://profiles.sydney.edu.au/armando.teixeira-pinto">Teixeira-Pinto A</a></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script>const RX={"packages": ["nnet"], "live": "", "ex": {}};</script>
+<script src="../../design/lib.js"></script><script src="../../design/rlive.js"></script><script src="../../design/app.js"></script>
+</body></html>

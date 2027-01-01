@@ -1,0 +1,50 @@
+---
+title: "Machine Learning for Biostatistics"
+---
+
+::: {.home-lead}
+Notes, R code, lecture videos and exercises for the unit. Each dot is a patient. The background shows what a nearest neighbours classifier would say about the next one. Move over the picture to be that patient.
+:::
+
+<!-- _design/redesign.js turns this table into the picture cards.
+     The small drawings are START.home in design/widgets.js. -->
+
+## Modules
+
+| Module | Name | Topic |
+|-----:|--------|-------|
+| 1 | [Introduction to machine learning](modules/01-introduction/index.qmd) | Supervised and unsupervised learning, model accuracy, and the trade-off between bias and variance |
+| 2 | [Regression and classification](modules/02-regression-classification/index.qmd) | Linear and logistic regression, discriminant analysis, and K nearest neighbours |
+| 3 | [Resampling methods](modules/03-resampling/index.qmd) | The bootstrap for uncertainty, and cross-validation for honest error estimates |
+| 4 | [Regularisation and model selection](modules/04-regularisation/index.qmd) | Best subset, stepwise, ridge and lasso: fewer or smaller coefficients |
+| 5 | [Beyond linearity](modules/05-beyond-linearity/index.qmd) | Polynomials, splines, smoothing splines and generalised additive models |
+| 6 | [Beyond additivity](modules/06-beyond-additivity/index.qmd) | Trees, bagging, random forests, boosting and support vector machines |
+| 7 | [Unsupervised learning](modules/07-unsupervised/index.qmd) | Principal components, K-means and hierarchical clustering |
+| 8 | [Neural networks and deep learning](modules/08-neural-networks/index.qmd) | From one neuron to deep networks, large language models and TabPFN |
+| 9 | [Elective topic](modules/09-elective/index.qmd) | Choose a method, learn it, and compare it fairly with one from the unit |
+
+## About this site {#about}
+
+Welcome to Machine Learning for Biostatistics. The unit covers the main methods of statistical learning, from linear regression to neural networks, with examples from health research.
+
+All the code is in R. Most analyses are shown in two frameworks, **caret** and **tidymodels**: pick one at the top of any page and every example follows your choice. The pages are written in Quarto Markdown, and the [source files are on GitHub](https://github.com/atpinto/MLB).
+
+Please let us know of any typos or bugs so we can update the notes.
+
+## Each module {#each-module}
+
+Modules 1 to 8 have:
+
+- **Learning objectives** and a checklist of activities, including **readings**
+- **Numbered sections**, one page each, opening with a *Key idea* box, with explanations, worked examples and quick checks. Modules 2 to 7 also have lecture videos
+- **Live R code.** Where you see **Run me!** you can change the code and run it in your browser. Results that take longer to compute are already on the page
+- **Exercises**: practice in your browser, then homework
+- A **PDF** of the whole module's notes
+
+Module 9 is your elective topic.
+
+## Book {#book}
+
+The book is **An Introduction to Statistical Learning, with Applications in R** by James, Witten, Hastie and Tibshirani. Section numbers in these notes refer to the 1st edition, which is [free online](https://www.statlearning.com/s/ISLRSeventhPrinting.pdf).
+
+Neural networks, language models and TabPFN are not in that edition, so Module 8 has its own readings.

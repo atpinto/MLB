@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>2.5 Linear and quadratic discriminant analysis | MLB</title>
+<meta name="generator" content="Quarto, MLB design">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="../../images/favicon.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=IBM+Plex+Sans:wght@400;500;600&family=Spectral:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css"><link rel="stylesheet" href="../../design/style.css"></head>
+<body data-root="../../" data-n="2" data-page="lda">
+<div class="bar pad"><a class="logo" href="../../index.html" aria-label="Unit home"><img src="../../images/bca-logo.png" width="440" height="435" alt="Biostatistics Collaboration of Australia"></a><button class="menu" id="menu"><i></i>Modules</button><nav aria-label="Sections in this module"><a href="index.html">Overview</a><a href="linear.html">2.1 Linear regression</a><a href="knn-regression.html">2.2 KNN regression</a><a href="logistic.html">2.3 Logistic regression</a><a href="roc.html">2.4 Confusion matrix, ROC</a><a href="lda.html" class="on" aria-current="page">2.5 LDA and QDA</a><a href="knn-classification.html">2.6 KNN classification</a><a href="exercises.html">2.7 Exercises</a></nav><div class="seg" id="lang" role="group" aria-label="R framework shown in the code"><button data-k="caret" aria-pressed="true">caret</button><button data-k="tidymodels" aria-pressed="false">tidymodels</button></div></div>
+<dialog class="draw" id="dlg" aria-label="All modules"><header><strong>Machine Learning for Biostatistics</strong><button id="shut">Close</button></header><div class="find"><label for="find">Search the notes</label><input type="search" id="find" autocomplete="off"><div id="found" aria-live="polite"></div></div><ol id="mods"><li><a href="../../index.html"><b></b><span>Unit home</span></a></li><li><a href="../../modules/01-introduction/index.html"><b>1</b><span>Introduction to machine learning</span></a></li><li><a href="../../modules/02-regression-classification/index.html" class="on"><b>2</b><span>Regression and classification</span></a></li><li><a href="../../modules/03-resampling/index.html"><b>3</b><span>Resampling methods</span></a></li><li><a href="../../modules/04-regularisation/index.html"><b>4</b><span>Regularisation and model selection</span></a></li><li><a href="../../modules/05-beyond-linearity/index.html"><b>5</b><span>Beyond linearity</span></a></li><li><a href="../../modules/06-beyond-additivity/index.html"><b>6</b><span>Beyond additivity</span></a></li><li><a href="../../modules/07-unsupervised/index.html"><b>7</b><span>Unsupervised learning</span></a></li><li><a href="../../modules/08-neural-networks/index.html"><b>8</b><span>Neural networks and deep learning</span></a></li><li><a href="../../modules/09-elective/index.html"><b>9</b><span>Elective topic</span></a></li></ol></dialog>
+<dialog class="pop" id="zoom" aria-label="Enlarged figure"><header><strong>Figure</strong><button data-close>Close</button></header><div class="pb"></div></dialog>
+<main>
+<section class="s pad" id="lda"><div class="crumb"><a href="index.html">Module 2: Regression and classification</a><div class="get"><a class="btn nx" href="index.pdf">Download the notes (PDF)</a></div></div><div class="sh"><h2><small>2.5</small>Linear and quadratic discriminant analysis</h2><div class="key"><p>Discriminant analysis turns the question around. It describes how the predictors are distributed <strong>in each group</strong>, and then uses Bayes’ theorem to get the probability of each group given the predictors. With equal variances in the groups the boundary is a straight line (LDA). With different variances it is a curve (QDA).</p></div></div><div class="row r2 mid"><div class="tx stackd0"><p>Logistic regression models <span class="math inline">\(P(Y = k \mid X)\)</span> directly. Discriminant analysis gets there from the other side:</p><p><span class="math display">\[P(Y = k \mid X = x) = \frac{\pi_k\, f_k(x)}{\sum_{l} \pi_l\, f_l(x)},\]</span></p><p>where <span class="math inline">\(\pi_k\)</span> is the proportion of people in group <span class="math inline">\(k\)</span> (the <em>prior</em>) and <span class="math inline">\(f_k(x)\)</span> is the density of the predictors in that group. We classify a person into the group with the largest probability.</p><div class="readb"><b>Reading</b><p>ISLR, sections 4.4 and 4.5.</p></div></div><div class="stackd"><figure class="vid"><iframe src="https://www.youtube.com/embed/D4C7YbfFQSk" title="Linear discriminant analysis" loading="lazy" allow="fullscreen; encrypted-media; picture-in-picture" allowfullscreen></iframe><figcaption><strong>Linear discriminant analysis</strong><span>Lecture video</span></figcaption></figure></div></div><div class="row r2"><div class="tx stackd0"><h3 id="one-predictor">One predictor</h3><p>Linear discriminant analysis (LDA) assumes that the predictor is <strong>normal in each group, with the same variance</strong> <span class="math inline">\(\sigma^2\)</span> and different means <span class="math inline">\(\mu_k\)</span>. Put the normal density in the formula above, take logs, and drop everything that is the same for all groups. We get the <em>discriminant function</em></p><p><span class="math display">\[\delta_k(x) = x\,\frac{\mu_k}{\sigma^2} - \frac{\mu_k^2}{2\sigma^2} + \log \pi_k.\]</span></p><p>The person goes to the group with the largest <span class="math inline">\(\delta_k(x)\)</span>. It is linear in <span class="math inline">\(x\)</span>, which is where the name comes from. With two groups of equal size, the boundary is the point halfway between the two means.</p></div><div class="stackd"><figure class="fig" id="fig-lda1"><div class="wh"><button class="zoom" aria-label="Enlarge figure"><img alt="Two bell curves with the same width; the curve for fracture is lower and to the left. A vertical line marks the crossing." height="990" loading="lazy" src="lda_files/figure-html/fig-lda1-1.png" width="1540"/></button></div><figcaption><strong>Figure 2.4</strong> Bone mineral density in people with and without a hip fracture: the two normal curves that LDA fits, each scaled by the size of the group. The dashed line is where they cross. Below it, LDA predicts a fracture.</figcaption><details class="src"><summary>Code for this figure</summary><pre tabindex="0">bmd &lt;- read.csv("https://raw.githubusercontent.com/atpinto/MLB/main/data/bmd.csv")
+m &lt;- MASS::lda(fracture ~ bmd, data = bmd)
+res &lt;- bmd$bmd - m$means[bmd$fracture, 1]; s &lt;- sqrt(sum(res^2) / (nrow(bmd) - 2))
+x &lt;- seq(0.3, 1.4, 0.002)
+dd &lt;- do.call(rbind, lapply(names(m$prior), function(k)
+  data.frame(x = x, group = k, d = m$prior[[k]] * dnorm(x, m$means[k, 1], s))))
+cut_x &lt;- x[which(diff(sign(dd$d[dd$group == "fracture"] - dd$d[dd$group == "no fracture"])) != 0)[1]]
+ggplot(dd, aes(x, d, colour = group, fill = group)) +
+  geom_area(alpha = 0.25, position = "identity") +
+  geom_vline(xintercept = cut_x, linetype = 2) +
+  scale_colour_manual(values = c(mlb_orange, mlb_blue), aesthetics = c("colour", "fill")) +
+  labs(x = "BMD (g/cm²)", y = "Density × size of the group", colour = NULL, fill = NULL)</pre></details></figure></div></div><div class="row blk"><div class="stackd"><div class="live"><div class="ex runme"><div class="code"><header><span>R</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="3" aria-label="R code: live example">bmd &lt;- read.csv(&quot;https://raw.githubusercontent.com/atpinto/MLB/main/data/bmd.csv&quot;)
+model &lt;- MASS::lda(fracture ~ bmd, data = bmd)
+model</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0">Call:
+lda(fracture ~ bmd, data = bmd)
+
+Prior probabilities of groups:
+   fracture no fracture 
+     0.2959      0.7041 
+
+Group means:
+               bmd
+fracture    0.6233
+no fracture 0.8502
+
+Coefficients of linear discriminants:
+      LD1
+bmd 7.661
+
+pred &lt;- predict(model)                    <i> # class and probabilities</i>
+head(round(pred$posterior, 3))
+  fracture no fracture
+1    0.059       0.941
+2    0.163       0.837
+3    0.042       0.958
+4    0.371       0.629
+5    0.170       0.830
+6    0.315       0.685
+
+table(predicted = pred$class, observed = bmd$fracture)
+             observed
+predicted     fracture no fracture
+  fracture          34           9
+  no fracture       16         110</pre></div><template class="su"></template></div></div></div></div><div class="row r2"><div class="tx stackd0"><h3 id="several-predictors">Several predictors</h3><p>With <span class="math inline">\(p\)</span> predictors, LDA assumes a multivariate normal distribution in each group, with a mean vector <span class="math inline">\(\mu_k\)</span> and a <strong>common</strong> covariance matrix <span class="math inline">\(\Sigma\)</span>:</p><p><span class="math display">\[\delta_k(x) = x^T\Sigma^{-1}\mu_k - \tfrac{1}{2}\mu_k^T\Sigma^{-1}\mu_k + \log\pi_k.\]</span></p><p><strong>Quadratic discriminant analysis (QDA)</strong> lets each group have its own covariance matrix <span class="math inline">\(\Sigma_k\)</span>. The function then has terms in <span class="math inline">\(x^2\)</span>, and the boundary is a curve. QDA is more flexible, so it has less bias and more variance: with <span class="math inline">\(p\)</span> predictors and <span class="math inline">\(K\)</span> groups it estimates <span class="math inline">\(K\,p(p+1)/2\)</span> variances and covariances, and LDA only <span class="math inline">\(p(p+1)/2\)</span>.</p></div><div class="stackd"><figure class="fig" id="fig-ldaqda"><div class="wh"><button class="zoom" aria-label="Enlarge figure"><img alt="Two scatter plots of BMD against age. The boundary is straight on the left and curved on the right." height="924" loading="lazy" src="lda_files/figure-html/fig-ldaqda-1.png" width="2090"/></button></div><figcaption><strong>Figure 2.5</strong> The regions of LDA (left) and QDA (right) for a hip fracture, from age and BMD. Orange: the model predicts a fracture.</figcaption><details class="src"><summary>Code for this figure</summary><pre tabindex="0">g &lt;- expand.grid(age = seq(35, 90, length = 160), bmd = seq(0.38, 1.4, length = 160))
+gg &lt;- rbind(
+  data.frame(g, type = "LDA", fracture = predict(MASS::lda(fracture ~ age + bmd, data = bmd), g)$class),
+  data.frame(g, type = "QDA", fracture = predict(MASS::qda(fracture ~ age + bmd, data = bmd), g)$class))
+ggplot(gg, aes(age, bmd)) + geom_raster(aes(fill = fracture), alpha = 0.25) +
+  geom_point(data = bmd, aes(colour = fracture), size = 1.4) + facet_wrap(~type) +
+  scale_colour_manual(values = c(mlb_orange, mlb_blue), aesthetics = c("colour", "fill")) +
+  labs(x = "Age (years)", y = "BMD (g/cm²)", colour = NULL, fill = NULL)</pre></details></figure></div></div><div class="row blk"><h3 id="lda-and-qda-with-a-framework">LDA and QDA with a framework</h3><div class="stackd"><div class="live"><div class="ex runme" data-l="caret"><div class="code"><header><span>caret</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="9" aria-label="R code: live example">library(caret)
+bmd$hip &lt;- factor(ifelse(bmd$fracture == &quot;fracture&quot;, &quot;yes&quot;, &quot;no&quot;), levels = c(&quot;yes&quot;, &quot;no&quot;))
+ctrl &lt;- trainControl(method = &quot;cv&quot;, number = 10, classProbs = TRUE,
+                     summaryFunction = twoClassSummary)
+set.seed(1974)
+fit_lda &lt;- train(hip ~ age + bmd, data = bmd, method = &quot;lda&quot;, metric = &quot;ROC&quot;, trControl = ctrl)
+set.seed(1974)                                # the same seed gives the same folds
+fit_qda &lt;- train(hip ~ age + bmd, data = bmd, method = &quot;qda&quot;, metric = &quot;ROC&quot;, trControl = ctrl)
+rbind(LDA = fit_lda$results[-1], QDA = fit_qda$results[-1]) |&gt; round(3)</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again. The first run downloads R and the packages, which can take a minute or two.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0">      ROC Sens  Spec ROCSD SensSD SpecSD
+LDA 0.898 0.70 0.924 0.069  0.141  0.062
+QDA 0.911 0.68 0.924 0.040  0.140  0.062</pre></div><template class="su">bmd &lt;- read.csv(&quot;https://raw.githubusercontent.com/atpinto/MLB/main/data/bmd.csv&quot;)</template></div><div class="ex runme" data-l="tidymodels" hidden><div class="code"><header><span>tidymodels</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="14" aria-label="R code: live example">library(tidymodels)
+library(discrim)                              # adds LDA and QDA to tidymodels
+bmd$hip &lt;- factor(ifelse(bmd$fracture == &quot;fracture&quot;, &quot;yes&quot;, &quot;no&quot;), levels = c(&quot;yes&quot;, &quot;no&quot;))
+set.seed(1974)
+folds &lt;- vfold_cv(bmd, v = 10, strata = hip)
+measures &lt;- metric_set(roc_auc, sens, spec)
+cv &lt;- function(model)
+  workflow(hip ~ age + bmd, model) |&gt;
+    fit_resamples(folds, metrics = measures) |&gt;
+    collect_metrics()
+
+bind_rows(LDA = cv(discrim_linear() |&gt; set_engine(&quot;MASS&quot;)),
+          QDA = cv(discrim_quad() |&gt; set_engine(&quot;MASS&quot;)), .id = &quot;method&quot;) |&gt;
+  select(method, .metric, mean, std_err)</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again. The first run downloads R and the packages, which can take a minute or two.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0"># A tibble: 6 × 4
+  method .metric  mean std_err
+  &lt;chr&gt;  &lt;chr&gt;   &lt;dbl&gt;   &lt;dbl&gt;
+1 LDA    roc_auc 0.883  0.0380
+2 LDA    sens    0.7    0.0955
+3 LDA    spec    0.933  0.0209
+4 QDA    roc_auc 0.901  0.0342
+5 QDA    sens    0.7    0.0955
+6 QDA    spec    0.924  0.0262</pre></div><template class="su">bmd &lt;- read.csv(&quot;https://raw.githubusercontent.com/atpinto/MLB/main/data/bmd.csv&quot;)
+bmd$hip &lt;- factor(ifelse(bmd$fracture == &quot;fracture&quot;, &quot;yes&quot;, &quot;no&quot;), levels = c(&quot;yes&quot;, &quot;no&quot;))</template></div></div></div></div><div class="row"><div class="tx"><h3 id="lda-or-logistic-regression">LDA or logistic regression?</h3><p>Both give a straight boundary, and the results are often very close. Logistic regression makes no assumption about the distribution of the predictors, so it is safer with binary or skewed predictors. LDA is more stable when the groups are well separated, where the estimates of logistic regression can break down, and it extends naturally to more than two groups.</p></div></div><div class="qc" data-qs><h3>Quick check</h3><div class="qs"><div class="q" data-i="0"><p>A biomarker is normal with the same variance in two groups of equal size, with means 4 and 10. Where is the boundary of LDA?</p><div class="num"><input type="text" inputmode="decimal" id="q2-14" aria-label="Your answer" data-a="7" data-t="0.001"><button class="btn">Check</button></div><template><span>With equal group sizes it is the midpoint of the means, (4 + 10)/2 = 7.</span></template><div class="why" aria-live="polite"></div></div><div class="q" data-i="1"><p>In the same example, the group with mean 10 becomes much rarer. Which way does the boundary move?</p><label data-ok="1" data-k="1"><input type="radio" name="q2-15" value="1"><span>Up, so fewer people are classified in the rare group</span></label><label data-ok="0" data-k="2"><input type="radio" name="q2-15" value="2"><span>Down, so more people are classified in the rare group</span></label><label data-ok="0" data-k="3"><input type="radio" name="q2-15" value="3"><span>It does not move</span></label><template><span data-k="1">The smaller prior makes that group less likely everywhere, so more evidence is needed.</span><span data-k="2">A rare group needs more evidence, not less.</span><span data-k="3">The prior is part of the discriminant function.</span></template><div class="why" aria-live="polite"></div></div><div class="q" data-i="2"><p>When would you prefer QDA to LDA?</p><label data-ok="0" data-k="1"><input type="radio" name="q2-16" value="1"><span>With few observations</span></label><label data-ok="1" data-k="2"><input type="radio" name="q2-16" value="2"><span>With many observations, and groups with clearly different variances</span></label><label data-ok="0" data-k="3"><input type="radio" name="q2-16" value="3"><span>When all the predictors are binary</span></label><template><span data-k="1">QDA estimates many more parameters, so it has a high variance in small samples.</span><span data-k="2">Then the lower bias of QDA is worth its extra parameters.</span><span data-k="3">Neither method suits binary predictors well, because both assume normality.</span></template><div class="why" aria-live="polite"></div></div></div></div><nav class="pager" aria-label="Previous and next page"><a class="pv" href="roc.html"><small>Previous</small>2.4 Confusion matrix and ROC curve</a><a class="nt" href="knn-classification.html"><small>Next</small>2.6 K nearest neighbours classification</a></nav></section>
+</main>
+<footer class="pad">Machine Learning for Biostatistics · <a href="https://profiles.sydney.edu.au/armando.teixeira-pinto">Teixeira-Pinto A</a></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script>const RX={"packages": [], "live": "", "ex": {}};</script>
+<script src="../../design/lib.js"></script><script src="../../design/rlive.js"></script><script src="../../design/app.js"></script>
+</body></html>

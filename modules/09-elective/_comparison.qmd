@@ -1,0 +1,107 @@
+<!-- Section 9.2. Included by comparison.qmd (web page) and index.qmd (PDF notes). -->
+
+::: {.key-idea}
+A new method is only interesting if it does something better than the one you would use otherwise. Compare them with the same people, the same folds and the same care in the tuning.
+:::
+
+### Rules for a fair comparison
+
+1. **Same folds** for all the methods, so that the differences come from the methods.
+2. **Same effort.** Tune both. A well-tuned new method against an old one with default settings proves nothing.
+3. **Everything inside the folds**: scaling, selection and tuning.
+4. **Choose the measure before you look**, from the clinical question.
+5. **Show the uncertainty.** Report the spread between the folds and not only the mean.
+6. **Include a simple model.** Logistic or linear regression is the yardstick.
+7. **Report it all**, also when the new method loses.
+
+### A template
+
+You can adapt this code to your topic. It compares a method from the unit (penalised logistic regression) with a *new* one (here a radial support vector machine) for coronary heart disease, in `r dataset("SA_heart")`.
+
+::: {.panel-tabset group="framework"}
+## caret
+
+```{r}
+#| label: cmp-caret
+#| clean: "maximum number of iterations"
+#| fig-height: 3
+library(caret)
+heart <- read.csv("https://raw.githubusercontent.com/atpinto/MLB/main/data/SA_heart.csv")
+heart$y <- factor(ifelse(heart$chd == 1, "yes", "no"), levels = c("yes", "no"))
+heart <- heart[, !(names(heart) %in% c("id", "chd"))]
+
+# 1. the same folds for all
+set.seed(1974)
+index <- createMultiFolds(heart$y, k = 10, times = 3)
+ctrl  <- trainControl(method = "repeatedcv", index = index, classProbs = TRUE,
+                      summaryFunction = twoClassSummary)
+run <- function(...) train(y ~ ., data = heart, metric = "ROC", trControl = ctrl,
+                           preProcess = c("center", "scale"), ...)
+# 2. tune each method
+known <- run(method = "glmnet", tuneGrid = expand.grid(alpha = c(0, 0.5, 1), lambda = 10^seq(-3, 0, length.out = 10)))
+new   <- run(method = "svmRadial", tuneGrid = expand.grid(C = c(0.1, 0.5, 1, 5), sigma = c(0.005, 0.02, 0.1)))
+
+# 3. compare them, fold by fold
+both <- resamples(list(known = known, new = new))
+summary(both, metric = "ROC")$statistics$ROC[, c("1st Qu.", "Mean", "3rd Qu.")]
+dotplot(both, metric = "ROC")
+```
+
+## tidymodels
+
+```{r}
+#| label: cmp-tidy
+#| clean: "maximum number of iterations"
+#| fig-height: 3
+library(tidymodels)
+heart <- read.csv("https://raw.githubusercontent.com/atpinto/MLB/main/data/SA_heart.csv")
+heart$y <- factor(ifelse(heart$chd == 1, "yes", "no"), levels = c("yes", "no"))
+heart <- heart[, !(names(heart) %in% c("id", "chd"))]
+
+# 1. the same folds for all
+set.seed(1974)
+folds <- vfold_cv(heart, v = 10, repeats = 3, strata = y)
+rec   <- recipe(y ~ ., data = heart) |>
+  step_dummy(all_nominal_predictors()) |> step_normalize(all_predictors())
+# 2. tune each method
+set <- workflow_set(list(rec = rec), list(
+  known = logistic_reg(penalty = tune(), mixture = tune()) |> set_engine("glmnet"),
+  new   = svm_rbf(cost = tune(), rbf_sigma = tune()) |> set_engine("kernlab") |> set_mode("classification")))
+set <- workflow_map(set, "tune_grid", resamples = folds, grid = 12, seed = 1974,
+                    metrics = metric_set(roc_auc))
+
+# 3. compare the best version of each
+rank_results(set, select_best = TRUE) |> select(wflow_id, mean, std_err)
+autoplot(set, select_best = TRUE)
+```
+:::
+
+::: {.callout-note}
+## Read the result with care
+
+The cross-validated AUC of the best settings is slightly optimistic for both methods, because the same folds were used to tune. If you need an exact number for the report, use nested cross-validation or a test set (section 3.3). And remember that the folds share people, so a *t* test that treats them as independent gives p-values that are too small.
+:::
+
+### How to report it
+
+::: {.say-it}
+**Write:** In 462 men, the cross-validated AUC was similar for the support vector machine and for penalised logistic regression (see the table). We prefer the regression, because it gives odds ratios and is easier to use in practice.
+
+**Not:** The support vector machine is the best method for heart disease.
+:::
+
+For a prediction model in health, the [TRIPOD+AI](https://www.tripod-statement.org) statement lists what a paper should report: who the patients were, how many events there were, how missing values were treated, how the model was tuned and validated, how well it discriminates *and* is calibrated, and how to get the model.
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| quiz: true
+ask("A paper compares a tuned neural network with a logistic regression without a penalty or interactions, and the network wins. What is the problem?",
+  c("None", answer = "The two methods did not get the same care", "Logistic regression should never be used as a comparison"),
+  c("Part of the difference may come from the tuning.", "Tune both, or the comparison favours the new method.", "It is the best yardstick, if it is done well."))
+ask("The mean AUC is 0.78 for one method and 0.77 for another, and it varies by 0.06 between folds. What do you conclude?",
+  c("The first method is better", answer = "They perform about the same, so choose for other reasons, such as simplicity"),
+  c("The difference is very small next to the variation.", "Simplicity, cost and ease of explanation can decide."))
+```
+:::::

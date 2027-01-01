@@ -1,0 +1,107 @@
+<!-- Section 1.1. Included by what-is-ml.qmd (web page) and index.qmd (PDF notes). -->
+
+::: {.key-idea}
+Machine learning uses data to find a rule. In **supervised** learning the rule predicts an outcome from other variables. In **unsupervised** learning there is no outcome, and the rule describes structure, such as groups of similar patients.
+:::
+
+Here are three questions from health research:
+
+- A child arrives at the emergency department with a fever. How likely is a serious bacterial infection, given age, white cell count and C-reactive protein (CRP)?
+- What bone mineral density would we expect in a woman of 70 who weighs 60 kg?
+- Do patients with asthma fall into distinct types, with different symptoms and triggers?
+
+The first two have an outcome that we want to predict: infection, and bone density. To learn the rule we need data in which the outcome is **known**. That is supervised learning. The third has no outcome. We don't know the types, or even how many there are. That is unsupervised learning.
+
+### Some vocabulary
+
+Machine learning grew up in computer science and statistics at the same time, so many things have two names.
+
+| In statistics | In machine learning | In these notes |
+|---|---|---|
+| Outcome, dependent variable | Output, target, label | $Y$ |
+| Covariate, independent variable | Input, feature, predictor | $X_1, \dots, X_p$ |
+| Observation | Example, instance | row $i$, from $1$ to $n$ |
+| Fitting, estimating | Training, learning | |
+| Data used to fit the model | Training data | |
+
+::: {.column-margin}
+**Reading:** ISLR, section 2.1.
+:::
+
+### The supervised learning problem
+
+We assume that the outcome and the predictors are related by
+
+$$Y = f(X_1, \dots, X_p) + \varepsilon,$$
+
+where $f$ is an unknown function and $\varepsilon$ is an error with mean zero that does not depend on the predictors. Supervised learning is a collection of ways to estimate $f$. We call the estimate $\hat f$, and the prediction for a person with predictors $x$ is $\hat y = \hat f(x)$.
+
+The outcome decides the type of problem:
+
+- **Regression**: the outcome is a number, such as bone mineral density or length of stay.
+- **Classification**: the outcome is a category, such as infection or no infection.
+
+Logistic regression, despite its name, is mostly used for classification in machine learning: it predicts the probability of a category.
+
+### Prediction or inference?
+
+There are two reasons to estimate $f$.
+
+**Prediction.** We want $\hat y$ to be close to $y$ for people whose outcome we don't know yet. We may not mind what $\hat f$ looks like inside.
+
+**Inference.** We want to understand how $Y$ changes with each predictor: which ones matter, in which direction, and by how much. Then the form of $\hat f$ matters a great deal.
+
+Most of this unit is about prediction. The two goals often pull in different directions, because the most flexible methods are usually the hardest to interpret.
+
+```{r}
+#| label: fig-flex
+#| fig-cap: "Two estimates of the same relationship between age and forced expiratory volume (FEV) in 654 children and adolescents. Left: a straight line, which is easy to describe. Right: a flexible curve, which follows the data more closely but has no simple summary."
+#| fig-alt: "Two scatter plots of FEV against age, one with a straight line and one with a smooth curve."
+#| fig-width: 9
+#| fig-height: 4
+fev <- read.csv("https://raw.githubusercontent.com/atpinto/MLB/main/data/FEV.csv")
+d <- rbind(transform(fev, type = "Straight line"), transform(fev, type = "Flexible curve"))
+d$type <- factor(d$type, levels = c("Straight line", "Flexible curve"))
+ggplot(d, aes(age, fev)) +
+  geom_point(colour = mlb_grey, alpha = 0.4, size = 1) +
+  geom_smooth(data = subset(d, type == "Straight line"), method = "lm", formula = y ~ x,
+              se = FALSE, colour = mlb_blue) +
+  geom_smooth(data = subset(d, type == "Flexible curve"), method = "loess", formula = y ~ x,
+              span = 0.35, se = FALSE, colour = mlb_orange) +
+  facet_wrap(~type) + labs(x = "Age (years)", y = "FEV (L)")
+```
+
+The data are in `r dataset("FEV")`. Click the name of a dataset to see its description.
+
+### Parametric and non-parametric methods
+
+A **parametric** method starts by choosing the form of $f$. Linear regression assumes that $f(x) = \beta_0 + \beta_1 x_1 + \dots + \beta_p x_p$, so the problem shrinks to estimating $p + 1$ numbers. That needs little data, but if the assumed form is far from the truth the predictions will be poor.
+
+A **non-parametric** method makes no such choice. K nearest neighbours, which you will meet in Module 2, predicts with the average outcome of the most similar people. It can follow any shape, but it needs many more observations.
+
+::: {.callout-warning}
+## A good prediction is not a causal effect
+
+A model can predict well with variables that cause nothing. Carrying a lighter predicts lung cancer. Changing a predictor in the model tells you how the *prediction* changes, not what would happen to a patient if you intervened.
+:::
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| quiz: true
+ask("A hospital wants to group its patients with diabetes by their pattern of visits, with no groups defined in advance. What kind of problem is this?",
+  c("Supervised learning, classification", "Supervised learning, regression", answer = "Unsupervised learning"),
+  c("Classification needs categories that are already known for the training data.",
+    "There is no numeric outcome to predict.",
+    "No outcome is recorded: the groups are to be discovered."))
+ask("A model predicts the number of days until discharge from age, diagnosis and blood tests. What kind of problem is this?",
+  c(answer = "Regression", "Classification", "Unsupervised learning"),
+  c("The outcome is a number.", "The outcome would have to be a category, such as discharged within 7 days or not.",
+    "The outcome, the number of days, is known in the training data."))
+ask("Which is an advantage of a parametric method such as linear regression?",
+  c("It can follow any shape", answer = "It needs fewer observations, because only a few numbers are estimated", "It is never biased"),
+  c("It can only follow the form that was chosen.", "Choosing the form of f first reduces the problem to a few parameters.",
+    "It is biased if the chosen form is wrong."))
+```
+:::::

@@ -1,0 +1,115 @@
+<!-- Section 6.3. Included by bagging.qmd (web page) and index.qmd (PDF notes). -->
+
+::: {.key-idea}
+One tree is unstable. The average of many trees is not. **Bagging** grows a large tree in each of many bootstrap samples and averages their predictions. The people left out of each sample give an honest estimate of the error, for free.
+:::
+
+{{< video https://www.youtube.com/embed/8YtkBDV5Xq4 title="Bagging" aspect-ratio="16x9" >}}
+
+If we had $B$ independent predictions, each with variance $\sigma^2$, their average would have variance $\sigma^2/B$. We don't have $B$ independent samples to train $B$ trees, but we have the bootstrap (Module 3). Bagging is short for *bootstrap aggregating*:
+
+1. Draw $B$ bootstrap samples of the training data.
+2. Grow a large tree in each one, **without pruning**. Each tree has low bias and high variance.
+3. To predict, average the $B$ trees. For a category, take a vote or average the probabilities.
+
+$$\hat f_{\text{bag}}(x) = \frac{1}{B}\sum_{b=1}^{B}\hat f^{*b}(x)$$
+
+::: {.column-margin}
+**Reading:** ISLR, section 8.2.1.
+:::
+
+The number of trees is not a tuning parameter. More trees never make a bagged model overfit. They only make it slower, so we stop when the error is stable.
+
+### The out-of-bag error
+
+A bootstrap sample leaves out about 37% of the people (section 3.1). They are **out of bag** for that tree, which has never seen them. So we can predict each person with only the trees in which they were out of bag, about one third of them, and compare with the truth. That is the **out-of-bag (OOB) error**: almost the same as cross-validation, without fitting anything again.
+
+### Example: breast cancer
+
+The package `randomForest` does bagging when it is allowed to use all the predictors in each split (`mtry` equal to the number of predictors, here 30). The next section explains that setting.
+
+```{r}
+#| label: bagging
+#| run-me: true
+library(randomForest)
+bdiag <- read.csv("https://raw.githubusercontent.com/atpinto/MLB/main/data/bdiag.csv")
+bdiag <- bdiag[, names(bdiag) != "id"]
+bdiag$diagnosis <- factor(bdiag$diagnosis, levels = c("M", "B"))
+
+set.seed(1974)
+bag <- randomForest(diagnosis ~ ., data = bdiag, mtry = 30, ntree = 300)
+bag
+
+# out-of-bag error as trees are added
+plot(bag$err.rate[, "OOB"], type = "l", lwd = 2, col = "#C2581C",
+     xlab = "Number of trees", ylab = "Out-of-bag error")
+```
+
+The confusion matrix that `randomForest` prints is the out-of-bag one. For comparison, here is the cross-validated error of a single tree:
+
+```{r}
+#| label: bag-vs-tree
+#| run-me: true
+library(rpart)
+set.seed(1974)
+one   <- rpart(diagnosis ~ ., data = bdiag)
+pruned_error <- min(one$cptable[, "xerror"]) * mean(bdiag$diagnosis == "M")
+c(one_tree = pruned_error, bagging = bag$err.rate[300, "OOB"]) |> round(3)
+```
+
+### Which predictors matter?
+
+The price of bagging is that we can't draw 300 trees on a page. In exchange we get a measure of **variable importance**: how much the Gini index (or the RSS) falls, on average, in the splits that use each predictor. Another version shuffles the values of one predictor in the out-of-bag people and measures how much worse the predictions become.
+
+```{r}
+#| label: bag-imp
+#| run-me: true
+varImpPlot(bag, n.var = 10, main = "")
+```
+
+### With a framework
+
+::: {.panel-tabset group="framework"}
+## caret
+
+```{r}
+#| label: bag-caret
+library(caret)
+set.seed(1974)
+fit <- train(diagnosis ~ ., data = bdiag, method = "treebag", nbagg = 100, metric = "ROC",
+             trControl = trainControl(method = "cv", number = 10, classProbs = TRUE,
+                                      summaryFunction = twoClassSummary))
+fit$results
+```
+
+## tidymodels
+
+```{r}
+#| label: bag-tidy
+library(tidymodels)
+library(baguette)                              # adds bagged trees to tidymodels
+set.seed(1974)
+folds <- vfold_cv(bdiag, v = 10, strata = diagnosis)
+bag_spec <- bag_tree() |> set_engine("rpart", times = 100) |> set_mode("classification")
+workflow(diagnosis ~ ., bag_spec) |>
+  fit_resamples(folds, metrics = metric_set(roc_auc, sens, spec)) |>
+  collect_metrics() |> select(.metric, mean, std_err)
+```
+:::
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| quiz: true
+ask("Why don't we prune the trees in bagging?",
+  c("Pruning takes too long", answer = "Large trees have low bias, and the average takes care of the variance", "Pruned trees can't be averaged"),
+  c("It is fast.", "We want each tree to have low bias, even if it is unstable.", "They can, but the bias of small trees would remain."))
+ask("What is the out-of-bag error?",
+  c("The training error of the average tree", answer = "The error when each person is predicted by the trees that did not use them", "The error in a separate test set"),
+  c("The training error would be too optimistic.", "It is an honest estimate that needs no extra fits.", "No separate set is needed."))
+ask("You go from 500 to 5000 trees. What do you risk?",
+  c("Overfitting", answer = "Only waiting longer"),
+  c("The average becomes more stable, and not more flexible.", "The error settles down and stays there."))
+```
+:::::

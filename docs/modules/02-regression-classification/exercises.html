@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>2.7 Exercises and homework | MLB</title>
+<meta name="generator" content="Quarto, MLB design">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="../../images/favicon.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=IBM+Plex+Sans:wght@400;500;600&family=Spectral:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css"><link rel="stylesheet" href="../../design/style.css"></head>
+<body data-root="../../" data-n="2" data-page="exercises">
+<div class="bar pad"><a class="logo" href="../../index.html" aria-label="Unit home"><img src="../../images/bca-logo.png" width="440" height="435" alt="Biostatistics Collaboration of Australia"></a><button class="menu" id="menu"><i></i>Modules</button><nav aria-label="Sections in this module"><a href="index.html">Overview</a><a href="linear.html">2.1 Linear regression</a><a href="knn-regression.html">2.2 KNN regression</a><a href="logistic.html">2.3 Logistic regression</a><a href="roc.html">2.4 Confusion matrix, ROC</a><a href="lda.html">2.5 LDA and QDA</a><a href="knn-classification.html">2.6 KNN classification</a><a href="exercises.html" class="on" aria-current="page">2.7 Exercises</a></nav><div class="seg" id="lang" role="group" aria-label="R framework shown in the code"><button data-k="caret" aria-pressed="true">caret</button><button data-k="tidymodels" aria-pressed="false">tidymodels</button></div></div>
+<dialog class="draw" id="dlg" aria-label="All modules"><header><strong>Machine Learning for Biostatistics</strong><button id="shut">Close</button></header><div class="find"><label for="find">Search the notes</label><input type="search" id="find" autocomplete="off"><div id="found" aria-live="polite"></div></div><ol id="mods"><li><a href="../../index.html"><b></b><span>Unit home</span></a></li><li><a href="../../modules/01-introduction/index.html"><b>1</b><span>Introduction to machine learning</span></a></li><li><a href="../../modules/02-regression-classification/index.html" class="on"><b>2</b><span>Regression and classification</span></a></li><li><a href="../../modules/03-resampling/index.html"><b>3</b><span>Resampling methods</span></a></li><li><a href="../../modules/04-regularisation/index.html"><b>4</b><span>Regularisation and model selection</span></a></li><li><a href="../../modules/05-beyond-linearity/index.html"><b>5</b><span>Beyond linearity</span></a></li><li><a href="../../modules/06-beyond-additivity/index.html"><b>6</b><span>Beyond additivity</span></a></li><li><a href="../../modules/07-unsupervised/index.html"><b>7</b><span>Unsupervised learning</span></a></li><li><a href="../../modules/08-neural-networks/index.html"><b>8</b><span>Neural networks and deep learning</span></a></li><li><a href="../../modules/09-elective/index.html"><b>9</b><span>Elective topic</span></a></li></ol></dialog>
+<dialog class="pop" id="zoom" aria-label="Enlarged figure"><header><strong>Figure</strong><button data-close>Close</button></header><div class="pb"></div></dialog>
+<main>
+<section class="s pad" id="exercises"><div class="crumb"><a href="index.html">Module 2: Regression and classification</a><div class="get"><a class="btn nx" href="index.pdf">Download the notes (PDF)</a></div></div><div class="sh"><h2><small>2.7</small>Exercises and homework</h2><div class="key"><p>Start with the practice exercises, which run in your browser and check your answers. Then do the homework in R on your computer, with caret or tidymodels.</p></div></div><div class="row"><div class="tx"><h3 id="practice-in-your-browser">Practice in your browser</h3><p>The data are loaded as <code>bmd</code>, with an extra column <code>y</code> that is 1 for a hip fracture and 0 otherwise.</p></div></div><div class="row r2"><div class="ex" data-ex="ex1"><h3>KNN by hand</h3><p>Predict the BMD of a person aged 60 with the 15 people closest in age.</p><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="2" aria-label="R code: KNN by hand">closest &lt;- order(abs(bmd$age - ______))[1:______]
+mean(bmd$bmd[closest])</textarea><div class="btns"><button data-r="run" class="go">Run Code</button><button data-r="h">Hint</button><button data-r="s">Solution</button><button data-r="x">Start over</button></div><div class="rout" aria-live="polite"></div><div class="res" aria-live="polite"></div><template class="h">order() sorts people by their distance to the new age. Keep the first 15.</template><template class="s"><pre class="sol">closest &lt;- order(abs(bmd$age - 60))[1:15]
+mean(bmd$bmd[closest])</pre></template></div><div class="ex" data-ex="ex2"><h3>A predicted probability</h3><p>Fit a logistic regression of <code>y</code> on <code>age</code> and <code>bmd</code>. What is the predicted probability of a fracture for a person of 75 with a BMD of 0.65?</p><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="3" aria-label="R code: A predicted probability">fit &lt;- glm(y ~ age + bmd, family = binomial, data = bmd)
+predict(fit, data.frame(age = 75, bmd = 0.65),
+        type = ______)</textarea><div class="btns"><button data-r="run" class="go">Run Code</button><button data-r="h">Hint</button><button data-r="s">Solution</button><button data-r="x">Start over</button></div><div class="rout" aria-live="polite"></div><div class="res" aria-live="polite"></div><template class="h">Without type = "response", predict() gives the log-odds.</template><template class="s"><pre class="sol">fit &lt;- glm(y ~ age + bmd, family = binomial, data = bmd)
+predict(fit, newdata = data.frame(age = 75, bmd = 0.65), type = "response")</pre></template></div><div class="ex" data-ex="ex3"><h3>Sensitivity</h3><p>With the same model, classify as a fracture everyone with a probability above 0.3, and calculate the sensitivity in the same data.</p><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="3" aria-label="R code: Sensitivity">p &lt;- fitted(glm(y ~ age + bmd, family = binomial, data = bmd))
+pred &lt;- p &gt; 0.3
+sum(pred &amp; bmd$y == 1) / sum(______)</textarea><div class="btns"><button data-r="run" class="go">Run Code</button><button data-r="h">Hint</button><button data-r="s">Solution</button><button data-r="x">Start over</button></div><div class="rout" aria-live="polite"></div><div class="res" aria-live="polite"></div><template class="h">The denominator is the number of people who had a fracture.</template><template class="s"><pre class="sol">p &lt;- fitted(glm(y ~ age + bmd, family = binomial, data = bmd))
+pred &lt;- p &gt; 0.3
+sum(pred &amp; bmd$y == 1) / sum(bmd$y == 1)</pre></template></div><div class="ex" data-ex="ex4"><h3>The AUC from its definition</h3><p>The AUC is the probability that a random person with a fracture has a higher predicted risk than a random person without. Compare all the pairs to calculate it.</p><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="4" aria-label="R code: The AUC from its definition">p &lt;- fitted(glm(y ~ age + bmd, family = binomial, data = bmd))
+cases    &lt;- p[bmd$y == 1]
+controls &lt;- p[bmd$y == 0]
+mean(outer(cases, controls, ______))</textarea><div class="btns"><button data-r="run" class="go">Run Code</button><button data-r="h">Hint</button><button data-r="s">Solution</button><button data-r="x">Start over</button></div><div class="rout" aria-live="polite"></div><div class="res" aria-live="polite"></div><template class="h">outer(a, b, "&gt;") compares each value of a with each value of b.</template><template class="s"><pre class="sol">p &lt;- fitted(glm(y ~ age + bmd, family = binomial, data = bmd))
+cases    &lt;- p[bmd$y == 1]
+controls &lt;- p[bmd$y == 0]
+mean(outer(cases, controls, "&gt;"))</pre></template></div></div><div class="row blk"><h3 id="homework">Homework</h3><div class="cols"><ol type="1">
+<li>With <button class="chip" data-dlg="ds-fat">fat.csv</button>, predict the percentage of body fat (<code>brozek</code>) from <code>age</code>, <code>weight</code>, <code>height</code>, <code>neck</code> and <code>abdom</code>. Compare the cross-validated RMSE of linear regression and of KNN with the best K. Which would you use, and why?</li>
+<li>With <button class="chip" data-dlg="ds-SA-heart">SA_heart.csv</button>, predict coronary heart disease (<code>chd</code>) from <code>age</code>, <code>ldl</code>, <code>tobacco</code>, <code>sbp</code> and <code>famhist</code>.
+<ol type="a">
+<li>Fit a logistic regression. Interpret the coefficient of <code>famhist</code> as an odds ratio.</li>
+<li>Draw the ROC curve and calculate the AUC by 10-fold cross-validation.</li>
+<li>Choose a cut-off for a screening program in which a missed case is much worse than a false alarm. Give the sensitivity and specificity at your cut-off.</li>
+<li>The file has about two controls for each case. Which of your results would change in the general population, and which would not?</li>
+</ol></li>
+<li>With the same data, compare logistic regression, LDA, QDA and KNN by their cross-validated AUC. Use the same folds for all four.</li>
+<li>In <button class="chip" data-dlg="ds-SBI">SBI.csv</button>, CRP and PCT are very skewed. Repeat the logistic regression of section 2.3 with <code>log(crp + 1)</code> and <code>log(pct)</code>. Does the AUC change? Why would a transformation matter for logistic regression and LDA, but much less for a tree, which you will meet in Module 6?</li>
+</ol></div></div><div class="row hd"><h3 id="summary">Summary</h3></div><div class="row"><div class="keys"><h3>This module’s key concepts</h3><ol type="1">
+<li>Linear and logistic regression assume a form for the relationship. They need little data and are easy to interpret.</li>
+<li>KNN assumes only that similar people have similar outcomes. Small K is flexible; large K is smooth. Standardise the predictors first.</li>
+<li>A predicted probability becomes a classification only after you choose a cut-off. Choose it from the consequences of the two mistakes.</li>
+<li>Sensitivity and specificity depend on the cut-off; the AUC does not. Accuracy misleads when one category is rare.</li>
+<li>LDA and QDA assume normal predictors in each group. LDA has a straight boundary, QDA a curved one.</li>
+<li>Compare methods with the same cross-validation folds.</li>
+</ol></div></div><nav class="pager" aria-label="Previous and next page"><a class="pv" href="knn-classification.html"><small>Previous</small>2.6 K nearest neighbours classification</a><a class="nt" href="../03-resampling/index.html"><small>Next</small>Module 3: Resampling methods</a></nav></section><dialog class="pop" id="ds-fat"><header><strong>Body fat percentage (Johnson 1996)</strong><button data-close>Close</button></header><div class="pb"><p><strong>Files:</strong> <code>fat.csv</code><br/>
+<strong>Dimensions:</strong> 252 rows × 19 columns</p>
+<h3 class="anchored">Description</h3>
+<p>The well-known "Fat" dataset by Roger Johnson (1996, <em>Journal of Statistics
+Education</em>), giving body density and estimated percentage body fat
+(Siri and Brozek equations) alongside age, weight, height and 10 body
+circumference measurements for 252 men. A staple teaching dataset for
+multiple linear regression, variable selection, and multicollinearity
+(circumference measures are highly correlated with one another).</p>
+<h3 class="anchored">Data dictionary</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Description</th>
+<th>Type / values</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>id</td>
+<td>Subject ID</td>
+<td>numeric, 1–252</td>
+</tr>
+<tr>
+<td>brozek</td>
+<td>% body fat (Brozek equation)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>siri</td>
+<td>% body fat (Siri equation)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>density</td>
+<td>Body density (g/cm³)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>age</td>
+<td>Age (years)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>weight</td>
+<td>Weight (lbs)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>height</td>
+<td>Height (inches)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>adipos</td>
+<td>Adiposity index (BMI)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>free</td>
+<td>Fat-free weight (lbs)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>neck</td>
+<td>Neck circumference (cm)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>chest</td>
+<td>Chest circumference (cm)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>abdom</td>
+<td>Abdomen circumference (cm)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>hip</td>
+<td>Hip circumference (cm)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>thigh</td>
+<td>Thigh circumference (cm)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>knee</td>
+<td>Knee circumference (cm)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>ankle</td>
+<td>Ankle circumference (cm)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>biceps</td>
+<td>Biceps circumference (cm)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>forearm</td>
+<td>Forearm circumference (cm)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>wrist</td>
+<td>Wrist circumference (cm)</td>
+<td>numeric</td>
+</tr>
+</tbody>
+</table></div></div></dialog><dialog class="pop" id="ds-SA-heart"><header><strong>South African heart disease</strong><button data-close>Close</button></header><div class="pb"><p><strong>File:</strong> <code>SA_heart.csv</code><br/>
+<strong>Dimensions:</strong> 462 rows × 11 columns</p>
+<h3 class="anchored">Description</h3>
+<p>A sample of men from a region of the Western Cape, South Africa, with a high risk
+of coronary heart disease (CHD). There are roughly two controls for each case, so
+the proportion with CHD in the file is not the prevalence in the population.
+Some of the men with CHD had treatment for blood pressure or other risk factors
+before these measurements were made. From Rousseauw et al. (1983), <em>South
+African Medical Journal</em>; distributed with Hastie, Tibshirani and Friedman, <em>The
+Elements of Statistical Learning</em>.</p>
+<h3 class="anchored">Data dictionary</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Description</th>
+<th>Type / values</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>id</td>
+<td>Subject ID</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>sbp</td>
+<td>Systolic blood pressure (mmHg)</td>
+<td>numeric, 101–218</td>
+</tr>
+<tr>
+<td>tobacco</td>
+<td>Cumulative tobacco (kg)</td>
+<td>numeric, 0–31.2</td>
+</tr>
+<tr>
+<td>ldl</td>
+<td>Low density lipoprotein cholesterol (mmol/L)</td>
+<td>numeric, 0.98–15.33</td>
+</tr>
+<tr>
+<td>adiposity</td>
+<td>Adiposity index</td>
+<td>numeric, 6.7–42.5</td>
+</tr>
+<tr>
+<td>famhist</td>
+<td>Family history of heart disease</td>
+<td>Absent, Present</td>
+</tr>
+<tr>
+<td>typea</td>
+<td>Type-A behaviour score</td>
+<td>numeric, 13–78</td>
+</tr>
+<tr>
+<td>obesity</td>
+<td>Body mass index (kg/m²)</td>
+<td>numeric, 14.7–46.6</td>
+</tr>
+<tr>
+<td>alcohol</td>
+<td>Current alcohol consumption</td>
+<td>numeric, 0–147</td>
+</tr>
+<tr>
+<td>age</td>
+<td>Age (years)</td>
+<td>numeric, 15–64</td>
+</tr>
+<tr>
+<td>chd</td>
+<td>Coronary heart disease</td>
+<td>0 = no, 1 = yes</td>
+</tr>
+</tbody>
+</table></div></div></dialog><dialog class="pop" id="ds-SBI"><header><strong>Serious bacterial infection in febrile children</strong><button data-close>Close</button></header><div class="pb"><p><strong>File:</strong> <code>SBI.csv</code><br/>
+<strong>Dimensions:</strong> 2348 rows × 9 columns</p>
+<h3 class="anchored">Description</h3>
+<p>Paediatric diagnostic dataset of young children (0–5 years) presenting with
+fever, with duration of fever, white cell count, CRP and procalcitonin (PCT)
+biomarkers, prior antibiotic use, and the final classification of serious
+bacterial infection (SBI). Used to teach logistic/multinomial regression and
+diagnostic-test evaluation (e.g. ROC curves for PCT/CRP as predictors of SBI).</p>
+<h3 class="anchored">Data dictionary</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Description</th>
+<th>Type / values</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>id</td>
+<td>Subject ID</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>fever_hours</td>
+<td>Duration of fever (hours)</td>
+<td>numeric, 0–3360</td>
+</tr>
+<tr>
+<td>age</td>
+<td>Age (years)</td>
+<td>numeric, 0.01–5.0</td>
+</tr>
+<tr>
+<td>sex</td>
+<td>Sex</td>
+<td>M, F</td>
+</tr>
+<tr>
+<td>wcc</td>
+<td>White cell count</td>
+<td>numeric, 0.24–58.7</td>
+</tr>
+<tr>
+<td>prevAB</td>
+<td>Prior antibiotic use</td>
+<td>No, Yes</td>
+</tr>
+<tr>
+<td>sbi</td>
+<td>Serious bacterial infection type</td>
+<td>UTI, Pneu(monia), Bact(eraemia), NotApplicable (no SBI)</td>
+</tr>
+<tr>
+<td>pct</td>
+<td>Procalcitonin</td>
+<td>numeric, 0.01–156.5</td>
+</tr>
+<tr>
+<td>crp</td>
+<td>C-reactive protein</td>
+<td>numeric, 0–429.9</td>
+</tr>
+</tbody>
+</table></div></div></dialog>
+</main>
+<footer class="pad">Machine Learning for Biostatistics · <a href="https://profiles.sydney.edu.au/armando.teixeira-pinto">Teixeira-Pinto A</a></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script>const RX={"packages": [], "live": "", "ex": {"ex1": {"setup": "bmd <- read.csv(\"https://raw.githubusercontent.com/atpinto/MLB/main/data/bmd.csv\")\nbmd$y <- ifelse(bmd$fracture == \"fracture\", 1, 0)", "check": "target <- mean(bmd$bmd[order(abs(bmd$age - 60))[1:15]])\nif (is.numeric(.result) && length(.result) == 1 && abs(.result - target) < 1e-8) {\n  list(correct = TRUE, message = sprintf(\"Correct! The prediction is %.3f g/cm².\", target))\n} else list(correct = FALSE, message = \"The new person is 60 and K is 15.\")"}, "ex2": {"setup": "bmd <- read.csv(\"https://raw.githubusercontent.com/atpinto/MLB/main/data/bmd.csv\")\nbmd$y <- ifelse(bmd$fracture == \"fracture\", 1, 0)", "check": "target <- predict(glm(y ~ age + bmd, family = binomial, data = bmd), data.frame(age = 75, bmd = 0.65), type = \"response\")\nif (is.numeric(.result) && length(.result) == 1 && abs(.result - target) < 1e-8) {\n  list(correct = TRUE, message = sprintf(\"Correct! The probability is %.2f.\", target))\n} else list(correct = FALSE, message = \"Ask for the response, not the log-odds.\")"}, "ex3": {"setup": "bmd <- read.csv(\"https://raw.githubusercontent.com/atpinto/MLB/main/data/bmd.csv\")\nbmd$y <- ifelse(bmd$fracture == \"fracture\", 1, 0)", "check": "p0 <- fitted(glm(y ~ age + bmd, family = binomial, data = bmd))\ntarget <- mean(p0[bmd$y == 1] > 0.3)\nif (is.numeric(.result) && length(.result) == 1 && abs(.result - target) < 1e-8) {\n  list(correct = TRUE, message = sprintf(\"Correct! The sensitivity is %.0f%%.\", 100 * target))\n} else list(correct = FALSE, message = \"Divide by the number of people with y equal to 1.\")"}, "ex4": {"setup": "bmd <- read.csv(\"https://raw.githubusercontent.com/atpinto/MLB/main/data/bmd.csv\")\nbmd$y <- ifelse(bmd$fracture == \"fracture\", 1, 0)", "check": "p0 <- fitted(glm(y ~ age + bmd, family = binomial, data = bmd))\ntarget <- mean(outer(p0[bmd$y == 1], p0[bmd$y == 0], \">\"))\nif (is.numeric(.result) && length(.result) == 1 && abs(.result - target) < 1e-8) {\n  list(correct = TRUE, message = sprintf(\"Correct! The AUC is %.2f. The function roc() of the pROC package gives the same.\", target))\n} else list(correct = FALSE, message = \"You want the proportion of pairs in which the case has the higher risk.\")"}}};</script>
+<script src="../../design/lib.js"></script><script src="../../design/rlive.js"></script><script src="../../design/app.js"></script>
+</body></html>

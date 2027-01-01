@@ -1,0 +1,123 @@
+<!-- Section 4.1. Included by best-subset.qmd (web page) and index.qmd (PDF notes). -->
+
+::: {.key-idea}
+With $p$ predictors there are $2^p$ possible linear models. Best subset selection fits them all: for each size it keeps the one that fits best, and then it chooses the size by cross-validation or with a criterion such as BIC.
+:::
+
+{{< video https://www.youtube.com/embed/htC1kiw-nD0 title="Best subset selection" aspect-ratio="16x9" >}}
+
+Why not simply use all the predictors? Each coefficient we estimate adds variance. If a predictor has little to do with the outcome, we pay the variance and get nothing back, so the predictions get worse. Shorter models are also easier to explain and cheaper to use: fewer things to measure in each patient.
+
+::: {.column-margin}
+**Reading:** ISLR, sections 6.1.1 and 6.1.3.
+:::
+
+### The algorithm
+
+1. For each size $k = 1, \dots, p$, fit all the models with $k$ predictors. Keep the one with the smallest RSS and call it $\mathcal M_k$.
+2. Choose one among $\mathcal M_1, \dots, \mathcal M_p$ with the cross-validated error, or with $C_p$, BIC or adjusted $R^2$.
+
+In step 1 we compare models of the same size, so the RSS is a fair judge. In step 2 it is not: the RSS always falls when we add a predictor, and the largest model would always win.
+
+### Example: prostate cancer
+
+The data in `r dataset("prostate")` have 97 men about to have their prostate removed. The outcome is the log of the prostate specific antigen (`lpsa`), and there are 8 clinical predictors. That makes $2^8 = 256$ models. The package `leaps` finds the best ones without fitting them all one by one.
+
+```{r}
+#| label: best-subset
+#| run-me: true
+library(leaps)
+prostate <- read.csv("https://raw.githubusercontent.com/atpinto/MLB/main/data/prostate.csv")
+fits <- regsubsets(lpsa ~ ., data = prostate, nvmax = 8)
+s <- summary(fits)
+s$outmat                                            # the best model of each size
+
+data.frame(size = 1:8, adjR2 = s$adjr2, Cp = s$cp, BIC = s$bic) |> round(3)
+```
+
+Each row of the first table is a model size, and the stars show the predictors in it. Now compare the sizes:
+
+- **Adjusted $R^2$** (larger is better) adds a small penalty for each predictor.
+- **$C_p$** (smaller is better) estimates the test error. For a linear model it leads to the same choice as the AIC.
+- **BIC** (smaller is better) has the strongest penalty, so it prefers shorter models.
+
+```{r}
+#| label: best-coef
+#| run-me: true
+which.min(s$bic)                                     # size chosen by BIC
+coef(fits, id = which.min(s$bic))                    # and its coefficients
+which.max(s$adjr2)                                   # size chosen by adjusted R-squared
+```
+
+The criteria don't agree, and that is normal. They answer slightly different questions.
+
+### Choosing the size by cross-validation
+
+The criteria above estimate the test error with a formula. Cross-validation measures it. The search for the best subset must be repeated in each fold (remember the information leaks of Module 3).
+
+::: {.panel-tabset group="framework"}
+## caret
+
+```{r}
+#| label: best-caret
+#| run-me: slow
+library(caret)
+set.seed(1974)
+fit <- train(lpsa ~ ., data = prostate,
+             method = "leapSeq",                     # a fast search of the best subsets
+             tuneGrid = data.frame(nvmax = 1:8),     # the number of predictors
+             trControl = trainControl(method = "repeatedcv", number = 10, repeats = 10))
+fit$results[, c("nvmax", "RMSE", "RMSESD")]
+fit$bestTune
+```
+
+## tidymodels
+
+```{r}
+#| label: best-tidy
+#| run-me: slow
+# tidymodels has no best subset model, so we use its folds and our own loop
+library(tidymodels)
+set.seed(1974)
+folds <- vfold_cv(prostate, v = 10, repeats = 10)
+
+rmse_by_size <- function(split) {
+  train  <- analysis(split); hidden <- assessment(split)
+  search <- leaps::regsubsets(lpsa ~ ., data = train, nvmax = 8)   # search in this fold
+  tibble(size = 1:8, rmse = sapply(1:8, function(k) {
+    b <- coef(search, k)
+    X <- cbind(1, as.matrix(hidden[names(b)[-1]]))
+    sqrt(mean((hidden$lpsa - X %*% b)^2))
+  }))
+}
+purrr::map_dfr(folds$splits, rmse_by_size) |>
+  group_by(size) |> summarise(mean = mean(rmse), sd = sd(rmse))
+```
+:::
+
+The error falls until about three predictors, and after that it changes very little. By the one standard error rule we could take a model with two or three predictors.
+
+### The price of selection
+
+::: {.callout-warning}
+## Don't trust the p-values of a selected model
+
+After a search through 256 models, the winner looks better than it is. Its coefficients tend to be too large, its standard errors too small, and its p-values are not valid, because they ignore the search. Use selection to build a model that *predicts*. To study the effect of a particular exposure, choose the variables from what you know about the problem.
+:::
+
+The other problem is time. With 10 predictors there are about a thousand models, with 20 about a million, and with 40 about a trillion ($10^{12}$). Best subset selection is only practical with a few dozen predictors.
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| quiz: true
+ask_num("How many models does best subset selection consider with 6 predictors, counting the model with none?", 64, 0.5, "2⁶ = 64.")
+ask("You compare the best model with 3 predictors and the best with 7 using the RSS in the training data. What is wrong?",
+  c("Nothing", answer = "The RSS never increases when predictors are added, so the larger model wins unfairly", "The RSS can't be calculated for models of different sizes"),
+  c("The comparison is not fair.", "Use the cross-validated error, or a criterion with a penalty for size.", "It can, but it is not a fair comparison."))
+ask("Which criterion tends to choose the shortest model?",
+  c("Adjusted R²", "AIC or Cp", answer = "BIC"),
+  c("It has the weakest penalty.", "Its penalty is 2 per parameter.", "Its penalty is log(n) per parameter, more than 2 as soon as n is 8 or more."))
+```
+:::::

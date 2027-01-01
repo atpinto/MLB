@@ -1,0 +1,111 @@
+<!-- Section 3.1. Included by bootstrap.qmd (web page) and index.qmd (PDF notes). -->
+
+::: {.key-idea}
+How much would an estimate change if we repeated the study? We can't repeat it, but we can draw new samples **from our own sample**, with replacement. The spread of the estimates across those samples is the bootstrap standard error.
+:::
+
+{{< video https://www.youtube.com/embed/U8r-UrwTOy4 title="The bootstrap" aspect-ratio="16x9" >}}
+
+For a mean or a regression coefficient there is a formula for the standard error. For many other quantities there is no simple formula: a ratio of two medians, an $R^2$, the age at which a curve reaches its peak. The **bootstrap** gives a standard error for nearly all of them, with the same recipe:
+
+1. Draw $n$ people from the sample of $n$ people, **with replacement**. Some are drawn twice or more, some not at all.
+2. Calculate the estimate in this bootstrap sample.
+3. Repeat $B$ times, for example 1000.
+4. The standard deviation of the $B$ estimates is the **bootstrap standard error**.
+
+$$\widehat{\text{SE}}_B(\hat\theta) = \sqrt{\frac{1}{B-1}\sum_{b=1}^{B}\left(\hat\theta^{*b} - \bar\theta^{*}\right)^2}$$
+
+::: {.column-margin}
+**Reading:** ISLR, section 5.2.
+:::
+
+The idea is that the sample is our best picture of the population. Sampling from the sample imitates sampling from the population.
+
+### A check where we know the answer
+
+What is the standard error of the mean BMD in `r dataset("bmd")`? The formula is $s/\sqrt{n}$. Let's see if the bootstrap agrees.
+
+```{r}
+#| label: boot-mean
+#| run-me: true
+bmd <- read.csv("https://raw.githubusercontent.com/atpinto/MLB/main/data/bmd.csv")
+n <- nrow(bmd)
+sd(bmd$bmd) / sqrt(n)                            # the formula
+
+set.seed(1974)
+boot_means <- numeric(1000)
+for (b in 1:1000) {
+  id <- sample(n, size = n, replace = TRUE)      # n people, with replacement
+  boot_means[b] <- mean(bmd$bmd[id])
+}
+sd(boot_means)                                   # the bootstrap
+```
+
+### Where there is no easy formula
+
+How much of the variation in BMD do age and sex explain? The $R^2$ of the model is an estimate like any other, and it has its own uncertainty. The package `boot` does the loop for us. It needs a function with two arguments: the data, and the rows to use.
+
+```{r}
+#| label: boot-r2
+#| run-me: true
+library(boot)
+bmd <- read.csv("https://raw.githubusercontent.com/atpinto/MLB/main/data/bmd.csv")
+
+r2 <- function(data, rows) {
+  fit <- lm(bmd ~ age + sex, data = data[rows, ])
+  summary(fit)$r.squared
+}
+set.seed(1974)
+b <- boot(data = bmd, statistic = r2, R = 2000)
+b
+boot.ci(b, type = c("perc", "bca"))
+```
+
+```{r}
+#| label: fig-boot
+#| fig-cap: "The R² in 2000 bootstrap samples. The dashed line is the estimate in the original data, and the orange lines mark the 2.5% and 97.5% percentiles."
+#| fig-alt: "Histogram of bootstrap values of R squared, with a wide spread."
+set.seed(1974)
+v <- replicate(2000, r2(bmd, sample(nrow(bmd), replace = TRUE)))
+ggplot(data.frame(v), aes(v)) + geom_histogram(bins = 40, fill = mlb_blue, colour = "white") +
+  geom_vline(xintercept = r2(bmd, 1:nrow(bmd)), linetype = 2) +
+  geom_vline(xintercept = quantile(v, c(0.025, 0.975)), colour = mlb_orange, linewidth = 1) +
+  labs(x = "R² in the bootstrap sample", y = "Number of samples")
+```
+
+The interval is wide: 169 people are not enough to say precisely how much these two variables explain.
+
+::: {.callout-note}
+## Which confidence interval?
+
+- **Percentile:** the 2.5% and 97.5% percentiles of the bootstrap estimates. Simple, and fine when the distribution is roughly symmetric.
+- **BCa:** a percentile interval corrected for bias and skewness. Usually a better choice, but it needs more bootstrap samples (at least 1000 or 2000).
+:::
+
+### How many different people are in a bootstrap sample?
+
+The chance that a given person is *not* drawn in $n$ draws is $(1 - 1/n)^n$, which is close to $e^{-1} \approx 0.37$. So each bootstrap sample contains about 63% of the people, and leaves out about 37%. This will be very useful in Module 6: the people left out are a free test set for a random forest.
+
+::: {.callout-warning}
+## What the bootstrap can't fix
+
+It can't repair a small or biased sample: it only knows the people you have. It also assumes that people are independent. With repeated measures or clusters, resample the clusters and not the rows. And it works badly for extremes, such as the maximum.
+:::
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| quiz: true
+ask("You have 80 patients. What is one bootstrap sample?",
+  c("40 patients drawn without replacement", "80 patients drawn without replacement", answer = "80 patients drawn with replacement"),
+  c("That is a split of the sample, not a bootstrap sample.", "That gives the same 80 patients every time.",
+    "The same size as the original, and a patient can appear more than once."))
+ask("You increase the number of bootstrap samples from 1000 to 100 000. What happens to the standard error of your estimate?",
+  c("It gets 10 times smaller", answer = "It stays about the same, but is calculated more precisely", "It gets close to zero"),
+  c("Only more patients reduce the standard error of the estimate.", "More samples reduce the simulation noise, not the uncertainty from having few patients.",
+    "The uncertainty comes from the number of patients."))
+ask_num("About what percentage of the original people are missing from a bootstrap sample, when n is large?", 37, 1,
+  "(1 − 1/n)ⁿ is close to 0.37.")
+```
+:::::

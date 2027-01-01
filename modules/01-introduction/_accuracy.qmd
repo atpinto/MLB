@@ -1,0 +1,114 @@
+<!-- Section 1.2. Included by accuracy.qmd (web page) and index.qmd (PDF notes). -->
+
+::: {.key-idea}
+Judge a model on data it has **not** seen. The error in the training data always falls as a model gets more flexible. The error in new data falls at first and then rises, because the model starts to learn the noise.
+:::
+
+### Measuring the error
+
+For a numeric outcome the usual measure is the **mean squared error** (MSE), the average squared distance between the outcomes and the predictions:
+
+$$\text{MSE} = \frac{1}{n}\sum_{i=1}^{n}\left(y_i - \hat f(x_i)\right)^2.$$
+
+Its square root, the **RMSE**, is in the units of the outcome, so it is easier to interpret. For a category, the simplest measure is the **misclassification rate**, the proportion of people given the wrong category.
+
+::: {.column-margin}
+**Reading:** ISLR, section 2.2.
+:::
+
+If we calculate the MSE with the same people who were used to fit the model, we get the **training MSE**. What we care about is the **test MSE**: the average squared error for *new* people from the same population. The training MSE is usually smaller, sometimes much smaller, because the model was chosen to fit exactly those people.
+
+### An experiment
+
+To see the difference we need to know the truth, so we simulate it. Suppose that the true relationship is a curve, and we observe 50 people. We fit polynomials of increasing degree. Then we draw 1000 new people and calculate the error in them.
+
+```{r}
+#| label: sim-mse
+#| run-me: true
+set.seed(166)
+f <- function(x) 2.2 + 1.5 * sin(0.95 * x) + 0.25 * x     # the truth
+draw <- function(n) {
+  x <- runif(n, 0, 10)
+  data.frame(x = x, y = f(x) + rnorm(n, sd = 0.75))
+}
+train <- draw(50)
+test  <- draw(1000)
+
+# fit a polynomial of each degree, and get the MSE in both sets
+mse <- function(model, data) mean((data$y - predict(model, data))^2)
+result <- data.frame(degree = 1:12, train = NA, test = NA)
+for (d in 1:12) {
+  model <- lm(y ~ poly(x, d), data = train)
+  result$train[d] <- mse(model, train)
+  result$test[d]  <- mse(model, test)
+}
+round(result, 2)
+```
+
+```{r}
+#| label: fig-mse
+#| fig-cap: "Training and test MSE against the degree of the polynomial. The dashed line is the variance of the error, 0.56, which no model can beat on average."
+#| fig-alt: "Training MSE falls steadily with the degree. Test MSE falls to a minimum and then rises."
+r2 <- rbind(data.frame(degree = result$degree, mse = result$train, set = "Training"),
+            data.frame(degree = result$degree, mse = result$test, set = "Test"))
+ggplot(r2, aes(degree, mse, colour = set)) +
+  geom_hline(yintercept = 0.75^2, linetype = 2, colour = mlb_grey) +
+  geom_line(linewidth = 1) + geom_point(size = 2) +
+  scale_colour_manual(values = c(Training = mlb_blue, Test = mlb_orange)) +
+  scale_x_continuous(breaks = 1:12) + coord_cartesian(ylim = c(0, 3)) +
+  labs(x = "Degree of the polynomial (flexibility)", y = "MSE", colour = NULL)
+```
+
+The training MSE never goes up. The test MSE is lowest at degree `r which.min(result$test)`. To the left of that the model is too rigid: it **underfits**. To the right it follows noise that won't be there next time: it **overfits**.
+
+### Bias and variance
+
+Why does the test error have this U shape? Imagine that we could repeat the study many times, each time with new training data, and predict the outcome of a person with predictors $x_0$. The expected squared error splits into three parts:
+
+$$E\left(y_0 - \hat f(x_0)\right)^2 = \underbrace{\left[\text{Bias}\,\hat f(x_0)\right]^2}_{\text{wrong on average}} + \underbrace{\text{Var}\,\hat f(x_0)}_{\text{changes with the data}} + \underbrace{\text{Var}(\varepsilon)}_{\text{irreducible}}.$$
+
+- **Bias** is the error from using a model that is too simple. A straight line can't follow a curve, however much data we have.
+- **Variance** is how much $\hat f$ would change with a different training set. A very flexible curve changes a lot.
+- The **irreducible error** is the variation between people with the same predictors. No model can remove it.
+
+More flexibility lowers the bias and raises the variance. The best model for prediction is where the sum is smallest. This is the **bias–variance trade-off**, and it comes back in every module.
+
+::: {.interactive widget="biasvar" title="Bias, variance and flexibility"}
+:::
+
+::: {.callout-note collapse="true"}
+## Where does the formula come from?
+
+Write $\hat f$ for $\hat f(x_0)$ and $f$ for $f(x_0)$. Since $y_0 = f + \varepsilon$, and $\varepsilon$ is independent of $\hat f$ with mean zero,
+
+$$E(y_0 - \hat f)^2 = E(f - \hat f)^2 + \text{Var}(\varepsilon).$$
+
+Add and subtract the average prediction $E\hat f$ inside the first term:
+
+$$E(f - \hat f)^2 = (f - E\hat f)^2 + E(\hat f - E\hat f)^2 = \text{Bias}^2 + \text{Var}(\hat f).$$
+
+The cross term is zero because $E(\hat f - E\hat f) = 0$.
+:::
+
+### How do we get the test error in practice?
+
+We rarely have 1000 extra people. The usual solution is to keep some of our own data out of the fitting. In the simplest version we split the data at random, for example 75% for **training** and 25% for **testing**. Module 3 shows a better use of the data, cross-validation.
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| quiz: true
+ask_num("The outcomes of three patients are 4, 6 and 8, and a model predicts 5, 6 and 6. What is the MSE? Give 2 decimals.", 1.67, 0.01,
+  "The squared errors are 1, 0 and 4. Their mean is 5/3 = 1.67.")
+ask("Model A has training MSE 2.1 and test MSE 5.8. Model B has training MSE 3.4 and test MSE 3.9. Which would you use to predict?",
+  c("Model A, because its training MSE is lower", answer = "Model B, because its test MSE is lower", "Either: the averages are similar"),
+  c("A low training MSE only shows that the model fits its own data. The large gap to the test MSE is a sign of overfitting.",
+    "The test MSE estimates the error in new patients, which is what matters.",
+    "Training and test error should not be averaged."))
+ask("You make a model more flexible. What do you expect?",
+  c("Bias goes up and variance goes down", answer = "Bias goes down and variance goes up", "Both go down"),
+  c("It is the other way around.", "A flexible model can get closer to the truth on average, but it changes more from sample to sample.",
+    "If both went down, the most flexible model would always win."))
+```
+:::::

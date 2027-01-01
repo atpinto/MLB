@@ -1,0 +1,146 @@
+<!-- Section 6.1. Included by regression-trees.qmd (web page) and index.qmd (PDF notes). -->
+
+::: {.key-idea}
+A tree predicts with a series of yes or no questions, such as *is the waist below 92 cm?* Each answer sends the person left or right, until they reach a leaf. The prediction is the mean of the people in that leaf.
+:::
+
+{{< video https://www.youtube.com/embed/7kWRogpXF2E title="Regression and classification trees" aspect-ratio="16x9" >}}
+
+Until now the effects of the predictors were added up. If one effect depended on another, we had to write the interaction ourselves. Trees find interactions on their own: the second question can be different on each side of the first.
+
+::: {.column-margin}
+**Reading:** ISLR, section 8.1.1. For the details of the R package: [An introduction to recursive partitioning using the rpart routines](https://cran.r-project.org/web/packages/rpart/vignettes/longintro.pdf).
+:::
+
+### How a tree grows
+
+1. Take all the people. For each predictor and each possible cut-point, split them into two groups and calculate the RSS when each group is predicted by its own mean.
+2. Keep the split with the smallest RSS.
+3. Do the same again inside each of the two groups, and go on until the groups are small.
+
+This is called **recursive binary splitting**. It is *greedy*: it takes the best split now, without checking if another one would lead to a better tree later. The result is a set of boxes $R_1, \dots, R_J$ that cover all the values of the predictors, and the tree minimises
+
+$$\sum_{j=1}^{J}\sum_{i \in R_j}\left(y_i - \hat y_{R_j}\right)^2,$$
+
+where $\hat y_{R_j}$ is the mean outcome in box $j$.
+
+### Example: body fat
+
+We predict the percentage of body fat in `r dataset("fat")`, and for now we use only two predictors, to be able to draw the boxes.
+
+```{r}
+#| label: tree-two
+#| run-me: true
+library(rpart)
+fat  <- read.csv("https://raw.githubusercontent.com/atpinto/MLB/main/data/fat.csv")
+tree <- rpart(brozek ~ abdom + wrist, data = fat,
+              control = rpart.control(maxdepth = 3, minbucket = 20))
+tree
+```
+
+```{r}
+#| label: fig-boxes
+#| fig-cap: "The same tree drawn in two ways. Left: the questions. Right: the boxes they make in the plane of the two predictors, coloured from low (blue) to high (orange) body fat."
+#| fig-alt: "A small tree beside a scatter plot of wrist against abdomen circumference divided into coloured boxes."
+#| fig-width: 10
+#| fig-height: 4.3
+library(rpart)
+par(mfrow = c(1, 2), mar = c(4, 4, 1, 1))
+rpart.plot::rpart.plot(tree, type = 4, extra = 1, box.palette = "Oranges", roundint = FALSE)
+ga <- seq(68, 125, length = 300); gw <- seq(15.6, 21.5, length = 200)
+z  <- matrix(predict(tree, expand.grid(abdom = ga, wrist = gw)), 300)
+pal <- colorRampPalette(c("#dbe7ec", "#f6efe0", "#eba77d"))(50)
+image(ga, gw, z, col = pal, useRaster = TRUE, xlab = "Abdomen (cm)", ylab = "Wrist (cm)")
+contour(ga, gw, matrix(as.integer(factor(z)), 300), levels = seq_along(unique(c(z))) + 0.5, drawlabels = FALSE, add = TRUE, lwd = 1.5)
+points(fat$abdom, fat$wrist, pch = 16, cex = 0.5, col = "#00000066")
+```
+
+Each split uses one predictor and one cut-point, so the boxes always have horizontal and vertical sides. The wrist only matters in some of the boxes: that is an interaction, and the tree found it alone.
+
+### How big should the tree be?
+
+If we let the tree grow until each leaf has a handful of people, it learns the noise. A very small tree misses the pattern. The usual strategy is to grow a large tree and then **prune** it. Cost complexity pruning looks for the subtree that minimises
+
+$$\text{RSS} + \alpha\,|T|,$$
+
+where $|T|$ is the number of leaves. Once more: fit plus a penalty. With $\alpha = 0$ we keep the whole tree, and as $\alpha$ grows the tree gets smaller. We choose $\alpha$ by cross-validation. In `rpart` it is called `cp`, and it is measured as a proportion of the RSS of a tree with no splits.
+
+```{r}
+#| label: tree-prune
+#| run-me: true
+library(rpart)
+fat <- fat[, !(names(fat) %in% c("id", "siri", "density", "free"))]
+set.seed(1974)
+big <- rpart(brozek ~ ., data = fat, control = rpart.control(cp = 0.001, minsplit = 10))
+plotcp(big)                                       # cross-validated error for each size
+
+tab  <- big$cptable
+best <- which.min(tab[, "xerror"])
+lim  <- tab[best, "xerror"] + tab[best, "xstd"]   # one standard error above the minimum
+pick <- which(tab[, "xerror"] <= lim)[1]          # the smallest tree below that limit
+tab[c(pick, best), ] |> round(4)
+
+small <- rpart::prune(big, cp = tab[pick, "CP"])
+small
+```
+
+In the table, `rel error` is the training error and `xerror` the cross-validated error, both relative to a model that predicts the mean for everyone.
+
+### With a framework
+
+::: {.panel-tabset group="framework"}
+## caret
+
+```{r}
+#| label: rtree-caret
+#| run-me: slow
+library(caret)
+set.seed(1974)
+fit <- train(brozek ~ ., data = fat, method = "rpart",
+             tuneGrid  = data.frame(cp = c(0.001, 0.003, 0.01, 0.02, 0.03, 0.05, 0.1)),
+             trControl = trainControl(method = "repeatedcv", number = 10, repeats = 5))
+fit$results[, c("cp", "RMSE", "Rsquared")]
+
+set.seed(1974)                                     # linear regression in the same folds
+train(brozek ~ ., data = fat, method = "lm",
+      trControl = trainControl(method = "repeatedcv", number = 10, repeats = 5))$results$RMSE
+```
+
+## tidymodels
+
+```{r}
+#| label: rtree-tidy
+#| run-me: slow
+library(tidymodels)
+set.seed(1974)
+folds <- vfold_cv(fat, v = 10, repeats = 5)
+tree_spec <- decision_tree(cost_complexity = tune()) |>
+  set_engine("rpart") |> set_mode("regression")
+res <- workflow(brozek ~ ., tree_spec) |>
+  tune_grid(folds, metrics = metric_set(rmse),
+            grid = tibble(cost_complexity = c(0.001, 0.003, 0.01, 0.02, 0.03, 0.05, 0.1)))
+collect_metrics(res) |> select(cost_complexity, mean, std_err)
+
+# linear regression in the same folds
+workflow(brozek ~ ., linear_reg()) |>
+  fit_resamples(folds, metrics = metric_set(rmse)) |>
+  collect_metrics() |> select(mean, std_err)
+```
+:::
+
+A single tree predicts worse than linear regression here. Body fat increases steadily with the waist, and a tree has to imitate that line with a few steps.
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| quiz: true
+ask_num("A leaf of a regression tree has five people with outcomes 2, 4, 4, 6 and 9. What does the tree predict for a new person in that leaf?", 5, 0.001, "The mean: 25/5 = 5.")
+ask("You increase the penalty α (cp). What happens to the tree?",
+  c("It grows more leaves", answer = "It gets smaller", "Its predictions stay the same"),
+  c("A larger penalty makes each leaf more expensive.", "Splits that don't reduce the RSS enough are removed.", "Leaves are merged, so the predictions change."))
+ask("Do you need to standardise the predictors before growing a tree?",
+  c("Yes, as in KNN", answer = "No"),
+  c("KNN uses distances, and a tree doesn't.", "A tree only uses the order of the values, and changing the units does not change the order."))
+```
+:::::

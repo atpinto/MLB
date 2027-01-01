@@ -1,0 +1,151 @@
+<!-- Section 8.3. Included by networks-in-r.qmd (web page) and index.qmd (PDF notes). -->
+
+::: {.key-idea}
+For a table with a few hundred or a few thousand patients, a small network with weight decay is enough, and it must be tuned like any other method. Compare it with a regression and a random forest. It often does not win.
+:::
+
+::: {.column-margin}
+**Reading (free):** *An Introduction to Statistical Learning*, **2nd edition**, sections 10.6 and 10.9, at [statlearning.com](https://www.statlearning.com). [Deep Learning and Scientific Computing with R torch](https://skeydan.github.io/Deep-Learning-and-Scientific-Computing-with-R-torch/) is also free online.
+:::
+
+### A first network
+
+The package `nnet` comes with R and fits networks with one hidden layer. We predict the diagnosis of the breast masses in `r dataset("bdiag")` from the 10 mean features.
+
+```{r}
+#| label: nnet
+#| run-me: true
+library(nnet)
+bdiag <- read.csv("https://raw.githubusercontent.com/atpinto/MLB/main/data/bdiag.csv")
+d <- data.frame(y = factor(bdiag$diagnosis, levels = c("B", "M")),
+                scale(bdiag[, 3:12]))                     # standardised inputs
+
+set.seed(1974)
+train <- sample(nrow(d), 0.7 * nrow(d))
+net <- nnet(y ~ ., data = d[train, ], size = 5,           # 5 hidden neurons
+            decay = 0.1, maxit = 500, trace = FALSE)      # weight decay
+net
+
+p <- predict(net, newdata = d[-train, ])                  # probability of M
+table(predicted = ifelse(p > 0.5, "M", "B"), observed = d$y[-train])
+```
+
+`size` is the number of hidden neurons and `decay` the penalty. They are the two tuning parameters. The first line of the output, `10-5-1`, is the shape of the network: 10 inputs, 5 hidden neurons and 1 output.
+
+### Tuning with a framework
+
+::: {.panel-tabset group="framework"}
+## caret
+
+```{r}
+#| label: nn-caret
+library(caret)
+bdiag <- read.csv("https://raw.githubusercontent.com/atpinto/MLB/main/data/bdiag.csv")
+d <- data.frame(y = factor(bdiag$diagnosis, levels = c("M", "B")), bdiag[, 3:12])
+
+ctrl <- trainControl(method = "cv", number = 10, classProbs = TRUE,
+                     summaryFunction = twoClassSummary)
+set.seed(1974)
+fit <- train(y ~ ., data = d, method = "nnet", metric = "ROC",
+             preProcess = c("center", "scale"),
+             tuneGrid = expand.grid(size = c(2, 5, 10), decay = c(0.001, 0.01, 0.1, 1)),
+             maxit = 500, trace = FALSE, trControl = ctrl)
+fit$results[, c("size", "decay", "ROC", "Sens", "Spec")]
+fit$bestTune
+
+# other methods in the same folds
+run <- function(...) { set.seed(1974); max(train(y ~ ., data = d, metric = "ROC", trControl = ctrl, ...)$results$ROC) }
+c(network  = max(fit$results$ROC),
+  logistic = run(method = "glmnet", tuneLength = 5, preProcess = c("center", "scale")),
+  forest   = run(method = "rf", tuneLength = 3)) |> round(3)
+```
+
+## tidymodels
+
+```{r}
+#| label: nn-tidy
+library(tidymodels)
+bdiag <- read.csv("https://raw.githubusercontent.com/atpinto/MLB/main/data/bdiag.csv")
+d <- data.frame(y = factor(bdiag$diagnosis, levels = c("M", "B")), bdiag[, 3:12])
+
+set.seed(1974)
+folds <- vfold_cv(d, v = 10, strata = y)
+rec   <- recipe(y ~ ., data = d) |> step_normalize(all_predictors())
+# mlp is a "multilayer perceptron", another name for this kind of network.
+# set_engine("brulee") fits it with torch and allows several layers.
+net <- mlp(hidden_units = tune(), penalty = tune(), epochs = 500) |>
+  set_engine("nnet") |> set_mode("classification")
+res <- tune_grid(workflow(rec, net), folds, metrics = metric_set(roc_auc),
+                 grid = expand_grid(hidden_units = c(2, 5, 10), penalty = c(0.001, 0.01, 0.1, 1)))
+collect_metrics(res) |> select(hidden_units, penalty, mean, std_err)
+
+# other methods in the same folds
+auc <- function(model) fit_resamples(workflow(rec, model), folds, metrics = metric_set(roc_auc)) |>
+  collect_metrics()
+bind_rows(network  = show_best(res, metric = "roc_auc", n = 1),
+          logistic = auc(logistic_reg(penalty = 0.01, mixture = 0.5) |> set_engine("glmnet")),
+          forest   = auc(rand_forest(trees = 500) |> set_mode("classification")),
+          .id = "method") |> select(method, mean, std_err)
+```
+:::
+
+Two things to notice. The weight decay matters more than the number of neurons: with a good penalty, extra neurons do little harm. And the penalised logistic regression is about as good as the network, with far less work.
+
+### Deeper networks with torch
+
+For several layers, dropout or a graphics card we need other software. `torch` brings the engine of PyTorch to R, without Python, and `luz` takes care of the training loop. This code was run when the site was built. It does not run in the browser.
+
+```{r}
+#| label: torch-net
+library(torch)
+library(luz)
+torch_manual_seed(1974); set.seed(1974)
+torch_set_num_threads(2)
+
+X <- scale(as.matrix(bdiag[, 3:32]))                      # all 30 features
+y <- as.numeric(bdiag$diagnosis == "M")
+id    <- sample(rep(c("train", "valid", "test"), c(341, 114, 114)))
+part  <- function(k) tensor_dataset(torch_tensor(X[id == k, ], dtype = torch_float()),
+                                    torch_tensor(matrix(y[id == k]), dtype = torch_float()))
+
+net <- nn_module(
+  initialize = function(p) {
+    self$layers <- nn_sequential(
+      nn_linear(p, 64),  nn_relu(), nn_dropout(0.3),      # first hidden layer
+      nn_linear(64, 64), nn_relu(), nn_dropout(0.3),      # second hidden layer
+      nn_linear(64, 1))                                   # output, on the log-odds scale
+  },
+  forward = function(x) self$layers(x)
+)
+
+fitted <- net |>
+  setup(loss = nn_bce_with_logits_loss(), optimizer = optim_adam) |>
+  set_hparams(p = 30) |> set_opt_hparams(lr = 0.001) |>
+  fit(dataloader(part("train"), batch_size = 32, shuffle = TRUE), epochs = 200,
+      valid_data = dataloader(part("valid"), batch_size = 114),
+      callbacks = list(luz_callback_early_stopping(patience = 15)),   # early stopping
+      accelerator = accelerator(cpu = TRUE), verbose = FALSE)
+
+logit <- as.numeric(as_array(predict(fitted, dataloader(part("test"), batch_size = 114))$cpu()))
+c(epochs = nrow(get_metrics(fitted)) / 2,
+  test_AUC = as.numeric(pROC::auc(y[id == "test"], logit, quiet = TRUE)))
+```
+
+### When is a network worth it?
+
+For **tables** of clinical variables, boosted trees and penalised regressions are hard to beat, train in seconds, and are easier to explain. Networks take the lead when the raw data have a structure that we can't write as a few columns: images, sound, signals, text. That is the next section. TabPFN (section 8.7) is an interesting exception.
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| quiz: true
+ask("In nnet, which setting protects against overfitting?",
+  c("maxit, with a larger value", answer = "decay", "trace"),
+  c("More iterations fit the training data more closely.", "It is the ridge penalty on the weights.", "It only prints the progress."))
+ask("You have 300 patients and 12 clinical variables. What is a sensible plan?",
+  c("A deep network, because it is the most modern method", answer = "A penalised regression first, and other methods compared with it in the same folds"),
+  c("With 300 patients there is little for a deep network to learn.", "If the complex model does not win clearly, keep the simple one."))
+ask_num("The output of nnet says '12-4-1 network'. How many hidden neurons does it have?", 4, 0.1, "12 inputs, 4 hidden neurons, 1 output.")
+```
+:::::

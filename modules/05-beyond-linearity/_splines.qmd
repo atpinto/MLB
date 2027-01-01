@@ -1,0 +1,137 @@
+<!-- Section 5.2. Included by splines.qmd (web page) and index.qmd (PDF notes). -->
+
+::: {.key-idea}
+Cut the range of the predictor at a few points, the **knots**, and fit a simple polynomial in each piece. A spline makes the pieces join so smoothly that you can't see the joints. It bends where the data need it, without disturbing the rest.
+:::
+
+{{< video https://www.youtube.com/embed/790G152GYz4 title="Regression splines" aspect-ratio="16x9" >}}
+
+### From steps to splines
+
+The simplest way to be local is to cut age into groups and use the mean of each group: a **step function**. We can do better with a line in each piece, or a cubic. But if we fit the pieces separately, the curve jumps at the knots, which makes no biological sense.
+
+So we add conditions. At each knot the two pieces must have
+
+1. the same value (the curve is continuous),
+2. the same slope (no corners),
+3. the same curvature (the eye sees no joint).
+
+Cubic pieces with these three conditions form a **cubic spline**.
+
+::: {.column-margin}
+**Reading:** ISLR, sections 7.2 to 7.4.
+:::
+
+```{r}
+#| label: fig-pieces
+#| fig-cap: "Triceps data with knots at 5, 10, 20, 30 and 40 years. Left: separate cubics that jump at the knots. Right: a cubic spline with the same knots."
+#| fig-alt: "Two panels. On the left the curve is broken at dashed vertical lines; on the right it is smooth."
+#| fig-width: 10
+#| fig-height: 4
+library(splines)
+tri <- read.csv("https://raw.githubusercontent.com/atpinto/MLB/main/data/triceps.csv")
+kn <- c(5, 10, 20, 30, 40)
+g <- data.frame(age = seq(min(tri$age), max(tri$age), length = 800))
+cutp <- function(a) cut(a, c(-Inf, kn, Inf))
+m1 <- lm(logthick ~ cutp(age) * poly(age, 3, raw = TRUE), data = tri)
+m2 <- lm(logthick ~ bs(age, knots = kn), data = tri)
+cur <- rbind(data.frame(g, y = suppressWarnings(predict(m1, g)), piece = as.integer(cutp(g$age)), type = "Separate cubics"),
+             data.frame(g, y = suppressWarnings(predict(m2, g)), piece = 1L, type = "Cubic spline"))
+cur$type <- factor(cur$type, levels = c("Separate cubics", "Cubic spline"))
+ggplot(tri, aes(age, logthick)) + geom_point(colour = "grey75", size = 0.7) +
+  geom_vline(xintercept = kn, linetype = 2, colour = "grey50") +
+  geom_line(data = cur, aes(y = y, group = piece), colour = mlb_orange, linewidth = 1) +
+  facet_wrap(~type) + labs(x = "Age (years)", y = "log(triceps skinfold)")
+```
+
+### Degrees of freedom
+
+Each condition uses up one parameter. Without an interaction or other predictors, a cubic spline with $K$ knots has
+
+$$4(K + 1) - 3K = K + 4$$
+
+parameters, counting the intercept: four for each of the $K+1$ pieces, minus three conditions at each of the $K$ knots. The separate cubics on the left of the figure use 24 parameters, and the spline on the right only 9.
+
+### Natural splines
+
+A cubic spline is still unstable at the two ends. A **natural spline** adds another condition: beyond the last knots on each side the curve must be a straight line. It gives steadier predictions at the ends, and narrower confidence bands.
+
+```{r}
+#| label: splines
+#| run-me: true
+library(splines)
+tri <- read.csv("https://raw.githubusercontent.com/atpinto/MLB/main/data/triceps.csv")
+knots <- c(5, 10, 20, 30, 40)
+
+cubic   <- lm(logthick ~ bs(age, knots = knots), data = tri)      # cubic spline
+natural <- lm(logthick ~ ns(age, knots = knots), data = tri)      # natural spline
+c(cubic = length(coef(cubic)), natural = length(coef(natural)))   # parameters
+
+plot(tri$age, tri$logthick, col = "grey75", pch = 16, cex = 0.6,
+     xlab = "Age (years)", ylab = "log(triceps skinfold)")
+new <- data.frame(age = seq(0.5, 51, length = 300))
+p <- predict(natural, new, interval = "confidence")
+matlines(new$age, p, col = c("#C2581C", "#C2581C", "#C2581C"), lty = c(1, 2, 2), lwd = 2)
+lines(new$age, predict(cubic, new), col = "#2F6F8F", lwd = 2)
+legend("bottomright", c("natural spline", "cubic spline"), lwd = 2, col = c("#C2581C", "#2F6F8F"))
+```
+
+::: {.callout-note}
+## `bs()` and `ns()`
+
+These functions write the spline as a set of new predictors, called a *basis*. There are many bases for the same curve, so the coefficients have no simple meaning. In place of the knots you can give the degrees of freedom, as in `ns(age, df = 6)`, and R puts the knots at the quantiles of the predictor.
+:::
+
+### Where do the knots go, and how many?
+
+If you know where the relationship changes, put the knots there. Otherwise put them at equally spaced quantiles, so that each piece has the same number of people. Then choose **how many** by cross-validation. The number matters much more than the exact position.
+
+::: {.panel-tabset group="framework"}
+## caret
+
+```{r}
+#| label: spl-caret
+#| run-me: slow
+library(caret)
+library(splines)
+cv_df <- function(df) {
+  set.seed(1974)                                         # the same folds each time
+  f <- as.formula(paste0("logthick ~ ns(age, df = ", df, ")"))
+  train(f, data = tri, method = "lm",
+        trControl = trainControl(method = "cv", number = 10))$results$RMSE
+}
+df <- 1:12
+errors <- sapply(df, cv_df)
+data.frame(df, RMSE = round(errors, 4))
+```
+
+## tidymodels
+
+```{r}
+#| label: spl-tidy
+library(tidymodels)
+set.seed(1974)
+folds <- vfold_cv(tri, v = 10)
+wf <- workflow(
+  recipe(logthick ~ age, data = tri) |> step_ns(age, deg_free = tune()),
+  linear_reg())
+res <- tune_grid(wf, folds, grid = tibble(deg_free = 1:12), metrics = metric_set(rmse))
+collect_metrics(res) |> select(deg_free, mean, std_err)
+select_by_one_std_err(res, deg_free, metric = "rmse")
+```
+:::
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| quiz: true
+ask_num("How many parameters, with the intercept, does a cubic spline with 3 knots have?", 7, 0.1, "K + 4 = 3 + 4 = 7.")
+ask("What is different in a natural spline?",
+  c("It has no knots", answer = "It is a straight line beyond the outer knots", "It is a straight line between the knots"),
+  c("It has knots, like any spline.", "This makes it steadier at the ends of the data.", "Between the knots it is a cubic."))
+ask("You have no idea where to put the knots. What is a sensible choice?",
+  c("At the ages with the most extreme outcomes", answer = "At quantiles of the predictor, with the number chosen by cross-validation", "All of them in the middle"),
+  c("That would be fitting noise.", "Each piece then has a similar number of people.", "Then the ends could not bend."))
+```
+:::::

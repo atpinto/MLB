@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>5.3 Smoothing splines | MLB</title>
+<meta name="generator" content="Quarto, MLB design">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="../../images/favicon.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=IBM+Plex+Sans:wght@400;500;600&family=Spectral:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css"><link rel="stylesheet" href="../../design/style.css"></head>
+<body data-root="../../" data-n="5" data-page="smoothing">
+<div class="bar pad"><a class="logo" href="../../index.html" aria-label="Unit home"><img src="../../images/bca-logo.png" width="440" height="435" alt="Biostatistics Collaboration of Australia"></a><button class="menu" id="menu"><i></i>Modules</button><nav aria-label="Sections in this module"><a href="index.html">Overview</a><a href="polynomial.html">5.1 Polynomials</a><a href="splines.html">5.2 Splines</a><a href="smoothing.html" class="on" aria-current="page">5.3 Smoothing splines</a><a href="gam.html">5.4 GAMs</a><a href="exercises.html">5.5 Exercises</a></nav><div class="seg" id="lang" role="group" aria-label="R framework shown in the code"><button data-k="caret" aria-pressed="true">caret</button><button data-k="tidymodels" aria-pressed="false">tidymodels</button></div></div>
+<dialog class="draw" id="dlg" aria-label="All modules"><header><strong>Machine Learning for Biostatistics</strong><button id="shut">Close</button></header><div class="find"><label for="find">Search the notes</label><input type="search" id="find" autocomplete="off"><div id="found" aria-live="polite"></div></div><ol id="mods"><li><a href="../../index.html"><b></b><span>Unit home</span></a></li><li><a href="../../modules/01-introduction/index.html"><b>1</b><span>Introduction to machine learning</span></a></li><li><a href="../../modules/02-regression-classification/index.html"><b>2</b><span>Regression and classification</span></a></li><li><a href="../../modules/03-resampling/index.html"><b>3</b><span>Resampling methods</span></a></li><li><a href="../../modules/04-regularisation/index.html"><b>4</b><span>Regularisation and model selection</span></a></li><li><a href="../../modules/05-beyond-linearity/index.html" class="on"><b>5</b><span>Beyond linearity</span></a></li><li><a href="../../modules/06-beyond-additivity/index.html"><b>6</b><span>Beyond additivity</span></a></li><li><a href="../../modules/07-unsupervised/index.html"><b>7</b><span>Unsupervised learning</span></a></li><li><a href="../../modules/08-neural-networks/index.html"><b>8</b><span>Neural networks and deep learning</span></a></li><li><a href="../../modules/09-elective/index.html"><b>9</b><span>Elective topic</span></a></li></ol></dialog>
+<dialog class="pop" id="zoom" aria-label="Enlarged figure"><header><strong>Figure</strong><button data-close>Close</button></header><div class="pb"></div></dialog>
+<main>
+<section class="s pad" id="smoothing"><div class="crumb"><a href="index.html">Module 5: Beyond linearity</a><div class="get"><a class="btn nx" href="index.pdf">Download the notes (PDF)</a></div></div><div class="sh"><h2><small>5.3</small>Smoothing splines</h2><div class="key"><p>A smoothing spline does not ask for knots. It looks for the curve that is close to the data <strong>and</strong> not too wiggly, and a single number, λ, decides how much wiggling costs.</p></div></div><div class="row r2"><div class="tx stackd0"><p>Among all the smooth functions <span class="math inline">\(g\)</span>, choose the one that minimises</p><p><span class="math display">\[\underbrace{\sum_{i=1}^{n}\big(y_i - g(x_i)\big)^2}_{\text{close to the data}} + \lambda\underbrace{\int g''(t)^2\,dt}_{\text{not wiggly}}.\]</span></p><p>The second derivative <span class="math inline">\(g''\)</span> measures how fast the slope changes, so the integral is large for a wiggly curve and zero for a straight line. This is the same idea as in Module 4: fit plus a penalty.</p><ul>
+<li>With <span class="math inline">\(\lambda = 0\)</span> the curve goes through every point.</li>
+<li>With <span class="math inline">\(\lambda\)</span> very large it becomes the least squares line.</li>
+</ul><p>Surprisingly, the solution is always a natural cubic spline with a knot at <strong>every</strong> different value of <span class="math inline">\(x\)</span>. It does not overfit because the penalty holds the coefficients back.</p><div class="readb"><b>Reading</b><p>ISLR, sections 7.5 and 7.6.</p></div></div><div class="stackd"><figure class="vid"><iframe src="https://www.youtube.com/embed/Zgg3GlXsIKQ" title="Smoothing splines" loading="lazy" allow="fullscreen; encrypted-media; picture-in-picture" allowfullscreen></iframe><figcaption><strong>Smoothing splines</strong><span>Lecture video</span></figcaption></figure></div></div><div class="row rt"><div class="tx stackd0"><h3 id="effective-degrees-of-freedom">Effective degrees of freedom</h3><p>With a knot at each value, counting parameters says little. The <strong>effective degrees of freedom</strong> measure the real flexibility of the curve: 2 for a straight line, and more as λ gets smaller. It is easier to think in these terms than in values of λ.</p></div><div class="stackd"><div class="live"><div class="ex runme"><div class="code"><header><span>R</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="13" aria-label="R code: live example">tri &lt;- read.csv(&quot;https://raw.githubusercontent.com/atpinto/MLB/main/data/triceps.csv&quot;)
+
+s5  &lt;- smooth.spline(tri$age, tri$logthick, df = 5)
+s12 &lt;- smooth.spline(tri$age, tri$logthick, df = 12)
+s60 &lt;- smooth.spline(tri$age, tri$logthick, df = 60)
+
+plot(tri$age, tri$logthick, col = &quot;grey75&quot;, pch = 16, cex = 0.6,
+     xlab = &quot;Age (years)&quot;, ylab = &quot;log(triceps skinfold)&quot;)
+lines(s5,  col = &quot;#4F5B2E&quot;, lwd = 2)
+lines(s60, col = &quot;#2F6F8F&quot;, lwd = 1.5)
+lines(s12, col = &quot;#C2581C&quot;, lwd = 3)
+legend(&quot;bottomright&quot;, c(&quot;5 df&quot;, &quot;12 df&quot;, &quot;60 df&quot;), lwd = 2,
+       col = c(&quot;#4F5B2E&quot;, &quot;#C2581C&quot;, &quot;#2F6F8F&quot;))</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><div class="wh"><img alt="" height="990" loading="lazy" src="smoothing_files/figure-html/smooth-1.png" width="1540"/></div></div><template class="su"></template></div></div></div></div><div class="row r2"><div class="tx stackd0"><h3 id="choosing-λ">Choosing λ</h3><p>For smoothing splines, leave-one-out cross-validation needs no loop: there is a formula that gives it from a single fit. <strong>Generalised cross-validation (GCV)</strong> is a close relative of that formula.</p><div class="warn"><b>Watch out: the automatic choice can go wrong</b><p>Here <code>smooth.spline()</code> chose about 46 degrees of freedom, far more than the curve needs: it wiggles with the noise. One reason is that several people have the same age, and the function merges them before it starts. Its help page warns that leave-one-out cross-validation (<code>cv = TRUE</code>) is also doubtful with repeated values. The other method, REML, gives about 11, and 10-fold cross-validation (below) also prefers about 10. Always plot the curve. If it has bumps that make no sense, choose fewer degrees of freedom.</p></div></div><div class="stackd"><div class="live"><div class="ex runme"><div class="code"><header><span>R</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="2" aria-label="R code: live example">auto &lt;- smooth.spline(tri$age, tri$logthick)               # GCV is the default
+c(df = auto$df, lambda = auto$lambda)</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0">       df    lambda 
+4.589e+01 1.882e-06
+
+length(unique(tri$age))                                   <i> # different ages in 892 people</i>
+[1] 733
+
+<i># the same with the mgcv package, which we use in the next section</i>
+library(mgcv)
+fit &lt;- gam(logthick ~ s(age, k = 40), data = tri, method = "REML")
+sum(fit$edf)                                              <i> # effective degrees of freedom</i>
+[1] 11.48</pre></div><template class="su">tri &lt;- read.csv(&quot;https://raw.githubusercontent.com/atpinto/MLB/main/data/triceps.csv&quot;)</template></div></div></div></div><div class="row"><div class="tx"><p>The function <code>gam()</code> in <code>mgcv</code> uses a similar penalised spline, with at most <code>k</code> basis functions, and its default choices for the smoothness are good. It is what most people use today.</p></div></div><div class="row blk"><h3 id="with-a-framework">With a framework</h3><div class="stackd"><div class="live"><div class="ex runme" data-l="caret"><div class="code"><header><span>caret</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="13" aria-label="R code: live example">library(caret)
+# caret makes the folds, and smooth.spline() fits the curves
+set.seed(1974)
+folds &lt;- createFolds(tri$logthick, k = 10)
+cv_rmse &lt;- function(df) {
+  mse &lt;- sapply(folds, function(id) {
+    fit &lt;- smooth.spline(tri$age[-id], tri$logthick[-id], df = df)
+    mean((tri$logthick[id] - predict(fit, tri$age[id])$y)^2)
+  })
+  sqrt(mean(mse))
+}
+df &lt;- c(2, 4, 6, 8, 10, 12, 16, 20, 40)
+data.frame(df, RMSE = sapply(df, cv_rmse)) |&gt; round(4)</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again. The first run downloads R and the packages, which can take a minute or two.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0">  df   RMSE
+1  2 0.3493
+2  4 0.3286
+3  6 0.3186
+4  8 0.3164
+5 10 0.3160
+6 12 0.3161
+7 16 0.3169
+8 20 0.3176
+9 40 0.3199</pre></div><template class="su">tri &lt;- read.csv(&quot;https://raw.githubusercontent.com/atpinto/MLB/main/data/triceps.csv&quot;)</template></div><div class="ex runme" data-l="tidymodels" hidden><div class="code"><header><span>tidymodels</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="11" aria-label="R code: live example">library(tidymodels)
+set.seed(1974)
+folds &lt;- vfold_cv(tri, v = 10)
+spec &lt;- gen_additive_mod(adjust_deg_free = tune()) |&gt;      # larger = smoother
+  set_engine(&quot;mgcv&quot;) |&gt; set_mode(&quot;regression&quot;)
+wf &lt;- workflow() |&gt;
+  add_recipe(recipe(logthick ~ age, data = tri)) |&gt;
+  add_model(spec, formula = logthick ~ s(age, k = 40))
+res &lt;- tune_grid(wf, folds, grid = tibble(adjust_deg_free = c(0.5, 1, 2, 4, 8)),
+                 metrics = metric_set(rmse))
+collect_metrics(res) |&gt; select(adjust_deg_free, mean, std_err)</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again. The first run downloads R and the packages, which can take a minute or two.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0"># A tibble: 5 × 3
+  adjust_deg_free  mean std_err
+            &lt;dbl&gt; &lt;dbl&gt;   &lt;dbl&gt;
+1             0.5 0.319 0.00869
+2             1   0.319 0.00809
+3             2   0.315 0.00785
+4             4   0.316 0.00766
+5             8   0.318 0.00757</pre></div><template class="su">tri &lt;- read.csv(&quot;https://raw.githubusercontent.com/atpinto/MLB/main/data/triceps.csv&quot;)
+library(mgcv)</template></div></div></div></div><div class="row rt"><div class="tx stackd0"><h3 id="local-regression">Local regression</h3><p>Another way to draw a smooth curve is <strong>local regression</strong>, known as LOESS: to predict at <span class="math inline">\(x_0\)</span>, fit a line with the nearest people only, and give more weight to the closest. The <strong>span</strong> is the proportion of people used. A small span gives a flexible curve. It is a mix of KNN and linear regression, and it is what <code>geom_smooth()</code> draws in small samples.</p></div><div class="stackd"><div class="live"><div class="ex runme"><div class="code"><header><span>R</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="2" aria-label="R code: live example">lo &lt;- loess(logthick ~ age, data = tri, span = 0.25, degree = 1)
+predict(lo, data.frame(age = c(5, 15, 30)))</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0">    1     2     3 
+1.972 2.120 2.563</pre></div><template class="su">tri &lt;- read.csv(&quot;https://raw.githubusercontent.com/atpinto/MLB/main/data/triceps.csv&quot;)</template></div></div></div></div><div class="qc" data-qs><h3>Quick check</h3><div class="qs"><div class="q" data-i="0"><p>The penalty λ of a smoothing spline is made extremely large. What is the curve?</p><label data-ok="0" data-k="1"><input type="radio" name="q5-7" value="1"><span>It goes through every point</span></label><label data-ok="1" data-k="2"><input type="radio" name="q5-7" value="2"><span>The least squares straight line</span></label><label data-ok="0" data-k="3"><input type="radio" name="q5-7" value="3"><span>A horizontal line at the mean</span></label><template><span data-k="1">That happens when λ is zero.</span><span data-k="2">A straight line has no second derivative, so it pays no penalty.</span><span data-k="3">The penalty is on the curvature, not on the slope.</span></template><div class="why" aria-live="polite"></div></div><div class="q" data-i="1"><p>Where does a smoothing spline have its knots?</p><label data-ok="0" data-k="1"><input type="radio" name="q5-8" value="1"><span>At the quartiles</span></label><label data-ok="1" data-k="2"><input type="radio" name="q5-8" value="2"><span>At every different value of x</span></label><label data-ok="0" data-k="3"><input type="radio" name="q5-8" value="3"><span>At positions that you choose</span></label><template><span data-k="1">That is a common choice for a regression spline.</span><span data-k="2">The penalty, and not the number of knots, controls the flexibility.</span><span data-k="3">That is a regression spline.</span></template><div class="why" aria-live="polite"></div></div><div class="q" data-i="2"><p>Which has more effective degrees of freedom?</p><label data-ok="1" data-k="1"><input type="radio" name="q5-9" value="1"><span>A curve with a small λ</span></label><label data-ok="0" data-k="2"><input type="radio" name="q5-9" value="2"><span>A curve with a large λ</span></label><template><span data-k="1">Less penalty, more flexibility.</span><span data-k="2">More penalty gives a smoother curve, with fewer effective degrees of freedom.</span></template><div class="why" aria-live="polite"></div></div></div></div><nav class="pager" aria-label="Previous and next page"><a class="pv" href="splines.html"><small>Previous</small>5.2 Piecewise regression and splines</a><a class="nt" href="gam.html"><small>Next</small>5.4 Generalised additive models</a></nav></section>
+</main>
+<footer class="pad">Machine Learning for Biostatistics · <a href="https://profiles.sydney.edu.au/armando.teixeira-pinto">Teixeira-Pinto A</a></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script>const RX={"packages": ["mgcv"], "live": "", "ex": {}};</script>
+<script src="../../design/lib.js"></script><script src="../../design/rlive.js"></script><script src="../../design/app.js"></script>
+</body></html>

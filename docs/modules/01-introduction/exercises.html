@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>1.4 Exercises and homework | MLB</title>
+<meta name="generator" content="Quarto, MLB design">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="../../images/favicon.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=IBM+Plex+Sans:wght@400;500;600&family=Spectral:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css"><link rel="stylesheet" href="../../design/style.css"></head>
+<body data-root="../../" data-n="1" data-page="exercises">
+<div class="bar pad"><a class="logo" href="../../index.html" aria-label="Unit home"><img src="../../images/bca-logo.png" width="440" height="435" alt="Biostatistics Collaboration of Australia"></a><button class="menu" id="menu"><i></i>Modules</button><nav aria-label="Sections in this module"><a href="index.html">Overview</a><a href="what-is-ml.html">1.1 The basics</a><a href="accuracy.html">1.2 Model accuracy</a><a href="workflow.html">1.3 First analysis</a><a href="exercises.html" class="on" aria-current="page">1.4 Exercises</a></nav><div class="seg" id="lang" role="group" aria-label="R framework shown in the code"><button data-k="caret" aria-pressed="true">caret</button><button data-k="tidymodels" aria-pressed="false">tidymodels</button></div></div>
+<dialog class="draw" id="dlg" aria-label="All modules"><header><strong>Machine Learning for Biostatistics</strong><button id="shut">Close</button></header><div class="find"><label for="find">Search the notes</label><input type="search" id="find" autocomplete="off"><div id="found" aria-live="polite"></div></div><ol id="mods"><li><a href="../../index.html"><b></b><span>Unit home</span></a></li><li><a href="../../modules/01-introduction/index.html" class="on"><b>1</b><span>Introduction to machine learning</span></a></li><li><a href="../../modules/02-regression-classification/index.html"><b>2</b><span>Regression and classification</span></a></li><li><a href="../../modules/03-resampling/index.html"><b>3</b><span>Resampling methods</span></a></li><li><a href="../../modules/04-regularisation/index.html"><b>4</b><span>Regularisation and model selection</span></a></li><li><a href="../../modules/05-beyond-linearity/index.html"><b>5</b><span>Beyond linearity</span></a></li><li><a href="../../modules/06-beyond-additivity/index.html"><b>6</b><span>Beyond additivity</span></a></li><li><a href="../../modules/07-unsupervised/index.html"><b>7</b><span>Unsupervised learning</span></a></li><li><a href="../../modules/08-neural-networks/index.html"><b>8</b><span>Neural networks and deep learning</span></a></li><li><a href="../../modules/09-elective/index.html"><b>9</b><span>Elective topic</span></a></li></ol></dialog>
+<dialog class="pop" id="zoom" aria-label="Enlarged figure"><header><strong>Figure</strong><button data-close>Close</button></header><div class="pb"></div></dialog>
+<main>
+<section class="s pad" id="exercises"><div class="crumb"><a href="index.html">Module 1: Introduction to machine learning</a><div class="get"><a class="btn nx" href="index.pdf">Download the notes (PDF)</a></div></div><div class="sh"><h2><small>1.4</small>Exercises and homework</h2><div class="key"><p>Start with the practice exercises, which run in your browser and check your answers. Then do the homework in R on your computer.</p></div></div><div class="row"><div class="tx"><h3 id="practice-in-your-browser">Practice in your browser</h3><p>Edit the code and press <strong>Run Code</strong>. Use the hints if you get stuck. The first run takes a few seconds while R loads.</p><p>The lung function data are loaded as <code>fev</code>, and split at random into <code>train</code> (450 children) and <code>test</code> (204 children).</p></div></div><div class="row r2"><div class="ex" data-ex="ex1"><h3>Training MSE</h3><p>Fit a linear regression of <code>fev</code> on <code>age</code> in the training data, and calculate the training MSE.</p><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="2" aria-label="R code: Training MSE">fit &lt;- lm(fev ~ age, data = train)
+mean((train$fev - ______)^2)</textarea><div class="btns"><button data-r="run" class="go">Run Code</button><button data-r="h">Hint</button><button data-r="s">Solution</button><button data-r="x">Start over</button></div><div class="rout" aria-live="polite"></div><div class="res" aria-live="polite"></div><template class="h">You need the predictions for the training data: predict(fit, train)</template><template class="s"><pre class="sol">fit &lt;- lm(fev ~ age, data = train)
+mean((train$fev - predict(fit, train))^2)</pre></template></div><div class="ex" data-ex="ex2"><h3>Test MSE</h3><p>Now get the MSE of the same model in the test data.</p><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="2" aria-label="R code: Test MSE">fit &lt;- lm(fev ~ age, data = train)
+mean((______ - predict(fit, newdata = ______))^2)</textarea><div class="btns"><button data-r="run" class="go">Run Code</button><button data-r="h">Hint</button><button data-r="s">Solution</button><button data-r="x">Start over</button></div><div class="rout" aria-live="polite"></div><div class="res" aria-live="polite"></div><template class="h">The outcomes are in test$fev and the predictors are in test. Keep the model fitted to train.</template><template class="s"><pre class="sol">fit &lt;- lm(fev ~ age, data = train)
+mean((test$fev - predict(fit, newdata = test))^2)</pre></template></div><div class="ex" data-ex="ex3"><h3>How flexible?</h3><p>Calculate the test MSE for polynomials in <code>age</code> of degree 1 to 8, and return the eight values. Which degree is best?</p><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="4" aria-label="R code: How flexible?">sapply(1:8, function(d) {
+  fit &lt;- lm(fev ~ poly(age, ______), data = train)
+  mean((test$fev - predict(fit, newdata = test))^2)
+})</textarea><div class="btns"><button data-r="run" class="go">Run Code</button><button data-r="h">Hint</button><button data-r="s">Solution</button><button data-r="x">Start over</button></div><div class="rout" aria-live="polite"></div><div class="res" aria-live="polite"></div><template class="h">d is the degree, from 1 to 8</template><template class="s"><pre class="sol">sapply(1:8, function(d) {
+  fit &lt;- lm(fev ~ poly(age, d), data = train)
+  mean((test$fev - predict(fit, newdata = test))^2)
+})</pre></template></div></div><div class="row blk"><h3 id="homework">Homework</h3><div class="cols"><ol type="1">
+<li>For each of these, say whether it is supervised or unsupervised, regression or classification, and whether the main goal is prediction or inference:
+<ol type="a">
+<li>A clinic wants to know which patients will miss their next appointment.</li>
+<li>A researcher asks whether birth weight is lower in babies of mothers who smoke, and by how much.</li>
+<li>A laboratory has the expression of 20,000 genes in 100 tumours, and looks for subtypes.</li>
+<li>A city wants to forecast the number of emergency visits tomorrow.</li>
+</ol></li>
+<li>Draw, on the same plot and by hand, the typical curves of training error, test error, squared bias, variance and irreducible error as flexibility increases. Explain the shape of each one.</li>
+<li>With <button class="chip" data-dlg="ds-SBI">SBI.csv</button>, define a binary outcome that is 1 if the child has any serious bacterial infection (<code>sbi</code> is not <code>NotApplicable</code>). Describe the distribution of <code>age</code>, <code>wcc</code>, <code>crp</code> and <code>pct</code> in the two groups with a table and with plots. Which variable seems most useful to predict the infection?</li>
+<li>Repeat the simulation of section 1.2 with a training set of 400 people in place of 50. What happens to the gap between the training and test MSE, and to the best degree? Explain it with bias and variance.</li>
+</ol></div></div><div class="row hd"><h3 id="summary">Summary</h3></div><div class="row"><div class="keys"><h3>This module’s key concepts</h3><ol type="1">
+<li>Supervised learning predicts a known outcome: a number (regression) or a category (classification). Unsupervised learning looks for structure without an outcome.</li>
+<li>The training error always improves with flexibility, so it can’t be used to choose a model.</li>
+<li>The expected test error is squared bias + variance + irreducible error. Flexible models have low bias and high variance.</li>
+<li>Split the data, prepare, fit, tune, test. The test set is used once, at the end.</li>
+<li>caret and tidymodels give the same interface to many methods.</li>
+</ol></div></div><nav class="pager" aria-label="Previous and next page"><a class="pv" href="workflow.html"><small>Previous</small>1.3 A first analysis with caret and tidymodels</a><a class="nt" href="../02-regression-classification/index.html"><small>Next</small>Module 2: Regression and classification</a></nav></section><dialog class="pop" id="ds-SBI"><header><strong>Serious bacterial infection in febrile children</strong><button data-close>Close</button></header><div class="pb"><p><strong>File:</strong> <code>SBI.csv</code><br/>
+<strong>Dimensions:</strong> 2348 rows × 9 columns</p>
+<h3 class="anchored">Description</h3>
+<p>Paediatric diagnostic dataset of young children (0–5 years) presenting with
+fever, with duration of fever, white cell count, CRP and procalcitonin (PCT)
+biomarkers, prior antibiotic use, and the final classification of serious
+bacterial infection (SBI). Used to teach logistic/multinomial regression and
+diagnostic-test evaluation (e.g. ROC curves for PCT/CRP as predictors of SBI).</p>
+<h3 class="anchored">Data dictionary</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Description</th>
+<th>Type / values</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>id</td>
+<td>Subject ID</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>fever_hours</td>
+<td>Duration of fever (hours)</td>
+<td>numeric, 0–3360</td>
+</tr>
+<tr>
+<td>age</td>
+<td>Age (years)</td>
+<td>numeric, 0.01–5.0</td>
+</tr>
+<tr>
+<td>sex</td>
+<td>Sex</td>
+<td>M, F</td>
+</tr>
+<tr>
+<td>wcc</td>
+<td>White cell count</td>
+<td>numeric, 0.24–58.7</td>
+</tr>
+<tr>
+<td>prevAB</td>
+<td>Prior antibiotic use</td>
+<td>No, Yes</td>
+</tr>
+<tr>
+<td>sbi</td>
+<td>Serious bacterial infection type</td>
+<td>UTI, Pneu(monia), Bact(eraemia), NotApplicable (no SBI)</td>
+</tr>
+<tr>
+<td>pct</td>
+<td>Procalcitonin</td>
+<td>numeric, 0.01–156.5</td>
+</tr>
+<tr>
+<td>crp</td>
+<td>C-reactive protein</td>
+<td>numeric, 0–429.9</td>
+</tr>
+</tbody>
+</table></div></div></dialog>
+</main>
+<footer class="pad">Machine Learning for Biostatistics · <a href="https://profiles.sydney.edu.au/armando.teixeira-pinto">Teixeira-Pinto A</a></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script>const RX={"packages": [], "live": "", "ex": {"ex1": {"setup": "fev <- read.csv(\"https://raw.githubusercontent.com/atpinto/MLB/main/data/FEV.csv\")\nset.seed(10)\nid <- sample(nrow(fev), 450)\ntrain <- fev[id, ]\ntest  <- fev[-id, ]", "check": "target <- mean(residuals(lm(fev ~ age, data = train))^2)\nif (is.numeric(.result) && length(.result) == 1 && abs(.result - target) < 1e-8) {\n  list(correct = TRUE, message = sprintf(\"Correct! The training MSE is %.3f, so the RMSE is %.2f L.\", target, sqrt(target)))\n} else list(correct = FALSE, message = \"Subtract the predictions for the training data.\")"}, "ex2": {"setup": "fev <- read.csv(\"https://raw.githubusercontent.com/atpinto/MLB/main/data/FEV.csv\")\nset.seed(10)\nid <- sample(nrow(fev), 450)\ntrain <- fev[id, ]\ntest  <- fev[-id, ]", "check": "target <- mean((test$fev - predict(lm(fev ~ age, data = train), test))^2)\nif (is.numeric(.result) && length(.result) == 1 && abs(.result - target) < 1e-8) {\n  list(correct = TRUE, message = sprintf(\"Correct! The test MSE is %.3f.\", target))\n} else list(correct = FALSE, message = \"Both blanks use the test data.\")"}, "ex3": {"setup": "fev <- read.csv(\"https://raw.githubusercontent.com/atpinto/MLB/main/data/FEV.csv\")\nset.seed(10)\nid <- sample(nrow(fev), 450)\ntrain <- fev[id, ]\ntest  <- fev[-id, ]", "check": "target <- sapply(1:8, function(d) mean((test$fev - predict(lm(fev ~ poly(age, d), data = train), test))^2))\nif (is.numeric(.result) && length(.result) == 8 && max(abs(.result - target)) < 1e-6) {\n  list(correct = TRUE, message = sprintf(\"Correct! The lowest is degree %d (%.3f), but several degrees are very close. A different split could choose another.\", which.min(target), min(target)))\n} else list(correct = FALSE, message = \"Use d as the degree of poly().\")"}}};</script>
+<script src="../../design/lib.js"></script><script src="../../design/rlive.js"></script><script src="../../design/app.js"></script>
+</body></html>

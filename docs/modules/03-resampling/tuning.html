@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>3.3 Tuning and comparing models | MLB</title>
+<meta name="generator" content="Quarto, MLB design">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="../../images/favicon.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=IBM+Plex+Sans:wght@400;500;600&family=Spectral:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css"><link rel="stylesheet" href="../../design/style.css"></head>
+<body data-root="../../" data-n="3" data-page="tuning">
+<div class="bar pad"><a class="logo" href="../../index.html" aria-label="Unit home"><img src="../../images/bca-logo.png" width="440" height="435" alt="Biostatistics Collaboration of Australia"></a><button class="menu" id="menu"><i></i>Modules</button><nav aria-label="Sections in this module"><a href="index.html">Overview</a><a href="bootstrap.html">3.1 The bootstrap</a><a href="cross-validation.html">3.2 Cross-validation</a><a href="tuning.html" class="on" aria-current="page">3.3 Tuning</a><a href="exercises.html">3.4 Exercises</a></nav><div class="seg" id="lang" role="group" aria-label="R framework shown in the code"><button data-k="caret" aria-pressed="true">caret</button><button data-k="tidymodels" aria-pressed="false">tidymodels</button></div></div>
+<dialog class="draw" id="dlg" aria-label="All modules"><header><strong>Machine Learning for Biostatistics</strong><button id="shut">Close</button></header><div class="find"><label for="find">Search the notes</label><input type="search" id="find" autocomplete="off"><div id="found" aria-live="polite"></div></div><ol id="mods"><li><a href="../../index.html"><b></b><span>Unit home</span></a></li><li><a href="../../modules/01-introduction/index.html"><b>1</b><span>Introduction to machine learning</span></a></li><li><a href="../../modules/02-regression-classification/index.html"><b>2</b><span>Regression and classification</span></a></li><li><a href="../../modules/03-resampling/index.html" class="on"><b>3</b><span>Resampling methods</span></a></li><li><a href="../../modules/04-regularisation/index.html"><b>4</b><span>Regularisation and model selection</span></a></li><li><a href="../../modules/05-beyond-linearity/index.html"><b>5</b><span>Beyond linearity</span></a></li><li><a href="../../modules/06-beyond-additivity/index.html"><b>6</b><span>Beyond additivity</span></a></li><li><a href="../../modules/07-unsupervised/index.html"><b>7</b><span>Unsupervised learning</span></a></li><li><a href="../../modules/08-neural-networks/index.html"><b>8</b><span>Neural networks and deep learning</span></a></li><li><a href="../../modules/09-elective/index.html"><b>9</b><span>Elective topic</span></a></li></ol></dialog>
+<dialog class="pop" id="zoom" aria-label="Enlarged figure"><header><strong>Figure</strong><button data-close>Close</button></header><div class="pb"></div></dialog>
+<main>
+<section class="s pad" id="tuning"><div class="crumb"><a href="index.html">Module 3: Resampling methods</a><div class="get"><a class="btn nx" href="index.pdf">Download the notes (PDF)</a></div></div><div class="sh"><h2><small>3.3</small>Tuning and comparing models</h2><div class="key"><p>Most methods have a setting that controls their flexibility, such as K in KNN. Try several values, and keep the one with the lowest cross-validated error. But everything you decide by looking at the outcome must happen <strong>inside</strong> the folds, or the error will look better than it is.</p></div></div><div class="row r2 mid"><div class="tx stackd0"><p>A <strong>tuning parameter</strong> (or <em>hyperparameter</em>) is a setting that the method does not estimate from the data by itself: K in nearest neighbours, the degree of a polynomial, the size of a tree, the penalty in the lasso. Cross-validation chooses it for us.</p><div class="readb"><b>Reading</b><p>ISLR, sections 5.1.3 to 5.1.5.</p></div></div><div class="stackd"><figure class="vid"><iframe src="https://www.youtube.com/embed/1FuZCTjNPDU" title="Cross-validation with caret" loading="lazy" allow="fullscreen; encrypted-media; picture-in-picture" allowfullscreen></iframe><figcaption><strong>Cross-validation with caret</strong><span>Lecture video</span></figcaption></figure></div></div><div class="row rt"><div class="tx stackd0"><h3 id="tuning-step-by-step">Tuning, step by step</h3><p>We predict hip fracture in <button class="chip" data-dlg="ds-bmd">bmd.csv</button> with KNN, and need to choose K.</p></div><div class="stackd"><div class="live"><div class="ex runme" data-l="caret"><div class="code"><header><span>caret</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="15" aria-label="R code: live example">library(caret)
+bmd &lt;- read.csv(&quot;https://raw.githubusercontent.com/atpinto/MLB/main/data/bmd.csv&quot;)
+bmd$hip &lt;- factor(ifelse(bmd$fracture == &quot;fracture&quot;, &quot;yes&quot;, &quot;no&quot;), levels = c(&quot;yes&quot;, &quot;no&quot;))
+
+set.seed(1974)
+fit &lt;- train(hip ~ age + sex + bmd + weight_kg, data = bmd,
+             method     = &quot;knn&quot;,
+             preProcess = c(&quot;center&quot;, &quot;scale&quot;),             # repeated within each fold
+             tuneGrid   = data.frame(k = seq(1, 41, 4)),    # the values to try
+             metric     = &quot;ROC&quot;,
+             trControl  = trainControl(method = &quot;repeatedcv&quot;, number = 10, repeats = 5,
+                                       classProbs = TRUE, summaryFunction = twoClassSummary))
+plot(fit)
+
+fit$bestTune</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again. The first run downloads R and the packages, which can take a minute or two.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><div class="wh"><img alt="" height="990" loading="lazy" src="tuning_files/figure-html/tune-caret-1.png" width="1540"/></div><pre tabindex="0">   k
+8 29</pre></div><template class="su"></template></div><div class="ex runme" data-l="tidymodels" hidden><div class="code"><header><span>tidymodels</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="18" aria-label="R code: live example">library(tidymodels)
+bmd &lt;- read.csv(&quot;https://raw.githubusercontent.com/atpinto/MLB/main/data/bmd.csv&quot;)
+bmd$hip &lt;- factor(ifelse(bmd$fracture == &quot;fracture&quot;, &quot;yes&quot;, &quot;no&quot;), levels = c(&quot;yes&quot;, &quot;no&quot;))
+
+set.seed(1974)
+folds &lt;- vfold_cv(bmd, v = 10, repeats = 3, strata = hip)
+rec &lt;- recipe(hip ~ age + sex + bmd + weight_kg, data = bmd) |&gt;
+  step_dummy(all_nominal_predictors()) |&gt;
+  step_normalize(all_predictors())                          # repeated within each fold
+knn &lt;- nearest_neighbor(neighbors = tune(), weight_func = &quot;rectangular&quot;) |&gt;
+  set_mode(&quot;classification&quot;)
+
+res &lt;- workflow(rec, knn) |&gt;
+  tune_grid(folds, grid = tibble(neighbors = seq(1, 41, 4)),  # the values to try
+            metrics = metric_set(roc_auc))
+autoplot(res)
+
+select_best(res, metric = &quot;roc_auc&quot;)</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again. The first run downloads R and the packages, which can take a minute or two.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><div class="wh"><img alt="" height="990" loading="lazy" src="tuning_files/figure-html/tune-tidy-1.png" width="1540"/></div><pre tabindex="0"># A tibble: 1 × 2
+  neighbors .config         
+      &lt;dbl&gt; &lt;chr&gt;           
+1        25 pre0_mod07_post0</pre></div><template class="su">library(caret)</template></div></div></div></div><div class="row"><div class="tx"><p>The curve is often flat around the best value. Any K in the flat part is a reasonable choice. A common rule is to take the <strong>simplest model whose error is within one standard error of the best</strong> (the <em>one standard error rule</em>). It gives a more stable and simpler model at almost no cost.</p></div></div><div class="row"><div class="tx"><h3 id="train-validate-test">Train, validate, test</h3><p>Once we have chosen the best of many models, its cross-validated error is a little optimistic: the winner is partly the best and partly the luckiest. If you need an honest final number, keep a <strong>test set</strong> aside from the start, and use it once, at the very end.</p><ol type="1">
+<li>Split the data: a training set and a test set.</li>
+<li>In the training set, use cross-validation to tune and to compare methods.</li>
+<li>Fit the chosen model again with the whole training set.</li>
+<li>Calculate its error in the test set. Report it, whatever it is.</li>
+</ol><p>With a small dataset, a test set wastes too many people. An alternative is <strong>nested cross-validation</strong>: one cross-validation to measure the error and, inside each of its folds, another one to tune.</p></div></div><div class="row rt"><div class="tx stackd0"><h3 id="information-leaks">Information leaks</h3><p>The most common mistake in published machine learning is to use the outcome of the “hidden” people without noticing. The next simulation has 50 patients and 1000 biomarkers, <strong>all of them pure noise</strong>. No model can do better than a 50% error. We choose the 10 biomarkers most correlated with the outcome, and then cross-validate a logistic regression with those 10.</p></div><div class="stackd"><div class="live"><div class="ex runme"><div class="code"><header><span>R</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="20" aria-label="R code: live example">set.seed(1974)
+n &lt;- 50; p &lt;- 1000
+X &lt;- matrix(rnorm(n * p), n, p)                    # noise
+y &lt;- rep(0:1, each = n / 2)                        # outcome, unrelated to X
+fold &lt;- sample(rep(1:5, length.out = n))
+
+best10 &lt;- function(rows) order(-abs(cor(X[rows, ], y[rows])))[1:10]
+cv_error &lt;- function(inside) {
+  wrong  &lt;- logical(n)
+  chosen &lt;- best10(1:n)                            # chosen with everyone: a leak
+  for (k in 1:5) {
+    tr &lt;- fold != k
+    if (inside) chosen &lt;- best10(which(tr))        # chosen again in each training set
+    d   &lt;- data.frame(y = y, X[, chosen])
+    fit &lt;- suppressWarnings(glm(y ~ ., family = binomial, data = d[tr, ]))
+    wrong[!tr] &lt;- (predict(fit, d[!tr, ]) &gt; 0) != y[!tr]
+  }
+  mean(wrong)
+}
+c(selected_before = cv_error(inside = FALSE), selected_inside = cv_error(inside = TRUE))</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0">selected_before selected_inside 
+           0.20            0.52</pre></div><template class="su"></template></div></div></div></div><div class="row r2 mid"><div class="tx stackd0"><p>Selecting before the cross-validation gives a small error for a model that knows nothing. Selecting again inside each fold gives the truth, about one half.</p></div><div class="stackd"><div class="warn"><b>Watch out: everything that uses the outcome goes inside the folds</b><p>Selecting variables, choosing cut-points and tuning must be repeated in each fold. So should steps that learn from the data without the outcome, such as standardising or filling in missing values. Their leak is smaller, but it costs nothing to do it right. <code>preProcess</code> in caret and a <code>recipe</code> in tidymodels do it for you.</p></div></div></div><div class="row rt"><div class="tx stackd0"><h3 id="comparing-methods">Comparing methods</h3><p>Compare methods with the <strong>same folds</strong>, so that the differences come from the methods and not from the split.</p></div><div class="stackd"><div class="live"><div class="ex runme" data-l="caret"><div class="code"><header><span>caret</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="12" aria-label="R code: live example">ctrl &lt;- trainControl(method = &quot;cv&quot;, number = 10, classProbs = TRUE,
+                     summaryFunction = twoClassSummary)
+run &lt;- function(method, ...) {
+  set.seed(1974)                                   # the same folds each time
+  train(hip ~ age + sex + bmd + weight_kg, data = bmd, method = method,
+        metric = &quot;ROC&quot;, trControl = ctrl, ...)
+}
+all &lt;- resamples(list(
+  logistic = run(&quot;glm&quot;),
+  LDA      = run(&quot;lda&quot;),
+  KNN      = run(&quot;knn&quot;, preProcess = c(&quot;center&quot;, &quot;scale&quot;), tuneLength = 10)))
+summary(all, metric = &quot;ROC&quot;)$statistics$ROC[, c(&quot;Min.&quot;, &quot;Mean&quot;, &quot;Max.&quot;)]</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again. The first run downloads R and the packages, which can take a minute or two.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0">           Min.   Mean   Max.
+logistic 0.8333 0.9211 1.0000
+LDA      0.8333 0.9126 1.0000
+KNN      0.7083 0.8465 0.9583</pre></div><template class="su">library(caret)
+bmd &lt;- read.csv(&quot;https://raw.githubusercontent.com/atpinto/MLB/main/data/bmd.csv&quot;)
+bmd$hip &lt;- factor(ifelse(bmd$fracture == &quot;fracture&quot;, &quot;yes&quot;, &quot;no&quot;), levels = c(&quot;yes&quot;, &quot;no&quot;))
+set.seed(1974)
+n &lt;- 50
+p &lt;- 1000
+X &lt;- matrix(rnorm(n * p), n, p)
+fold &lt;- sample(rep(1:5, length.out = n))</template></div><div class="ex runme" data-l="tidymodels" hidden><div class="code"><header><span>tidymodels</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="12" aria-label="R code: live example">set.seed(1974)
+folds &lt;- vfold_cv(bmd, v = 10, strata = hip)       # the same folds for all
+auc &lt;- function(model)
+  workflow(rec, model) |&gt;
+    fit_resamples(folds, metrics = metric_set(roc_auc)) |&gt;
+    collect_metrics()
+bind_rows(
+  logistic = auc(logistic_reg()),
+  KNN_21   = auc(nearest_neighbor(neighbors = 21, weight_func = &quot;rectangular&quot;) |&gt;
+                   set_mode(&quot;classification&quot;)),
+  .id = &quot;method&quot;) |&gt;
+  select(method, mean, std_err)</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again. The first run downloads R and the packages, which can take a minute or two.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0"># A tibble: 2 × 3
+  method    mean std_err
+  &lt;chr&gt;    &lt;dbl&gt;   &lt;dbl&gt;
+1 logistic 0.898  0.0345
+2 KNN_21   0.841  0.0492</pre></div><template class="su">library(tidymodels)
+bmd &lt;- read.csv(&quot;https://raw.githubusercontent.com/atpinto/MLB/main/data/bmd.csv&quot;)
+bmd$hip &lt;- factor(ifelse(bmd$fracture == &quot;fracture&quot;, &quot;yes&quot;, &quot;no&quot;), levels = c(&quot;yes&quot;, &quot;no&quot;))
+rec &lt;- step_normalize(step_dummy(recipe(hip ~ age + sex + bmd + weight_kg, data = bmd), all_nominal_predictors()), 
+    all_predictors())</template></div></div></div></div><div class="row"><div class="tx"><p>Look at the spread between folds before you declare a winner. A difference of 0.01 in the AUC with 169 people is noise.</p></div></div><div class="qc" data-qs><h3>Quick check</h3><div class="qs"><div class="q" data-i="0"><p>You choose the 20 best genes using all the patients, and then run 10-fold cross-validation with those genes. The error is…</p><label data-ok="0" data-k="1"><input type="radio" name="q3-8" value="1"><span>Honest, because the folds are random</span></label><label data-ok="1" data-k="2"><input type="radio" name="q3-8" value="2"><span>Too low, because the hidden patients helped to choose the genes</span></label><label data-ok="0" data-k="3"><input type="radio" name="q3-8" value="3"><span>Too high, because you used few genes</span></label><template><span data-k="1">The folds are random, but the selection saw every outcome.</span><span data-k="2">The selection has to be repeated inside each fold.</span><span data-k="3">The leak makes the error look better, not worse.</span></template><div class="why" aria-live="polite"></div></div><div class="q" data-i="1"><p>When do you use the test set?</p><label data-ok="0" data-k="1"><input type="radio" name="q3-9" value="1"><span>Each time you try a new model</span></label><label data-ok="1" data-k="2"><input type="radio" name="q3-9" value="2"><span>Once, after all the choices are made</span></label><label data-ok="0" data-k="3"><input type="radio" name="q3-9" value="3"><span>To choose the tuning parameter</span></label><template><span data-k="1">Then it becomes part of the training.</span><span data-k="2">Only then is its error an honest estimate.</span><span data-k="3">That is the job of cross-validation in the training set.</span></template><div class="why" aria-live="polite"></div></div><div class="q" data-i="2"><p>KNN with K = 9 and K = 25 have almost the same cross-validated error. Which one does the one standard error rule prefer?</p><label data-ok="0" data-k="1"><input type="radio" name="q3-10" value="1"><span>K = 9</span></label><label data-ok="1" data-k="2"><input type="radio" name="q3-10" value="2"><span>K = 25</span></label><label data-ok="0" data-k="3"><input type="radio" name="q3-10" value="3"><span>Neither</span></label><template><span data-k="1">A small K is the more flexible model.</span><span data-k="2">A larger K is the simpler, smoother model.</span><span data-k="3">The rule always picks the simplest model that is close to the best.</span></template><div class="why" aria-live="polite"></div></div></div></div><nav class="pager" aria-label="Previous and next page"><a class="pv" href="cross-validation.html"><small>Previous</small>3.2 Cross-validation</a><a class="nt" href="exercises.html"><small>Next</small>3.4 Exercises and homework</a></nav></section><dialog class="pop" id="ds-bmd"><header><strong>Bone mineral density</strong><button data-close>Close</button></header><div class="pb"><p><strong>File:</strong> <code>bmd.csv</code><br/>
+<strong>Dimensions:</strong> 169 rows × 9 columns</p>
+<h3 class="anchored">Description</h3>
+<p>Bone mineral density (BMD) of the hip, measured by densitometry, in 169 men and
+women aged 35 to 89, with their age, weight, height, medication and whether they
+had a hip fracture. Used for linear regression, K nearest neighbours, the
+bootstrap and cross-validation.</p>
+<h3 class="anchored">Data dictionary</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Description</th>
+<th>Type / values</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>id</td>
+<td>Subject ID</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>age</td>
+<td>Age (years)</td>
+<td>numeric, 35.8–88.8</td>
+</tr>
+<tr>
+<td>sex</td>
+<td>Sex</td>
+<td>F, M</td>
+</tr>
+<tr>
+<td>fracture</td>
+<td>Hip fracture</td>
+<td>fracture, no fracture</td>
+</tr>
+<tr>
+<td>weight_kg</td>
+<td>Weight (kg)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>height_cm</td>
+<td>Height (cm)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>medication</td>
+<td>Medication that can affect bone</td>
+<td>Anticonvulsant, Glucocorticoids, No medication</td>
+</tr>
+<tr>
+<td>waiting_time</td>
+<td>Waiting time for the densitometry (minutes)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>bmd</td>
+<td>Bone mineral density of the hip (g/cm²)</td>
+<td>numeric</td>
+</tr>
+</tbody>
+</table></div></div></dialog>
+</main>
+<footer class="pad">Machine Learning for Biostatistics · <a href="https://profiles.sydney.edu.au/armando.teixeira-pinto">Teixeira-Pinto A</a></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script>const RX={"packages": ["boot"], "live": "", "ex": {}};</script>
+<script src="../../design/lib.js"></script><script src="../../design/rlive.js"></script><script src="../../design/app.js"></script>
+</body></html>

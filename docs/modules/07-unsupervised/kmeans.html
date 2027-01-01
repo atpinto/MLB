@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>7.2 K-means clustering | MLB</title>
+<meta name="generator" content="Quarto, MLB design">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="../../images/favicon.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=IBM+Plex+Sans:wght@400;500;600&family=Spectral:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css"><link rel="stylesheet" href="../../design/style.css"></head>
+<body data-root="../../" data-n="7" data-page="kmeans">
+<div class="bar pad"><a class="logo" href="../../index.html" aria-label="Unit home"><img src="../../images/bca-logo.png" width="440" height="435" alt="Biostatistics Collaboration of Australia"></a><button class="menu" id="menu"><i></i>Modules</button><nav aria-label="Sections in this module"><a href="index.html">Overview</a><a href="pca.html">7.1 PCA</a><a href="kmeans.html" class="on" aria-current="page">7.2 K-means</a><a href="hierarchical.html">7.3 Hierarchical</a><a href="exercises.html">7.4 Exercises</a></nav><div class="seg" id="lang" role="group" aria-label="R framework shown in the code"><button data-k="caret" aria-pressed="true">caret</button><button data-k="tidymodels" aria-pressed="false">tidymodels</button></div></div>
+<dialog class="draw" id="dlg" aria-label="All modules"><header><strong>Machine Learning for Biostatistics</strong><button id="shut">Close</button></header><div class="find"><label for="find">Search the notes</label><input type="search" id="find" autocomplete="off"><div id="found" aria-live="polite"></div></div><ol id="mods"><li><a href="../../index.html"><b></b><span>Unit home</span></a></li><li><a href="../../modules/01-introduction/index.html"><b>1</b><span>Introduction to machine learning</span></a></li><li><a href="../../modules/02-regression-classification/index.html"><b>2</b><span>Regression and classification</span></a></li><li><a href="../../modules/03-resampling/index.html"><b>3</b><span>Resampling methods</span></a></li><li><a href="../../modules/04-regularisation/index.html"><b>4</b><span>Regularisation and model selection</span></a></li><li><a href="../../modules/05-beyond-linearity/index.html"><b>5</b><span>Beyond linearity</span></a></li><li><a href="../../modules/06-beyond-additivity/index.html"><b>6</b><span>Beyond additivity</span></a></li><li><a href="../../modules/07-unsupervised/index.html" class="on"><b>7</b><span>Unsupervised learning</span></a></li><li><a href="../../modules/08-neural-networks/index.html"><b>8</b><span>Neural networks and deep learning</span></a></li><li><a href="../../modules/09-elective/index.html"><b>9</b><span>Elective topic</span></a></li></ol></dialog>
+<dialog class="pop" id="zoom" aria-label="Enlarged figure"><header><strong>Figure</strong><button data-close>Close</button></header><div class="pb"></div></dialog>
+<main>
+<section class="s pad" id="kmeans"><div class="crumb"><a href="index.html">Module 7: Unsupervised learning</a><div class="get"><a class="btn nx" href="index.pdf">Download the notes (PDF)</a></div></div><div class="sh"><h2><small>7.2</small>K-means clustering</h2><div class="key"><p>K-means divides the people into K groups, so that those in the same group are as similar as possible. You choose K. The method always finds K groups, whether they exist or not.</p></div></div><div class="row r2 mid"><div class="tx stackd0"><p><strong>Clustering</strong> looks for groups of people who are alike. Are there types of asthma, or of sepsis? K-means looks for the groups <span class="math inline">\(C_1, \dots, C_K\)</span> with the smallest variation within them:</p><p><span class="math display">\[\underset{C_1,\dots,C_K}{\text{minimise}}\;\sum_{k=1}^{K}\sum_{i \in C_k}\sum_{j=1}^{p}\left(x_{ij} - \bar x_{kj}\right)^2,\]</span></p><p>where <span class="math inline">\(\bar x_{kj}\)</span> is the mean of variable <span class="math inline">\(j\)</span> in cluster <span class="math inline">\(k\)</span>. It is the sum of the squared distances from each person to the centre of their cluster.</p></div><div class="stackd"><div class="readb"><b>Reading</b><p>ISLR, section 10.3.1.</p></div></div></div><div class="row r2"><div class="tx stackd0"><h3 id="the-algorithm">The algorithm</h3><p>There are far too many ways to divide people into groups to try them all. K-means takes a simple route:</p><ol type="1">
+<li>Give each person a cluster number at random.</li>
+<li>Repeat until nothing changes:
+<ol type="a">
+<li>Calculate the centre (the mean) of each cluster.</li>
+<li>Move each person to the cluster with the closest centre.</li>
+</ol></li>
+</ol><p>Each step lowers the sum of squares, so the algorithm always stops. But it may stop at a solution that is not the best, and which one depends on the random start. So run it many times with different starts and keep the best: <code>nstart = 25</code> or more.</p></div><div class="stackd"><figure class="fig" id="fig-kmsteps"><div class="wh"><button class="zoom" aria-label="Enlarge figure"><img alt="Four panels with the same points. The colours start mixed and become three separate groups." height="748" loading="lazy" src="kmeans_files/figure-html/fig-kmsteps-1.png" width="2200"/></button></div><figcaption><strong>Figure 7.2</strong> K-means at work with K = 3. The crosses are the centres. After a few iterations nothing changes.</figcaption><details class="src"><summary>Code for this figure</summary><pre tabindex="0">set.seed(11)
+z &lt;- data.frame(x = c(rnorm(40, 0), rnorm(40, 4), rnorm(40, 2)), y = c(rnorm(40, 0), rnorm(40, 0.5), rnorm(40, 3.5)))
+cl &lt;- sample(3, 120, TRUE); par(mfrow = c(1, 4), mar = c(2, 2, 2, 0.5)); cols &lt;- c(mlb_blue, mlb_orange, mlb_green)
+for (it in 0:8) {
+  ce &lt;- t(sapply(1:3, function(k) colMeans(z[cl == k, ])))
+  if (it %in% c(0, 1, 2, 8)) {
+    plot(z, col = adjustcolor(cols[cl], 0.6), pch = 16, main = if (it == 0) "Random start" else paste("Iteration", it), xlab = "", ylab = "")
+    points(ce, pch = 4, lwd = 4, cex = 2, col = cols)
+  }
+  cl &lt;- apply(sapply(1:3, function(k) (z$x - ce[k, 1])^2 + (z$y - ce[k, 2])^2), 1, which.min)
+}</pre></details></figure></div></div><div class="row blk"><h3 id="example-cell-nuclei">Example: cell nuclei</h3><div class="stackd"><div class="live"><div class="ex runme"><div class="code"><header><span>R</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="6" aria-label="R code: live example">bdiag &lt;- read.csv(&quot;https://raw.githubusercontent.com/atpinto/MLB/main/data/bdiag.csv&quot;)
+X &lt;- scale(bdiag[, 3:12])                          # the 10 mean features, standardised
+
+set.seed(1974)
+km &lt;- kmeans(X, centers = 2, nstart = 25)
+km$size</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0">[1] 400 169
+
+round(km$centers, 2)                              <i> # mean of each feature in each cluster</i>
+  radius_mean texture_mean perimeter_mean area_mean smoothness_mean
+1       -0.47        -0.22          -0.49     -0.47           -0.28
+2        1.12         0.51           1.15      1.11            0.66
+  compactness_mean concavity_mean concave_points_mean symmetry_mean
+1            -0.46          -0.51               -0.54         -0.26
+2             1.08           1.20                1.28          0.62
+  fractal_dimension_mean
+1                  -0.08
+2                   0.18
+
+table(cluster = km$cluster, diagnosis = bdiag$diagnosis)
+       diagnosis
+cluster   B   M
+      1 351  49
+      2   6 163</pre></div><template class="su"></template></div></div></div></div><div class="row"><div class="tx"><p>The centres help to describe the clusters: one has nuclei that are large and irregular, and the other small and regular. The last table uses the diagnosis, which the algorithm never saw, and the clusters agree with it in about 90% of the masses. The cluster numbers are only labels. With another seed they could be swapped.</p></div></div><div class="row rt"><div class="tx stackd0"><h3 id="how-many-clusters">How many clusters?</h3><p>The sum of squares always falls when K increases, so it can’t choose K by itself. Two common aids:</p><ul>
+<li><strong>The elbow.</strong> Plot the within-cluster sum of squares against K, and look for the point where it stops falling fast.</li>
+<li><strong>The silhouette.</strong> For each person compare the mean distance to their own cluster (<span class="math inline">\(a\)</span>) with the mean distance to the closest other cluster (<span class="math inline">\(b\)</span>): <span class="math inline">\(s = (b - a)/\max(a, b)\)</span>. It is close to 1 when the person is clearly in the right cluster, and close to 0 on the border. Choose the K with the largest average.</li>
+</ul></div><div class="stackd"><div class="live"><div class="ex runme"><div class="code"><header><span>R</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="8" aria-label="R code: live example">library(cluster)
+set.seed(1974)
+D &lt;- dist(X)
+res &lt;- t(sapply(2:8, function(k) {
+  km &lt;- kmeans(X, centers = k, nstart = 25)
+  c(K = k, within_SS = km$tot.withinss, silhouette = mean(silhouette(km$cluster, D)[, 3]))
+}))
+round(res, 2)</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0">     K within_SS silhouette
+[1,] 2      3475       0.39
+[2,] 3      2845       0.32
+[3,] 4      2487       0.30
+[4,] 5      2185       0.22
+[5,] 6      2019       0.21
+[6,] 7      1876       0.20
+[7,] 8      1762       0.20
+
+plot(res[, "K"], res[, "within_SS"], type = "b", pch = 16, col = "#C2581C",
+     xlab = "K", ylab = "Within-cluster sum of squares")</pre><div class="wh"><img alt="" height="990" loading="lazy" src="kmeans_files/figure-html/km-k-1.png" width="1540"/></div></div><template class="su">bdiag &lt;- read.csv(&quot;https://raw.githubusercontent.com/atpinto/MLB/main/data/bdiag.csv&quot;)
+X &lt;- scale(bdiag[, 3:12])</template></div></div></div></div><div class="row"><div class="tx"><p>Here there is no sharp elbow, and the silhouette prefers two clusters.</p></div></div><div class="row rt"><div class="tx stackd0"><h3 id="with-a-framework">With a framework</h3><p>caret has no functions for clustering, so the code above, with <code>kmeans()</code>, is what you would use next to it. In tidymodels, the package <code>tidyclust</code> gives clustering the same form as the other models.</p><div class="warn"><b>Watch out: clusters are not facts</b><p>K-means finds K groups even in random noise. It prefers round groups of similar size, and outliers pull the centres. Before you believe the clusters, check that they come back in another sample, or in a random half of this one, and that they differ in something that was <strong>not</strong> used to create them, such as the response to a treatment.</p></div></div><div class="stackd"><div class="live"><div class="ex runme" data-l="caret"><div class="code"><header><span>caret</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="7" aria-label="R code: live example"># caret has no clustering, but its preProcess() can prepare the data for kmeans()
+library(caret)
+prep &lt;- preProcess(bdiag[, 3:12], method = c(&quot;center&quot;, &quot;scale&quot;))
+Xs   &lt;- predict(prep, bdiag[, 3:12])
+set.seed(1974)
+km &lt;- kmeans(Xs, centers = 2, nstart = 25)
+km$size</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again. The first run downloads R and the packages, which can take a minute or two.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0">[1] 400 169</pre></div><template class="su">bdiag &lt;- read.csv(&quot;https://raw.githubusercontent.com/atpinto/MLB/main/data/bdiag.csv&quot;)</template></div><div class="code" data-l="tidymodels" hidden><header><span>tidymodels</span><button>Copy</button></header><pre class="" tabindex="0">library(tidymodels)
+library(tidyclust)
+rec &lt;- recipe(~ ., data = bdiag[, 3:12]) |&gt; step_normalize(all_predictors())
+set.seed(1974)
+fit &lt;- workflow(rec, k_means(num_clusters = 2) |&gt; set_engine("stats", nstart = 25)) |&gt;
+  fit(data = bdiag[, 3:12])
+extract_cluster_assignment(fit) |&gt; count(.cluster)</pre><pre class="out" tabindex="0"># A tibble: 2 × 2
+  .cluster      n
+  &lt;fct&gt;     &lt;int&gt;
+1 Cluster_1   169
+2 Cluster_2   400</pre></div></div></div></div><div class="qc" data-qs><h3>Quick check</h3><div class="qs"><div class="q" data-i="0"><p>Why do we run K-means with many random starts?</p><label data-ok="0" data-k="1"><input type="radio" name="q7-4" value="1"><span>To use more clusters</span></label><label data-ok="1" data-k="2"><input type="radio" name="q7-4" value="2"><span>Because the algorithm can stop at a solution that is not the best</span></label><label data-ok="0" data-k="3"><input type="radio" name="q7-4" value="3"><span>To standardise the variables</span></label><template><span data-k="1">The number of clusters does not change.</span><span data-k="2">We keep the start with the smallest within-cluster sum of squares.</span><span data-k="3">That is a separate step.</span></template><div class="why" aria-live="polite"></div></div><div class="q" data-i="1"><p>The within-cluster sum of squares is 500 for K = 3 and 430 for K = 4. Is K = 4 better?</p><label data-ok="0" data-k="1"><input type="radio" name="q7-5" value="1"><span>Yes, the sum of squares is smaller</span></label><label data-ok="1" data-k="2"><input type="radio" name="q7-5" value="2"><span>We can’t tell: it always falls when K increases</span></label><template><span data-k="1">By that rule the best K is the number of people.</span><span data-k="2">Look at how much it falls, or at the silhouette.</span></template><div class="why" aria-live="polite"></div></div><div class="q" data-i="2"><p>For a person, the mean distance to their own cluster is 2 and to the closest other cluster is 5. What is the silhouette?</p><div class="num"><input type="text" inputmode="decimal" id="q7-6" aria-label="Your answer" data-a="0.6" data-t="0.001"><button class="btn">Check</button></div><template><span>(5 − 2)/5 = 0.6.</span></template><div class="why" aria-live="polite"></div></div></div></div><nav class="pager" aria-label="Previous and next page"><a class="pv" href="pca.html"><small>Previous</small>7.1 Principal components analysis</a><a class="nt" href="hierarchical.html"><small>Next</small>7.3 Hierarchical clustering</a></nav></section>
+</main>
+<footer class="pad">Machine Learning for Biostatistics · <a href="https://profiles.sydney.edu.au/armando.teixeira-pinto">Teixeira-Pinto A</a></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script>const RX={"packages": [], "live": "", "ex": {}};</script>
+<script src="../../design/lib.js"></script><script src="../../design/rlive.js"></script><script src="../../design/app.js"></script>
+</body></html>

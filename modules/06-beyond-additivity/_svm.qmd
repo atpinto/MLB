@@ -1,0 +1,155 @@
+<!-- Section 6.6. Included by svm.qmd (web page) and index.qmd (PDF notes). -->
+
+::: {.key-idea}
+A support vector machine looks for the boundary with the widest empty street between the two groups. Only the people on the edges of the street, or on the wrong side of it, decide where it goes. **Kernels** let the street bend.
+:::
+
+### The widest street
+
+Suppose that a straight line can separate two groups. Then many lines can. Which one should we use? It makes sense to take the one that stays as far as possible from both groups. The distance from the line to the closest person is the **margin**, and the **maximal margin classifier** makes it as large as possible. The people who touch the edges of the street are the **support vectors**. If you move any of the others a little, nothing changes.
+
+::: {.column-margin}
+**Reading:** ISLR, sections 9.1 to 9.4.
+:::
+
+In real data the groups overlap and no line separates them. The **support vector classifier** lets some people be inside the street, or even on the wrong side, and charges a price for it. With the two groups coded as $y_i = 1$ and $y_i = -1$, and $f(x) = \beta_0 + \beta_1x_1 + \dots + \beta_px_p$, it minimises
+
+$$\sum_{i=1}^{n}\max\big[0,\; 1 - y_i f(x_i)\big] + \lambda\sum_{j=1}^{p}\beta_j^2.$$
+
+You have seen this form before: a loss plus the ridge penalty. The loss is zero for people well on the right side, and grows in a straight line for the others.
+
+::: {.callout-warning}
+## The parameter C
+
+In R, the tuning parameter is the **cost** `C`: the price of each violation. A *large* cost means a narrow street, few violations, low bias and high variance. A *small* cost means a wide street and a more stable model. The book uses C for the opposite, a *budget* of violations, so a large C in the book is a small C in R.
+:::
+
+```{r}
+#| label: fig-svm
+#| fig-cap: "A support vector classifier with a small cost (left) and a large cost (right). The solid line is the boundary, the dashed lines are the edges of the street, and the circles mark the support vectors."
+#| fig-alt: "Two scatter plots of two groups. On the left the street is wide and has many circled points; on the right it is narrow with fewer."
+#| fig-width: 10
+#| fig-height: 4.4
+set.seed(3)
+n <- 30
+d <- data.frame(x1 = c(rnorm(n, -1), rnorm(n, 1)), x2 = c(rnorm(n, -1), rnorm(n, 1)), y = factor(rep(c("A", "B"), each = n)))
+draw <- function(cost) {
+  m <- e1071::svm(y ~ ., data = d, kernel = "linear", cost = cost, scale = FALSE)
+  w <- drop(t(m$coefs) %*% m$SV); b <- -m$rho
+  plot(d$x1, d$x2, col = c(mlb_blue, mlb_orange)[d$y], pch = 16, xlab = "X1", ylab = "X2",
+       main = paste0("cost = ", cost, ", ", nrow(m$SV), " support vectors"))
+  points(d[m$index, 1:2], cex = 2, col = "grey40")
+  for (k in c(-1, 0, 1)) abline((k - b) / w[2], -w[1] / w[2], lty = ifelse(k == 0, 1, 2), lwd = ifelse(k == 0, 2, 1))
+}
+par(mfrow = c(1, 2), mar = c(4, 4, 2, 1)); draw(0.02); draw(10)
+```
+
+### Kernels: a street that bends
+
+What if the boundary is a curve? As in Module 5, we could add squares, cubes and products of the predictors. There is a shortcut. The solution depends on the people only through the **similarity** between pairs of them, and it can be written as
+
+$$f(x) = \beta_0 + \sum_{i \in \mathcal S}\alpha_i\,K(x, x_i),$$
+
+where $\mathcal S$ is the set of support vectors. The function $K$ is the **kernel**:
+
+- **Linear:** $K(x, x') = \sum_j x_jx'_j$ gives a straight boundary.
+- **Polynomial:** $\big(1 + \sum_j x_jx'_j\big)^d$.
+- **Radial:** $\exp\big(-\gamma\sum_j(x_j - x'_j)^2\big)$. Only people close to $x$ have a say, a little like KNN. A large $\gamma$ gives a very local and wiggly boundary.
+
+Changing the kernel gives a new kind of boundary without ever creating the extra predictors. This is known as the *kernel trick*.
+
+```{r}
+#| label: svm-radial
+#| run-me: true
+# hip fracture from age and BMD
+bmd <- read.csv("https://raw.githubusercontent.com/atpinto/MLB/main/data/bmd.csv")
+bmd$fracture <- factor(bmd$fracture)
+fit <- e1071::svm(fracture ~ age + bmd, data = bmd, kernel = "radial", cost = 1, gamma = 0.5)
+fit
+
+grid <- expand.grid(age = seq(35, 90, length = 120), bmd = seq(0.4, 1.4, length = 120))
+plot(grid, pch = 15, cex = 0.5, col = c("#F3D9C8", "#D5E3EA")[predict(fit, grid)],
+     xlab = "Age (years)", ylab = "BMD (g/cm²)")
+points(bmd$age, bmd$bmd, pch = 16, col = c("#C2581C", "#2F6F8F")[bmd$fracture])
+```
+
+::: {.callout-note}
+## Before you fit
+
+- **Standardise** the predictors, as in KNN. `svm()` does it by default.
+- An SVM gives a category, not a probability. R can add probabilities by fitting a logistic curve to $f(x)$ afterwards, but they are an extra step and may be badly calibrated.
+- With more than two categories, R fits an SVM for each pair and takes a vote.
+:::
+
+### With a framework
+
+::: {.panel-tabset group="framework"}
+## caret
+
+```{r}
+#| label: svm-caret
+library(caret)
+bdiag <- read.csv("https://raw.githubusercontent.com/atpinto/MLB/main/data/bdiag.csv")
+bdiag <- bdiag[, names(bdiag) != "id"]
+bdiag$diagnosis <- factor(bdiag$diagnosis, levels = c("M", "B"))
+
+ctrl <- trainControl(method = "cv", number = 10, classProbs = TRUE,
+                     summaryFunction = twoClassSummary)
+set.seed(1974)
+linear <- train(diagnosis ~ ., data = bdiag, method = "svmLinear", metric = "ROC",
+                preProcess = c("center", "scale"), trControl = ctrl,
+                tuneGrid = data.frame(C = 2^(-6:2)))
+set.seed(1974)
+radial <- train(diagnosis ~ ., data = bdiag, method = "svmRadial", metric = "ROC",
+                preProcess = c("center", "scale"), trControl = ctrl,
+                tuneGrid = expand.grid(C = 2^(-2:5), sigma = c(0.005, 0.02, 0.08)))  # sigma is gamma
+linear$bestTune; radial$bestTune
+c(linear = max(linear$results$ROC), radial = max(radial$results$ROC))
+plot(radial)
+```
+
+## tidymodels
+
+```{r}
+#| label: svm-tidy
+library(tidymodels)
+bdiag <- read.csv("https://raw.githubusercontent.com/atpinto/MLB/main/data/bdiag.csv")
+bdiag <- bdiag[, names(bdiag) != "id"]
+bdiag$diagnosis <- factor(bdiag$diagnosis, levels = c("M", "B"))
+
+set.seed(1974)
+folds <- vfold_cv(bdiag, v = 10, strata = diagnosis)
+rec <- recipe(diagnosis ~ ., data = bdiag) |> step_normalize(all_predictors())
+tune_svm <- function(model, grid)
+  workflow(rec, model |> set_engine("kernlab") |> set_mode("classification")) |>
+    tune_grid(folds, grid = grid, metrics = metric_set(roc_auc))
+
+linear <- tune_svm(svm_linear(cost = tune()), tibble(cost = 2^(-6:2)))
+radial <- tune_svm(svm_rbf(cost = tune(), rbf_sigma = tune()),     # sigma is gamma
+                   expand_grid(cost = 2^(-2:5), rbf_sigma = c(0.005, 0.02, 0.08)))
+show_best(linear, metric = "roc_auc", n = 1) |> select(cost, mean, std_err)
+show_best(radial, metric = "roc_auc", n = 1) |> select(cost, rbf_sigma, mean, std_err)
+autoplot(radial)
+```
+:::
+
+### SVM or logistic regression?
+
+The two are close relatives: both minimise a loss plus a penalty, and the losses have a similar shape. If the groups are well separated, the SVM often does a little better. If they overlap a lot, or if you need probabilities or odds ratios, as in most clinical problems, logistic regression is usually the better choice.
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| quiz: true
+ask("What happens if you remove a person who is not a support vector and fit the model again?",
+  c("The boundary moves towards that person", answer = "Nothing", "The street gets wider"),
+  c("People far from the street have no influence.", "Only the support vectors decide the boundary.", "The edges are held by the support vectors, and they are still there."))
+ask("In R you increase the cost. The model becomes...",
+  c(answer = "More flexible: lower bias, higher variance", "More rigid: higher bias, lower variance"),
+  c("Each violation is more expensive, so the boundary tries harder to classify everyone correctly.", "That is the effect of a smaller cost."))
+ask("What does a kernel measure?",
+  c("The error of the model", answer = "How similar two people are", "The importance of a predictor"),
+  c("The error is measured by the loss.", "A different kind of similarity gives a different kind of boundary.", "It works with pairs of people, not with single predictors."))
+```
+:::::

@@ -1,0 +1,102 @@
+---
+title: "Module 3: Resampling methods"
+engine: knitr
+webr:
+  packages: ["boot"]
+format:
+  live-html:
+    toc: false
+    fig-cap-location: margin
+  # Printable notes (index.pdf), linked from the page
+  typst:
+    papersize: a4
+    margin: {x: 2cm, y: 2cm}
+    fontsize: 10.5pt
+    toc: true
+    toc-depth: 2
+    fig-cap-location: bottom
+    filters: [../../_pdf/mlb-pdf.lua]
+---
+
+{{< include ../../_extensions/r-wasm/live/_knitr.qmd >}}
+
+```{r}
+#| label: setup
+#| include: false
+source(file.path(Sys.getenv("QUARTO_PROJECT_DIR", "../.."), "_setup.R"))
+```
+
+<!-- The interactive picture at the top of the web page. The drawing is START[3] in design/widgets.js. -->
+::: {.opening-picture alt="Bootstrap samples drawn from a small sample, and the distribution of their means."}
+Draw patients [**with replacement**]{.co} from the sample on the left, take the mean, repeat. The pile on the right is the bootstrap distribution. Move over the picture to keep drawing.
+:::
+
+::::: {.week-plan}
+
+:::: {.plan-objectives}
+## Learning objectives
+
+By the end of this module you should be able to:
+
+1. Explain what resampling is for
+2. Use the bootstrap to get standard errors and confidence intervals
+3. Use the validation set approach, K-fold and leave-one-out cross-validation to estimate test error
+4. Choose a tuning parameter with cross-validation
+5. Recognise information leaks that make cross-validation optimistic
+
+::::
+
+:::: {.plan-activities}
+## Activities
+
+| | Activity | Where | Objectives |
+|-|----------|-------|:----------:|
+| ☐ | Standard errors when there is no formula | [3.1](bootstrap.qmd) | 2 |
+| ☐ | Estimate the error in new data | [3.2](cross-validation.qmd) | 3 |
+| ☐ | Choose K, compare models, avoid leaks | [3.3](tuning.qmd) | 4 |
+| ☐ | Practice and homework on resampling | [3.4](exercises.qmd) | All |
+
+::::
+
+:::::
+
+::: {.column-margin}
+**Readings.** *An Introduction to Statistical Learning* (1st edition): 5.2 for 3.1; 5.1 for 3.2; 5.1.3–5.1.5 for 3.3. The book is [free online](https://www.statlearning.com/s/ISLRSeventhPrinting.pdf).
+:::
+
+::: {.content-visible when-format="html"}
+## The notes for this module {.unnumbered}
+
+::: {.subpage-list}
+1. [**3.1** The bootstrap](bootstrap.qmd)
+2. [**3.2** Cross-validation](cross-validation.qmd)
+3. [**3.3** Tuning and comparing models](tuning.qmd)
+4. [**3.4** Exercises and homework](exercises.qmd)
+:::
+:::
+
+<!-- The PDF (index.pdf) is the whole module in one document: -->
+::: {.content-visible when-format="typst"}
+## 3.1 The bootstrap {#bootstrap}
+
+{{< include _bootstrap.qmd >}}
+
+## 3.2 Cross-validation {#cross-validation}
+
+{{< include _cross-validation.qmd >}}
+
+## 3.3 Tuning and comparing models {#tuning}
+
+{{< include _tuning.qmd >}}
+
+## 3.4 Exercises and homework {#exercises}
+
+{{< include _exercises.qmd >}}
+
+```{r}
+#| echo: false
+#| results: asis
+# PDF appendix: quick-check answers and the data dictionaries
+dataset_modals()
+```
+:::

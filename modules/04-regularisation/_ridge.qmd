@@ -1,0 +1,138 @@
+<!-- Section 4.3. Included by ridge.qmd (web page) and index.qmd (PDF notes). -->
+
+::: {.key-idea}
+In place of choosing some predictors, keep them all and **shrink** their coefficients towards zero. The model gets a little bias and loses a lot of variance. The penalty λ controls how much we shrink.
+:::
+
+{{< video https://www.youtube.com/embed/UZ1HrMrnT34 title="Ridge regression" aspect-ratio="16x9" >}}
+
+Least squares chooses the coefficients that minimise the RSS. Ridge regression adds a price for large coefficients. It minimises
+
+$$\underbrace{\sum_{i=1}^{n}\Big(y_i - \beta_0 - \sum_{j=1}^{p}\beta_j x_{ij}\Big)^2}_{\text{RSS}} + \underbrace{\lambda\sum_{j=1}^{p}\beta_j^2}_{\text{penalty}}.$$
+
+With $\lambda = 0$ we get least squares. As $\lambda$ grows the coefficients get smaller, and when it is huge they are all nearly zero and the model predicts the mean for everyone. The intercept is not penalised.
+
+::: {.column-margin}
+**Reading:** ISLR, sections 6.2.1 and 6.2.3.
+:::
+
+### Why would a biased estimate be better?
+
+Least squares has no bias, but when predictors are strongly correlated, or when there are nearly as many as there are people, its coefficients have a large variance: they swing wildly from sample to sample. Shrinking calms them. If the variance falls more than the squared bias rises, the test error improves.
+
+Ridge also works when there are more predictors than people, where least squares has no unique solution.
+
+::: {.callout-warning}
+## Standardise first
+
+The penalty adds up the squares of the coefficients, and the size of a coefficient depends on the units of its predictor. Height in metres has a coefficient 100 times larger than height in centimetres, and would be punished much more. `glmnet()` standardises the predictors by default and gives the coefficients back in the original units.
+:::
+
+### Example: body fat
+
+Percentage of body fat (`brozek`) is hard to measure: it needs weighing under water. Can we predict it from simple body measurements? The data in `r dataset("fat")` have 252 men. We leave out `siri`, `density` and `free`, which come from the same underwater measurement as the outcome.
+
+```{r}
+#| label: ridge
+#| run-me: true
+library(glmnet)
+fat <- read.csv("https://raw.githubusercontent.com/atpinto/MLB/main/data/fat.csv")
+fat <- fat[, !(names(fat) %in% c("id", "siri", "density", "free"))]
+
+X <- model.matrix(brozek ~ ., data = fat)[, -1]       # glmnet needs a matrix
+y <- fat$brozek
+
+ridge <- glmnet(X, y, alpha = 0)                       # alpha = 0 is ridge
+set.seed(1974)
+cv <- cv.glmnet(X, y, alpha = 0)                       # 10-fold cross-validation
+plot(ridge, xvar = "lambda")
+abline(v = log(cv$lambda.min), lty = 2)
+c(best_lambda = cv$lambda.min, cv_RMSE = sqrt(min(cv$cvm)))
+```
+
+::: {.callout-note}
+## Reading the plot
+
+Each line is a coefficient. Depending on the version of `glmnet`, the horizontal axis shows log(λ) or −log(λ), so check its label to see on which side the penalty is stronger. The coefficients get close to zero together, and none of them is exactly zero.
+:::
+
+Compare the coefficients with those from least squares:
+
+```{r}
+#| label: ridge-coef
+#| run-me: true
+ols <- lm(brozek ~ ., data = fat)
+cbind(least_squares = coef(ols),
+      ridge         = as.numeric(coef(cv, s = "lambda.min"))) |> round(3)
+```
+
+Weight and the circumferences of the body are strongly correlated. Least squares gives `weight` a negative coefficient: among men with the same waist, chest, thighs and so on. It is hard to picture that comparison, and in another sample the coefficient could be quite different. Ridge spreads the effect over the correlated predictors.
+
+### With a framework
+
+::: {.panel-tabset group="framework"}
+## caret
+
+```{r}
+#| label: ridge-caret
+#| run-me: slow
+library(caret)
+ctrl <- trainControl(method = "repeatedcv", number = 10, repeats = 5)
+grid <- expand.grid(alpha = 0, lambda = 10^seq(-2, 2, length.out = 30))
+set.seed(1974)
+fit_ridge <- train(brozek ~ ., data = fat, method = "glmnet",
+                   tuneGrid = grid, trControl = ctrl)
+set.seed(1974)
+fit_ols <- train(brozek ~ ., data = fat, method = "lm", trControl = ctrl)
+fit_ridge$bestTune
+c(ridge = min(fit_ridge$results$RMSE), least_squares = fit_ols$results$RMSE)
+```
+
+## tidymodels
+
+```{r}
+#| label: ridge-tidy
+#| run-me: slow
+library(tidymodels)
+set.seed(1974)
+folds <- vfold_cv(fat, v = 10, repeats = 5)
+rec   <- recipe(brozek ~ ., data = fat) |> step_normalize(all_predictors())
+ridge <- linear_reg(penalty = tune(), mixture = 0) |>      # mixture = 0 is ridge
+  set_engine("glmnet", path_values = 10^seq(-2, 2, length.out = 30))
+
+res <- workflow(rec, ridge) |>
+  tune_grid(folds, grid = tibble(penalty = 10^seq(-2, 2, length.out = 30)),
+            metrics = metric_set(rmse))
+show_best(res, metric = "rmse", n = 3) |> select(penalty, mean, std_err)
+
+# least squares in the same folds
+workflow(rec, linear_reg()) |>
+  fit_resamples(folds, metrics = metric_set(rmse)) |>
+  collect_metrics() |> select(mean, std_err)
+```
+:::
+
+The two errors are close, and which one is lower depends on the folds. With 252 men and 14 predictors, least squares is already quite stable, so there is little variance to remove. The gain is larger when there are many predictors for the number of people.
+
+::: {.callout-tip}
+## Always look at the data first
+
+One man in this file has a height of 29.5 inches (75 cm) and a weight of 205 pounds, surely a typing error in the original records. We left him in. Remove him and run the code again to see how much one wrong number matters to each method.
+:::
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| quiz: true
+ask("You increase λ in ridge regression. What happens?",
+  c("Bias goes down and variance goes up", answer = "Bias goes up and variance goes down", "Both go down"),
+  c("That is what happens when λ decreases.", "More shrinkage means a more rigid and more stable model.", "There is always a trade-off."))
+ask("With λ = 0, ridge regression gives...",
+  c(answer = "The least squares estimates", "All the coefficients equal to zero", "An error"),
+  c("Without a penalty only the RSS is left.", "That is the limit when λ is very large.", "It is well defined when there are more people than predictors."))
+ask("Does ridge regression select variables?",
+  c("Yes, the coefficients of useless variables become zero", answer = "No, all the coefficients are usually different from zero"),
+  c("They get close to zero but don't reach it. The lasso does that.", "To predict for a new patient you still need to measure every variable."))
+```
+:::::

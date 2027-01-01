@@ -1,0 +1,142 @@
+<!-- Section 2.5. Included by lda.qmd (web page) and index.qmd (PDF notes). -->
+
+::: {.key-idea}
+Discriminant analysis turns the question around. It describes how the predictors are distributed **in each group**, and then uses Bayes' theorem to get the probability of each group given the predictors. With equal variances in the groups the boundary is a straight line (LDA). With different variances it is a curve (QDA).
+:::
+
+{{< video https://www.youtube.com/embed/D4C7YbfFQSk title="Linear discriminant analysis" aspect-ratio="16x9" >}}
+
+Logistic regression models $P(Y = k \mid X)$ directly. Discriminant analysis gets there from the other side:
+
+$$P(Y = k \mid X = x) = \frac{\pi_k\, f_k(x)}{\sum_{l} \pi_l\, f_l(x)},$$
+
+where $\pi_k$ is the proportion of people in group $k$ (the *prior*) and $f_k(x)$ is the density of the predictors in that group. We classify a person into the group with the largest probability.
+
+::: {.column-margin}
+**Reading:** ISLR, sections 4.4 and 4.5.
+:::
+
+### One predictor
+
+Linear discriminant analysis (LDA) assumes that the predictor is **normal in each group, with the same variance** $\sigma^2$ and different means $\mu_k$. Put the normal density in the formula above, take logs, and drop everything that is the same for all groups. We get the *discriminant function*
+
+$$\delta_k(x) = x\,\frac{\mu_k}{\sigma^2} - \frac{\mu_k^2}{2\sigma^2} + \log \pi_k.$$
+
+The person goes to the group with the largest $\delta_k(x)$. It is linear in $x$, which is where the name comes from. With two groups of equal size, the boundary is the point halfway between the two means.
+
+```{r}
+#| label: fig-lda1
+#| fig-cap: "Bone mineral density in people with and without a hip fracture: the two normal curves that LDA fits, each scaled by the size of the group. The dashed line is where they cross. Below it, LDA predicts a fracture."
+#| fig-alt: "Two bell curves with the same width; the curve for fracture is lower and to the left. A vertical line marks the crossing."
+bmd <- read.csv("https://raw.githubusercontent.com/atpinto/MLB/main/data/bmd.csv")
+m <- MASS::lda(fracture ~ bmd, data = bmd)
+res <- bmd$bmd - m$means[bmd$fracture, 1]; s <- sqrt(sum(res^2) / (nrow(bmd) - 2))
+x <- seq(0.3, 1.4, 0.002)
+dd <- do.call(rbind, lapply(names(m$prior), function(k)
+  data.frame(x = x, group = k, d = m$prior[[k]] * dnorm(x, m$means[k, 1], s))))
+cut_x <- x[which(diff(sign(dd$d[dd$group == "fracture"] - dd$d[dd$group == "no fracture"])) != 0)[1]]
+ggplot(dd, aes(x, d, colour = group, fill = group)) +
+  geom_area(alpha = 0.25, position = "identity") +
+  geom_vline(xintercept = cut_x, linetype = 2) +
+  scale_colour_manual(values = c(mlb_orange, mlb_blue), aesthetics = c("colour", "fill")) +
+  labs(x = "BMD (g/cm²)", y = "Density × size of the group", colour = NULL, fill = NULL)
+```
+
+```{r}
+#| label: lda-one
+#| run-me: true
+bmd <- read.csv("https://raw.githubusercontent.com/atpinto/MLB/main/data/bmd.csv")
+model <- MASS::lda(fracture ~ bmd, data = bmd)
+model
+
+pred <- predict(model)                     # class and probabilities
+head(round(pred$posterior, 3))
+table(predicted = pred$class, observed = bmd$fracture)
+```
+
+### Several predictors
+
+With $p$ predictors, LDA assumes a multivariate normal distribution in each group, with a mean vector $\mu_k$ and a **common** covariance matrix $\Sigma$:
+
+$$\delta_k(x) = x^T\Sigma^{-1}\mu_k - \tfrac{1}{2}\mu_k^T\Sigma^{-1}\mu_k + \log\pi_k.$$
+
+**Quadratic discriminant analysis (QDA)** lets each group have its own covariance matrix $\Sigma_k$. The function then has terms in $x^2$, and the boundary is a curve. QDA is more flexible, so it has less bias and more variance: with $p$ predictors and $K$ groups it estimates $K\,p(p+1)/2$ variances and covariances, and LDA only $p(p+1)/2$.
+
+```{r}
+#| label: fig-ldaqda
+#| fig-cap: "The regions of LDA (left) and QDA (right) for a hip fracture, from age and BMD. Orange: the model predicts a fracture."
+#| fig-alt: "Two scatter plots of BMD against age. The boundary is straight on the left and curved on the right."
+#| fig-width: 9.5
+#| fig-height: 4.2
+g <- expand.grid(age = seq(35, 90, length = 160), bmd = seq(0.38, 1.4, length = 160))
+gg <- rbind(
+  data.frame(g, type = "LDA", fracture = predict(MASS::lda(fracture ~ age + bmd, data = bmd), g)$class),
+  data.frame(g, type = "QDA", fracture = predict(MASS::qda(fracture ~ age + bmd, data = bmd), g)$class))
+ggplot(gg, aes(age, bmd)) + geom_raster(aes(fill = fracture), alpha = 0.25) +
+  geom_point(data = bmd, aes(colour = fracture), size = 1.4) + facet_wrap(~type) +
+  scale_colour_manual(values = c(mlb_orange, mlb_blue), aesthetics = c("colour", "fill")) +
+  labs(x = "Age (years)", y = "BMD (g/cm²)", colour = NULL, fill = NULL)
+```
+
+### LDA and QDA with a framework
+
+::: {.panel-tabset group="framework"}
+## caret
+
+```{r}
+#| label: lda-caret
+#| run-me: slow
+library(caret)
+bmd$hip <- factor(ifelse(bmd$fracture == "fracture", "yes", "no"), levels = c("yes", "no"))
+ctrl <- trainControl(method = "cv", number = 10, classProbs = TRUE,
+                     summaryFunction = twoClassSummary)
+set.seed(1974)
+fit_lda <- train(hip ~ age + bmd, data = bmd, method = "lda", metric = "ROC", trControl = ctrl)
+set.seed(1974)                                # the same seed gives the same folds
+fit_qda <- train(hip ~ age + bmd, data = bmd, method = "qda", metric = "ROC", trControl = ctrl)
+rbind(LDA = fit_lda$results[-1], QDA = fit_qda$results[-1]) |> round(3)
+```
+
+## tidymodels
+
+```{r}
+#| label: lda-tidy
+#| run-me: slow
+library(tidymodels)
+library(discrim)                              # adds LDA and QDA to tidymodels
+bmd$hip <- factor(ifelse(bmd$fracture == "fracture", "yes", "no"), levels = c("yes", "no"))
+set.seed(1974)
+folds <- vfold_cv(bmd, v = 10, strata = hip)
+measures <- metric_set(roc_auc, sens, spec)
+cv <- function(model)
+  workflow(hip ~ age + bmd, model) |>
+    fit_resamples(folds, metrics = measures) |>
+    collect_metrics()
+
+bind_rows(LDA = cv(discrim_linear() |> set_engine("MASS")),
+          QDA = cv(discrim_quad() |> set_engine("MASS")), .id = "method") |>
+  select(method, .metric, mean, std_err)
+```
+:::
+
+### LDA or logistic regression?
+
+Both give a straight boundary, and the results are often very close. Logistic regression makes no assumption about the distribution of the predictors, so it is safer with binary or skewed predictors. LDA is more stable when the groups are well separated, where the estimates of logistic regression can break down, and it extends naturally to more than two groups.
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| quiz: true
+ask_num("A biomarker is normal with the same variance in two groups of equal size, with means 4 and 10. Where is the boundary of LDA?", 7, 0.001,
+  "With equal group sizes it is the midpoint of the means, (4 + 10)/2 = 7.")
+ask("In the same example, the group with mean 10 becomes much rarer. Which way does the boundary move?",
+  c(answer = "Up, so fewer people are classified in the rare group", "Down, so more people are classified in the rare group", "It does not move"),
+  c("The smaller prior makes that group less likely everywhere, so more evidence is needed.", "A rare group needs more evidence, not less.",
+    "The prior is part of the discriminant function."))
+ask("When would you prefer QDA to LDA?",
+  c("With few observations", answer = "With many observations, and groups with clearly different variances", "When all the predictors are binary"),
+  c("QDA estimates many more parameters, so it has a high variance in small samples.", "Then the lower bias of QDA is worth its extra parameters.",
+    "Neither method suits binary predictors well, because both assume normality."))
+```
+:::::

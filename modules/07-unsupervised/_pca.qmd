@@ -1,0 +1,141 @@
+<!-- Section 7.1. Included by pca.qmd (web page) and index.qmd (PDF notes). -->
+
+::: {.key-idea}
+Principal components analysis (PCA) replaces many correlated variables by a few new ones that keep most of the variation. The first component is the direction in which the people differ the most.
+:::
+
+In all the modules so far there was an outcome to predict. In **unsupervised learning** there is none. We only have $X_1, \dots, X_p$, and we look for structure: variables that go together, or people who are alike. There is no test error to tell us if the answer is right, so these methods ask for more judgement.
+
+::: {.column-margin}
+**Reading:** ISLR, sections 10.1 and 10.2. Section 6.3.1 uses the components in a regression.
+:::
+
+{{< video https://www.youtube.com/embed/FgakZw6K1QQ title="Principal component analysis, step by step (StatQuest)" aspect-ratio="16x9" >}}
+
+### What is a component?
+
+The first principal component is a weighted sum of the (centred) variables,
+
+$$Z_1 = \phi_{11}X_1 + \phi_{21}X_2 + \dots + \phi_{p1}X_p, \qquad \sum_{j=1}^{p}\phi_{j1}^2 = 1,$$
+
+with the weights chosen to give $Z_1$ the **largest possible variance**. The weights $\phi_{j1}$ are the **loadings**, and the value of $Z_1$ for each person is their **score**. The second component has the largest variance among the sums that are not correlated with the first, and so on.
+
+::: {.interactive widget="rotate" title="Find the first component yourself"}
+:::
+
+Turn the line. Each point is projected on it, and the curve shows the variance of the projections. The angle with the largest variance is the first component.
+
+### Example: cell nuclei
+
+In `r dataset("bdiag")` each breast mass has 10 features, each averaged over the cell nuclei in the image. Let's forget the diagnosis for a moment.
+
+```{r}
+#| label: pca
+#| run-me: true
+bdiag <- read.csv("https://raw.githubusercontent.com/atpinto/MLB/main/data/bdiag.csv")
+X  <- bdiag[, 3:12]                                # the 10 mean features
+pc <- prcomp(X, scale. = TRUE)                     # standardise the variables
+
+summary(pc)$importance[, 1:5] |> round(3)          # variance explained
+round(pc$rotation[, 1:2], 2)                       # loadings
+```
+
+::: {.callout-warning}
+## Standardise the variables
+
+Without `scale. = TRUE`, the variable with the largest numbers wins. Here that is the area, with a variance hundreds of millions of times larger than that of the smoothness, just because of the units. Skip it only if all the variables are in the same units and their variances mean something.
+:::
+
+How to read it:
+
+- **Component 1** has loadings of the same sign for all the variables, and the largest are for size (radius, perimeter, area) and for irregular shape (concavity, concave points). It is an overall measure of *large and irregular* nuclei.
+- **Component 2** sets size against smoothness, symmetry and fractal dimension.
+- The sign of a whole component is arbitrary. If all the signs change, the component is the same.
+
+```{r}
+#| label: fig-pca
+#| fig-cap: "The 569 masses on the first two components, which keep 80% of the variance of the 10 features. The colours show the diagnosis, which PCA did not use."
+#| fig-alt: "Scatter plot of the first two component scores. Malignant and benign masses are mostly separated along the first component."
+d <- data.frame(pc$x[, 1:2], diagnosis = ifelse(bdiag$diagnosis == "M", "Malignant", "Benign"))
+ggplot(d, aes(PC1, PC2, colour = diagnosis)) + geom_point(alpha = 0.6) +
+  scale_colour_manual(values = c(mlb_blue, mlb_orange)) +
+  labs(x = "First component (55% of the variance)", y = "Second component (25%)", colour = NULL)
+```
+
+PCA did not know the diagnosis, and still the two groups are far apart. That will not always happen. The direction with most variation is not necessarily the one that matters for the outcome.
+
+### How many components?
+
+The **proportion of variance explained** by each component is its variance divided by the total. Plot it and look for an "elbow", the point where the next components add little.
+
+```{r}
+#| label: pca-scree
+#| run-me: true
+pve <- pc$sdev^2 / sum(pc$sdev^2)
+plot(pve, type = "b", pch = 16, col = "#C2581C", ylim = c(0, 1),
+     xlab = "Component", ylab = "Proportion of variance")
+lines(cumsum(pve), type = "b", pch = 16, col = "#2F6F8F")
+legend("right", c("each", "accumulated"), col = c("#C2581C", "#2F6F8F"), pch = 16, lty = 1)
+```
+
+There is no formula for the right answer. If the components are used to predict an outcome, choose the number by cross-validation.
+
+### Components as predictors
+
+With many correlated predictors, we can use the first few components in place of the original variables. This is called **principal components regression**. Both frameworks can do PCA as part of the preparation of the data, inside each fold.
+
+::: {.panel-tabset group="framework"}
+## caret
+
+```{r}
+#| label: pcr-caret
+#| run-me: slow
+library(caret)
+d <- bdiag[, 2:12]
+d$diagnosis <- factor(d$diagnosis, levels = c("M", "B"))
+auc <- function(k) {
+  set.seed(1974)
+  train(diagnosis ~ ., data = d, method = "glm", metric = "ROC",
+        preProcess = c("center", "scale", "pca"),
+        trControl  = trainControl(method = "cv", number = 10, classProbs = TRUE,
+                                  summaryFunction = twoClassSummary,
+                                  preProcOptions = list(pcaComp = k)))$results$ROC
+}
+data.frame(components = 1:5, AUC = sapply(1:5, auc)) |> round(3)
+```
+
+## tidymodels
+
+```{r}
+#| label: pcr-tidy
+#| run-me: slow
+library(tidymodels)
+d <- bdiag[, 2:12]
+d$diagnosis <- factor(d$diagnosis, levels = c("M", "B"))
+set.seed(1974)
+folds <- vfold_cv(d, v = 10, strata = diagnosis)
+rec <- recipe(diagnosis ~ ., data = d) |>
+  step_normalize(all_predictors()) |>
+  step_pca(all_predictors(), num_comp = tune())
+workflow(rec, logistic_reg()) |>
+  tune_grid(folds, grid = tibble(num_comp = 1:5), metrics = metric_set(roc_auc)) |>
+  collect_metrics() |> select(num_comp, mean, std_err)
+```
+:::
+
+Principal components regression does not select variables: each component uses all of them.
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| quiz: true
+ask_num("The variances of the components are 6, 2, 1 and 1. What percentage of the variance does the first one explain?", 60, 0.1, "6/(6 + 2 + 1 + 1) = 60%.")
+ask("Two analysts get the same loadings for the first component, but with opposite signs. Who is right?",
+  c("The one with positive signs", answer = "Both", "Neither"),
+  c("There is nothing special about positive signs.", "The direction is the same. Only the choice of which end is positive changes.", "Both results are correct."))
+ask("The first component explains 90% of the variance of the predictors. Will it predict the outcome well?",
+  c("Yes", answer = "Not necessarily", "No"),
+  c("PCA never looks at the outcome.", "The variation that matters for the outcome may be in a small component.", "It may or it may not."))
+```
+:::::

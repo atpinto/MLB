@@ -1,0 +1,113 @@
+<!-- Section 8.2. Included by training.qmd (web page) and index.qmd (PDF notes). -->
+
+::: {.key-idea}
+To train a network, start with random weights, measure how wrong it is, and move each weight a little in the direction that reduces the error. Repeat thousands of times, and stop before it learns the noise.
+:::
+
+### The loss
+
+As in the rest of the unit, we need a measure of error to minimise. In this field it is called the **loss**:
+
+- for a number, the mean squared error;
+- for a category, the **cross-entropy**, which is minus the log-likelihood of a logistic regression divided by $n$:
+
+$$L = -\frac{1}{n}\sum_{i=1}^{n}\big[y_i\log\hat p_i + (1 - y_i)\log(1 - \hat p_i)\big].$$
+
+::: {.column-margin}
+**Reading (free):** *An Introduction to Statistical Learning*, **2nd edition**, section 10.7, at [statlearning.com](https://www.statlearning.com).
+:::
+
+### Gradient descent
+
+There is no formula for the best weights. Imagine the loss as a landscape, with one direction for each weight, and the network as a walker in the fog. The **gradient** tells which way is uphill. Take a step the other way:
+
+$$w \leftarrow w - \eta\,\frac{\partial L}{\partial w}.$$
+
+The size of the step, $\eta$, is the **learning rate**. It is the most important setting in the training of a network.
+
+::: {.interactive widget="gd" title="Walk down the loss"}
+:::
+
+Try a tiny learning rate, and then a large one. With small steps the walker takes forever, or gets stuck in a small valley. With big steps they jump over the valley and may never settle.
+
+Here is gradient descent for a logistic regression. We know the right answer from `glm()`:
+
+```{r}
+#| label: gd-hand
+#| run-me: true
+bmd <- read.csv("https://raw.githubusercontent.com/atpinto/MLB/main/data/bmd.csv")
+y <- ifelse(bmd$fracture == "fracture", 1, 0)
+X <- cbind(1, scale(bmd[, c("age", "bmd")]))           # intercept and 2 inputs
+
+w   <- c(0, 0, 0)                                      # starting weights
+eta <- 1                                               # learning rate
+loss <- numeric(500)
+for (step in 1:500) {
+  p    <- 1 / (1 + exp(-X %*% w))                      # predictions
+  loss[step] <- -mean(y * log(p) + (1 - y) * log(1 - p))
+  grad <- t(X) %*% (p - y) / length(y)                 # gradient of the loss
+  w    <- w - eta * grad                               # one step downhill
+}
+cbind(gradient_descent = drop(w), glm = coef(glm(y ~ X - 1, family = binomial))) |> round(3)
+plot(loss, type = "l", lwd = 2, col = "#C2581C", xlab = "Step", ylab = "Loss")
+```
+
+### Backpropagation, batches and epochs
+
+In a network the gradient of each weight depends on all the layers after it. **Backpropagation** calculates all the gradients in one pass from the output back to the input, with the chain rule. Software does it for you.
+
+With many people, it is wasteful to use them all for each step. **Stochastic gradient descent** uses a small random group, a **batch** of perhaps 32 people. A pass through all the data is an **epoch**. The steps are noisier, which helps the network to leave poor valleys. Most people use **Adam**, a version that adapts the size of the step for each weight.
+
+### Keeping a network from overfitting
+
+A network with thousands of weights can learn the training data by heart. We hold it back in several ways, often at the same time:
+
+| Method | How |
+|---|---|
+| **Weight decay** | Add a ridge penalty, $\lambda\sum w^2$, to the loss |
+| **Early stopping** | Watch the error in a validation set and stop when it starts to rise |
+| **Dropout** | In each step, switch off a random part of the neurons, so that none becomes indispensable |
+| **Data augmentation** | Train with slightly changed copies, such as rotated or flipped images |
+
+```{r}
+#| label: fig-decay
+#| fig-cap: "The same network, with 15 hidden neurons, fitted to 80 people without (left) and with (right) weight decay."
+#| fig-alt: "Two scatter plots. On the left the curve has sharp wiggles; on the right it is smooth."
+#| fig-width: 10
+#| fig-height: 4
+tri <- read.csv("https://raw.githubusercontent.com/atpinto/MLB/main/data/triceps.csv")
+set.seed(8); s <- tri[sample(nrow(tri), 80), ]; s$a <- s$age / 50
+g <- data.frame(a = seq(0.02, 1, length = 500))
+one <- function(dec, lab) { set.seed(4)
+  m <- nnet::nnet(logthick ~ a, data = s, size = 15, linout = TRUE, decay = dec, maxit = 5000, trace = FALSE)
+  data.frame(g, y = predict(m, g)[, 1], type = lab) }
+cur <- rbind(one(0, "No weight decay"), one(0.01, "With weight decay"))
+ggplot(s, aes(a * 50, logthick)) + geom_point(colour = mlb_blue, alpha = 0.5) +
+  geom_line(data = cur, aes(y = y), colour = mlb_orange, linewidth = 1) + facet_wrap(~type) +
+  coord_cartesian(ylim = range(s$logthick) + c(-0.3, 0.3)) +
+  labs(x = "Age (years)", y = "log(triceps skinfold)")
+```
+
+::: {.callout-warning}
+## Standardise, and set the seed
+
+Gradient descent works badly when the inputs have very different scales, so always **standardise** them. And because the weights start at random, two runs give two different networks, unlike a regression. Set a seed, and check that the performance does not depend on it. Averaging the predictions of several networks helps.
+:::
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| quiz: true
+ask_num("A weight is 2, its gradient is 3 and the learning rate is 0.1. What is the weight after one step?", 1.7, 0.0001, "2 − 0.1 × 3 = 1.7.")
+ask("During training the loss jumps up and down and does not settle. What do you try first?",
+  c("A larger learning rate", answer = "A smaller learning rate", "More hidden layers"),
+  c("That makes the jumps bigger.", "The steps are too long and jump over the valley.", "That does not solve the problem."))
+ask("The training loss keeps falling, but the validation loss has been rising for 20 epochs. What is happening?",
+  c("The network needs more epochs", answer = "The network is overfitting: go back to the epoch with the lowest validation loss", "The learning rate is zero"),
+  c("More training would make it worse.", "That is early stopping.", "Then the training loss would not change."))
+ask("Weight decay is the same idea as...",
+  c("The lasso", answer = "Ridge regression", "Bagging"),
+  c("The lasso uses absolute values.", "The penalty is the sum of the squared weights.", "Bagging averages models."))
+```
+:::::

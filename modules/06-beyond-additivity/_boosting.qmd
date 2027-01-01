@@ -1,0 +1,157 @@
+<!-- Section 6.5. Included by boosting.qmd (web page) and index.qmd (PDF notes). -->
+
+::: {.key-idea}
+A random forest grows its trees independently and averages them. **Boosting** grows them one after another: each small tree learns from the mistakes of the ones before, and adds only a little to the prediction. Learning slowly works very well, if you stop in time.
+:::
+
+### The algorithm
+
+For a continuous outcome:
+
+1. Start with the prediction $\hat f(x) = 0$, so that the residuals are the outcomes, $r_i = y_i$.
+2. For $b = 1, \dots, B$:
+   a. Fit a small tree $\hat f^b$ with $d$ splits to the **residuals**, not to the outcome.
+   b. Add a shrunken version of it: $\hat f(x) \leftarrow \hat f(x) + \lambda \hat f^b(x)$.
+   c. Update the residuals: $r_i \leftarrow r_i - \lambda \hat f^b(x_i)$.
+3. The final model is $\hat f(x) = \sum_{b=1}^{B}\lambda\hat f^b(x)$.
+
+::: {.column-margin}
+**Reading:** ISLR, section 8.2.3.
+:::
+
+It takes ten lines of R. Here we use one predictor, age, in `r dataset("triceps")`:
+
+```{r}
+#| label: boost-hand
+#| run-me: true
+library(rpart)
+tri <- read.csv("https://raw.githubusercontent.com/atpinto/MLB/main/data/triceps.csv")
+lambda <- 0.1
+f <- rep(0, nrow(tri))                                   # current prediction
+r <- tri$logthick                                        # current residuals
+plot(tri$age, tri$logthick, col = "grey75", pch = 16, cex = 0.6,
+     xlab = "Age (years)", ylab = "log(triceps skinfold)")
+for (b in 1:200) {
+  tree <- rpart(r ~ age, data = tri, control = rpart.control(maxdepth = 1, cp = 0))
+  step <- lambda * predict(tree)                         # a small step
+  f <- f + step
+  r <- r - step
+  if (b %in% c(10, 30, 200)) {
+    o <- order(tri$age)
+    lines(tri$age[o], f[o], lwd = 2, col = c("#2F6F8F", "#4F5B2E", "#C2581C")[match(b, c(10, 30, 200))])
+  }
+}
+legend("bottomright", paste(c(10, 30, 200), "trees"), lwd = 2, col = c("#2F6F8F", "#4F5B2E", "#C2581C"))
+```
+
+Each tree asks a single question, and 200 of them draw a detailed curve.
+
+### Three tuning parameters
+
+| | What it does | Usual values |
+|---|---|---|
+| Number of trees, $B$ | **Too many trees overfit**, unlike in a random forest | Hundreds or thousands, chosen by cross-validation |
+| Learning rate, $\lambda$ | The size of each step. A smaller step needs more trees | 0.001 to 0.1 |
+| Depth, $d$ | $d = 1$ gives an additive model. $d = 2$ allows interactions between two predictors, and so on | 1 to 6 |
+
+For a binary outcome the idea is the same: the trees are fitted to the gradient of the log-likelihood, which has the role of the residuals, and are added up on the log-odds scale. This general version is called **gradient boosting**. Popular implementations are `gbm` and the faster `xgboost` and `lightgbm`, which add penalties, and use random samples of people and predictors. The first famous version, **AdaBoost**, gives more weight to the people who were misclassified.
+
+### Example: coronary heart disease
+
+```{r}
+#| label: fig-boost
+#| fig-cap: "Gradient boosting for coronary heart disease. The training error keeps falling. The cross-validated error reaches a minimum and then rises. The dashed line marks the best number of trees."
+#| fig-alt: "Two curves against the number of trees. One falls all the way, the other is U-shaped."
+#| fig-height: 4
+#| results: hide
+heart <- read.csv("https://raw.githubusercontent.com/atpinto/MLB/main/data/SA_heart.csv")
+heart <- heart[, names(heart) != "id"]
+heart$famhist <- factor(heart$famhist)
+set.seed(1974)
+g <- gbm::gbm(chd ~ ., data = heart, distribution = "bernoulli", n.trees = 1500,
+              shrinkage = 0.01, interaction.depth = 3, cv.folds = 10, n.cores = 1)
+best <- gbm::gbm.perf(g, method = "cv", plot.it = FALSE)
+d <- data.frame(trees = rep(1:1500, 2), dev = c(g$train.error, g$cv.error),
+                type = rep(c("Training", "Cross-validation"), each = 1500))
+ggplot(d, aes(trees, dev, colour = type)) + geom_line(linewidth = 1) +
+  geom_vline(xintercept = best, linetype = 2) +
+  scale_colour_manual(values = c(mlb_orange, mlb_blue)) +
+  labs(x = "Number of trees", y = "Deviance per person", colour = NULL)
+```
+
+### With a framework
+
+Here there are several parameters to tune at the same time. We try a grid of combinations.
+
+::: {.panel-tabset group="framework"}
+## caret
+
+```{r}
+#| label: boost-caret
+library(caret)
+heart <- read.csv("https://raw.githubusercontent.com/atpinto/MLB/main/data/SA_heart.csv")
+heart <- heart[, names(heart) != "id"]
+heart$chd <- factor(ifelse(heart$chd == 1, "yes", "no"), levels = c("yes", "no"))
+
+set.seed(1974)
+fit <- train(chd ~ ., data = heart, method = "gbm", verbose = FALSE, metric = "ROC",
+             tuneGrid  = expand.grid(n.trees = c(50, 100, 200, 400, 800),
+                                     interaction.depth = c(1, 2, 4),
+                                     shrinkage = c(0.01, 0.05),
+                                     n.minobsinnode = 10),
+             trControl = trainControl(method = "repeatedcv", number = 10, repeats = 3,
+                                      classProbs = TRUE, summaryFunction = twoClassSummary))
+fit$bestTune
+max(fit$results$ROC)
+plot(fit)
+```
+
+## tidymodels
+
+```{r}
+#| label: boost-tidy
+library(tidymodels)
+heart <- read.csv("https://raw.githubusercontent.com/atpinto/MLB/main/data/SA_heart.csv")
+heart <- heart[, names(heart) != "id"]
+heart$chd <- factor(ifelse(heart$chd == 1, "yes", "no"), levels = c("yes", "no"))
+
+set.seed(1974)
+folds <- vfold_cv(heart, v = 10, strata = chd)
+wf <- workflow(
+  recipe(chd ~ ., data = heart) |> step_dummy(all_nominal_predictors()),
+  boost_tree(trees = tune(), tree_depth = tune(), learn_rate = tune()) |>
+    set_engine("xgboost") |> set_mode("classification"))
+res <- tune_grid(wf, folds, metrics = metric_set(roc_auc),
+                 grid = expand_grid(trees = c(50, 100, 200, 400, 800),
+                                    tree_depth = c(1, 2, 4),
+                                    learn_rate = c(0.01, 0.05)))
+show_best(res, metric = "roc_auc", n = 3) |>
+  select(trees, tree_depth, learn_rate, mean, std_err)
+autoplot(res)
+```
+:::
+
+Compare the result with the logistic regression and the tree for the same data. Boosting beats one tree easily. Against logistic regression there is little or no gain: with 462 men and effects that are close to linear, there is not much for it to discover.
+
+::: {.callout-tip}
+## When to try boosting
+
+Boosted trees are often among the best methods for data in a table, particularly with thousands of people, interactions and curved effects. They need more tuning than a random forest, which makes the forest a good first attempt.
+:::
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| quiz: true
+ask("In boosting, what does the second tree try to predict?",
+  c("The outcome, in a new bootstrap sample", answer = "What the first tree left unexplained", "The prediction of the first tree"),
+  c("That is bagging.", "It is fitted to the residuals.", "It is fitted to the errors, not to the predictions."))
+ask("You divide the learning rate by 10. What else should you change?",
+  c(answer = "Use more trees", "Use fewer trees", "Nothing"),
+  c("With smaller steps you need more of them to get to the same place.", "The model would stop far from the solution.", "With the same number of trees it would underfit."))
+ask("Does adding trees cause overfitting?",
+  c("Yes, in boosting and in random forests", answer = "Yes in boosting, no in random forests", "No, in neither"),
+  c("In a random forest more trees only make the average more stable.", "So choose the number of trees in boosting by cross-validation.", "In boosting, each new tree keeps fitting what is left, including noise."))
+```
+:::::

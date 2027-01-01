@@ -1,0 +1,118 @@
+<!-- Section 8.6. Included by llm-research.qmd (web page) and index.qmd (PDF notes). -->
+
+::: {.key-idea}
+In research, treat a language model like a new diagnostic test. Define the task, compare it with a human reference in your own data, report how often it is wrong, and protect the patients' information.
+:::
+
+### What is it good for?
+
+| Task | Risk | How to check |
+|---|---|---|
+| Write or explain R code | Code that runs but does the wrong thing | Test it with data where you know the answer |
+| Extract data from clinical notes or papers | Omissions and inventions | Compare a random sample with two human readers |
+| Screen abstracts for a review | Missed studies | Measure the sensitivity against human screening |
+| Improve your writing | Changes of meaning, lost caveats | Read it again, word by word |
+| Find references | References that don't exist | Look up each one |
+| Calculate | Wrong numbers | Ask for code, and run the code |
+| Diagnose or advise patients | Harm | Not without a proper clinical evaluation |
+
+::: {.column-margin}
+**Reading (free):** the reporting guideline [TRIPOD-LLM](https://www.nature.com/articles/s41591-024-03425-5) (Gallifant et al., *Nature Medicine*, 2025), and the documentation of the R package [ellmer](https://ellmer.tidyverse.org).
+:::
+
+### Extracting data from text, in R
+
+The package `ellmer` talks to many models from R. The most useful feature for research is *structured* output: you describe the variables that you want, and the model fills them in. This code is not run here, because it needs an account with a provider or a model installed on your computer.
+
+```{r}
+#| label: ellmer
+#| eval: false
+library(ellmer)
+
+# a model that runs on your own computer with Ollama: no data leave the machine.
+# Replace the name by a model that you have installed.
+chat <- chat_ollama(
+  model = "name-of-your-model",
+  system_prompt = "You extract data from clinical notes. Use only the text. If something is not stated, leave it empty."
+)
+
+# the variables we want
+patient <- type_object(
+  age     = type_integer("Age in years", required = FALSE),
+  smoker  = type_enum(c("current", "former", "never", "not stated"), "Smoking status"),
+  drugs   = type_array(type_string(), "Names of the drugs the patient is taking now"),
+  quote   = type_string("The exact words that support the smoking status", required = FALSE)
+)
+
+note <- "Mr A, 67, ex-smoker (quit 2010). On metformin. Aspirin stopped last month."
+chat$chat_structured(note, type = patient)
+```
+
+Three good habits are hidden in this small example. The prompt allows the model to say that something is **not stated**. We ask for the **exact words** that support the answer, which makes checking quick. And the note is a difficult one on purpose: the aspirin was *stopped*.
+
+### Measure the error
+
+Take a random sample of notes, have them coded by people who don't see the model's answers, and compare. These are the tools of Module 2. Suppose that two clinicians agreed on the smoking status (current or not) in 200 notes:
+
+```{r}
+#| label: llm-eval
+#| run-me: true
+# rows: the model; columns: the clinicians (invented numbers)
+tab <- matrix(c(46, 4, 9, 141), 2, dimnames = list(model = c("smoker", "not"), human = c("smoker", "not")))
+tab
+
+sens <- binom.test(tab["smoker", "smoker"], sum(tab[, "smoker"]))
+spec <- binom.test(tab["not", "not"], sum(tab[, "not"]))
+rbind(sensitivity = c(sens$estimate, sens$conf.int),
+      specificity = c(spec$estimate, spec$conf.int)) |> round(2)
+
+# Cohen's kappa: agreement beyond chance
+po <- sum(diag(tab)) / sum(tab)
+pe <- sum(rowSums(tab) * colSums(tab)) / sum(tab)^2
+(po - pe) / (1 - pe)
+```
+
+Look at the errors one by one too. If they are more frequent in some patients, for example in notes written by one hospital or about people with a language barrier, the errors will bias your study.
+
+::: {.callout-warning}
+## Write the prompt before you test it
+
+If you improve the prompt by looking at the errors in the 200 notes, those notes are now training data. Use one set of notes to develop the prompt and another, untouched, to report the performance. A prompt is a tuning parameter.
+:::
+
+### Before you use one in a study
+
+- **Privacy.** Notes of patients must not go to a public service. Use a system approved by your institution, or a model that runs on your own computer, and make sure that the ethics approval covers it. Removing the names is not always enough to make a text anonymous.
+- **Reproducibility.** Online models change without notice. Record the name and version of the model, the date, the temperature, and the complete prompt. Save all the raw answers.
+- **Contamination.** The model may have seen your "test" data during its training, if they are public. A good result in a published exam or dataset may just be memory.
+- **Bias.** The models learned from human texts, with our prejudices. Test the performance in subgroups.
+- **Reporting.** Say which model you used and for what. TRIPOD-LLM has a checklist for studies that develop or evaluate language models in health. Journals, and this university, have their own rules on declaring the use of AI.
+
+::: {.say-it}
+**Write:** Smoking status was extracted with [model, version, date] and the prompt in Appendix 1. In 200 randomly selected notes coded by two clinicians, sensitivity was 92% (95% CI 81% to 98%) and specificity 94% (95% CI 89% to 97%).
+
+**Not:** Smoking status was extracted with artificial intelligence, which is highly accurate.
+:::
+
+::: {.callout-tip}
+## For your assignments
+
+Check the rules in Canvas before you use a language model for an assignment. If it is allowed, say what you used it for. You must be able to explain each line of the code and each sentence that you hand in.
+:::
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| quiz: true
+ask("You tried 15 prompts on the same 100 notes and kept the one with the highest accuracy, 96%. What should you report?",
+  c("96%", answer = "The accuracy of that prompt in new notes, not used to choose it"),
+  c("It is too optimistic, as in any tuning without a test set.", "The prompt was tuned with those 100 notes."))
+ask("Which of these makes the work easier to reproduce?",
+  c("Saying that you used 'a large language model'", answer = "Reporting the model, the version, the date, the settings and the full prompt", "Using the newest model"),
+  c("There are many, and they change.", "And keep the raw answers.", "The newest one will be replaced soon."))
+ask("You want to extract data from identifiable hospital notes. What is the best first step?",
+  c("Delete the names and paste the notes in a public chatbot", answer = "Find out which systems your institution and your ethics approval allow"),
+  c("Dates, places and rare diseases can still identify a person.", "It may be an approved service, or a model on your own computer."))
+```
+:::::

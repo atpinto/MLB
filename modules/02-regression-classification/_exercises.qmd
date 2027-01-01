@@ -1,0 +1,169 @@
+<!-- Section 2.7. Included by exercises.qmd (web page) and index.qmd (PDF notes). -->
+
+::: {.key-idea}
+Start with the practice exercises, which run in your browser and check your answers. Then do the homework in R on your computer, with caret or tidymodels.
+:::
+
+### Practice in your browser {#practice-in-your-browser}
+
+```{webr}
+#| setup: true
+#| exercise: [ex1, ex2, ex3, ex4]
+bmd <- read.csv("https://raw.githubusercontent.com/atpinto/MLB/main/data/bmd.csv")
+bmd$y <- ifelse(bmd$fracture == "fracture", 1, 0)
+```
+
+The data are loaded as `bmd`, with an extra column `y` that is 1 for a hip fracture and 0 otherwise.
+
+#### Exercise 1: KNN by hand
+
+Predict the BMD of a person aged 60 with the 15 people closest in age.
+
+```{webr}
+#| exercise: ex1
+closest <- order(abs(bmd$age - ______))[1:______]
+mean(bmd$bmd[closest])
+```
+
+::: {.hint exercise="ex1"}
+order() sorts people by their distance to the new age. Keep the first 15.
+:::
+
+::: {.solution exercise="ex1"}
+```r
+closest <- order(abs(bmd$age - 60))[1:15]
+mean(bmd$bmd[closest])
+```
+:::
+
+```{webr}
+#| exercise: ex1
+#| check: true
+target <- mean(bmd$bmd[order(abs(bmd$age - 60))[1:15]])
+if (is.numeric(.result) && length(.result) == 1 && abs(.result - target) < 1e-8) {
+  list(correct = TRUE, message = sprintf("Correct! The prediction is %.3f g/cm².", target))
+} else list(correct = FALSE, message = "The new person is 60 and K is 15.")
+```
+
+#### Exercise 2: a predicted probability
+
+Fit a logistic regression of `y` on `age` and `bmd`. What is the predicted probability of a fracture for a person of 75 with a BMD of 0.65?
+
+```{webr}
+#| exercise: ex2
+fit <- glm(y ~ age + bmd, family = binomial, data = bmd)
+predict(fit, data.frame(age = 75, bmd = 0.65),
+        type = ______)
+```
+
+::: {.hint exercise="ex2"}
+Without type = "response", predict() gives the log-odds.
+:::
+
+::: {.solution exercise="ex2"}
+```r
+fit <- glm(y ~ age + bmd, family = binomial, data = bmd)
+predict(fit, newdata = data.frame(age = 75, bmd = 0.65), type = "response")
+```
+:::
+
+```{webr}
+#| exercise: ex2
+#| check: true
+target <- predict(glm(y ~ age + bmd, family = binomial, data = bmd), data.frame(age = 75, bmd = 0.65), type = "response")
+if (is.numeric(.result) && length(.result) == 1 && abs(.result - target) < 1e-8) {
+  list(correct = TRUE, message = sprintf("Correct! The probability is %.2f.", target))
+} else list(correct = FALSE, message = "Ask for the response, not the log-odds.")
+```
+
+#### Exercise 3: sensitivity
+
+With the same model, classify as a fracture everyone with a probability above 0.3, and calculate the sensitivity in the same data.
+
+```{webr}
+#| exercise: ex3
+p <- fitted(glm(y ~ age + bmd, family = binomial, data = bmd))
+pred <- p > 0.3
+sum(pred & bmd$y == 1) / sum(______)
+```
+
+::: {.hint exercise="ex3"}
+The denominator is the number of people who had a fracture.
+:::
+
+::: {.solution exercise="ex3"}
+```r
+p <- fitted(glm(y ~ age + bmd, family = binomial, data = bmd))
+pred <- p > 0.3
+sum(pred & bmd$y == 1) / sum(bmd$y == 1)
+```
+:::
+
+```{webr}
+#| exercise: ex3
+#| check: true
+p0 <- fitted(glm(y ~ age + bmd, family = binomial, data = bmd))
+target <- mean(p0[bmd$y == 1] > 0.3)
+if (is.numeric(.result) && length(.result) == 1 && abs(.result - target) < 1e-8) {
+  list(correct = TRUE, message = sprintf("Correct! The sensitivity is %.0f%%.", 100 * target))
+} else list(correct = FALSE, message = "Divide by the number of people with y equal to 1.")
+```
+
+#### Exercise 4: the AUC from its definition
+
+The AUC is the probability that a random person with a fracture has a higher predicted risk than a random person without. Compare all the pairs to calculate it.
+
+```{webr}
+#| exercise: ex4
+p <- fitted(glm(y ~ age + bmd, family = binomial, data = bmd))
+cases    <- p[bmd$y == 1]
+controls <- p[bmd$y == 0]
+mean(outer(cases, controls, ______))
+```
+
+::: {.hint exercise="ex4"}
+outer(a, b, ">") compares each value of a with each value of b.
+:::
+
+::: {.solution exercise="ex4"}
+```r
+p <- fitted(glm(y ~ age + bmd, family = binomial, data = bmd))
+cases    <- p[bmd$y == 1]
+controls <- p[bmd$y == 0]
+mean(outer(cases, controls, ">"))
+```
+:::
+
+```{webr}
+#| exercise: ex4
+#| check: true
+p0 <- fitted(glm(y ~ age + bmd, family = binomial, data = bmd))
+target <- mean(outer(p0[bmd$y == 1], p0[bmd$y == 0], ">"))
+if (is.numeric(.result) && length(.result) == 1 && abs(.result - target) < 1e-8) {
+  list(correct = TRUE, message = sprintf("Correct! The AUC is %.2f. The function roc() of the pROC package gives the same.", target))
+} else list(correct = FALSE, message = "You want the proportion of pairs in which the case has the higher risk.")
+```
+
+### Homework {#homework}
+
+1. With `r dataset("fat")`, predict the percentage of body fat (`brozek`) from `age`, `weight`, `height`, `neck` and `abdom`. Compare the cross-validated RMSE of linear regression and of KNN with the best K. Which would you use, and why?
+2. With `r dataset("SA_heart")`, predict coronary heart disease (`chd`) from `age`, `ldl`, `tobacco`, `sbp` and `famhist`.
+   a. Fit a logistic regression. Interpret the coefficient of `famhist` as an odds ratio.
+   b. Draw the ROC curve and calculate the AUC by 10-fold cross-validation.
+   c. Choose a cut-off for a screening program in which a missed case is much worse than a false alarm. Give the sensitivity and specificity at your cut-off.
+   d. The file has about two controls for each case. Which of your results would change in the general population, and which would not?
+3. With the same data, compare logistic regression, LDA, QDA and KNN by their cross-validated AUC. Use the same folds for all four.
+4. In `r dataset("SBI")`, CRP and PCT are very skewed. Repeat the logistic regression of section 2.3 with `log(crp + 1)` and `log(pct)`. Does the AUC change? Why would a transformation matter for logistic regression and LDA, but much less for a tree, which you will meet in Module 6?
+
+### Summary
+
+::: {.callout-tip}
+### This module's key concepts
+
+1. Linear and logistic regression assume a form for the relationship. They need little data and are easy to interpret.
+2. KNN assumes only that similar people have similar outcomes. Small K is flexible; large K is smooth. Standardise the predictors first.
+3. A predicted probability becomes a classification only after you choose a cut-off. Choose it from the consequences of the two mistakes.
+4. Sensitivity and specificity depend on the cut-off; the AUC does not. Accuracy misleads when one category is rare.
+5. LDA and QDA assume normal predictors in each group. LDA has a straight boundary, QDA a curved one.
+6. Compare methods with the same cross-validation folds.
+:::

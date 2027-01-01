@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>8.2 How a network learns | MLB</title>
+<meta name="generator" content="Quarto, MLB design">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="../../images/favicon.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=IBM+Plex+Sans:wght@400;500;600&family=Spectral:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css"><link rel="stylesheet" href="../../design/style.css"></head>
+<body data-root="../../" data-n="8" data-page="training">
+<div class="bar pad"><a class="logo" href="../../index.html" aria-label="Unit home"><img src="../../images/bca-logo.png" width="440" height="435" alt="Biostatistics Collaboration of Australia"></a><button class="menu" id="menu"><i></i>Modules</button><nav aria-label="Sections in this module"><a href="index.html">Overview</a><a href="neurons.html">8.1 Neurons and layers</a><a href="training.html" class="on" aria-current="page">8.2 Training</a><a href="networks-in-r.html">8.3 In R</a><a href="deep-learning.html">8.4 Images and sequences</a><a href="llm.html">8.5 LLMs: how they work</a><a href="llm-research.html">8.6 LLMs in research</a><a href="tabpfn.html">8.7 TabPFN</a><a href="exercises.html">8.8 Exercises</a></nav><div class="seg" id="lang" role="group" aria-label="R framework shown in the code"><button data-k="caret" aria-pressed="true">caret</button><button data-k="tidymodels" aria-pressed="false">tidymodels</button></div></div>
+<dialog class="draw" id="dlg" aria-label="All modules"><header><strong>Machine Learning for Biostatistics</strong><button id="shut">Close</button></header><div class="find"><label for="find">Search the notes</label><input type="search" id="find" autocomplete="off"><div id="found" aria-live="polite"></div></div><ol id="mods"><li><a href="../../index.html"><b></b><span>Unit home</span></a></li><li><a href="../../modules/01-introduction/index.html"><b>1</b><span>Introduction to machine learning</span></a></li><li><a href="../../modules/02-regression-classification/index.html"><b>2</b><span>Regression and classification</span></a></li><li><a href="../../modules/03-resampling/index.html"><b>3</b><span>Resampling methods</span></a></li><li><a href="../../modules/04-regularisation/index.html"><b>4</b><span>Regularisation and model selection</span></a></li><li><a href="../../modules/05-beyond-linearity/index.html"><b>5</b><span>Beyond linearity</span></a></li><li><a href="../../modules/06-beyond-additivity/index.html"><b>6</b><span>Beyond additivity</span></a></li><li><a href="../../modules/07-unsupervised/index.html"><b>7</b><span>Unsupervised learning</span></a></li><li><a href="../../modules/08-neural-networks/index.html" class="on"><b>8</b><span>Neural networks and deep learning</span></a></li><li><a href="../../modules/09-elective/index.html"><b>9</b><span>Elective topic</span></a></li></ol></dialog>
+<dialog class="pop" id="zoom" aria-label="Enlarged figure"><header><strong>Figure</strong><button data-close>Close</button></header><div class="pb"></div></dialog>
+<main>
+<section class="s pad" id="training"><div class="crumb"><a href="index.html">Module 8: Neural networks and deep learning</a><div class="get"><a class="btn nx" href="index.pdf">Download the notes (PDF)</a></div></div><div class="sh"><h2><small>8.2</small>How a network learns</h2><div class="key"><p>To train a network, start with random weights, measure how wrong it is, and move each weight a little in the direction that reduces the error. Repeat thousands of times, and stop before it learns the noise.</p></div></div><div class="row r2"><div class="tx stackd0"><h3 id="the-loss">The loss</h3><p>As in the rest of the unit, we need a measure of error to minimise. In this field it is called the <strong>loss</strong>:</p><ul>
+<li>for a number, the mean squared error;</li>
+<li>for a category, the <strong>cross-entropy</strong>, which is minus the log-likelihood of a logistic regression divided by <span class="math inline">\(n\)</span>:</li>
+</ul><p><span class="math display">\[L = -\frac{1}{n}\sum_{i=1}^{n}\big[y_i\log\hat p_i + (1 - y_i)\log(1 - \hat p_i)\big].\]</span></p></div><div class="stackd"><div class="noteb"><p><strong>Reading (free):</strong> <em>An Introduction to Statistical Learning</em>, <strong>2nd edition</strong>, section 10.7, at <a href="https://www.statlearning.com">statlearning.com</a>.</p></div></div></div><div class="row"><div class="tx txw"><h3 id="gradient-descent">Gradient descent</h3><p>There is no formula for the best weights. Imagine the loss as a landscape, with one direction for each weight, and the network as a walker in the fog. The <strong>gradient</strong> tells which way is uphill. Take a step the other way:</p><p><span class="math display">\[w \leftarrow w - \eta\,\frac{\partial L}{\partial w}.\]</span></p><p>The size of the step, <span class="math inline">\(\eta\)</span>, is the <strong>learning rate</strong>. It is the most important setting in the training of a network.</p></div></div><div class="row"><div class="try"><header>Try it: Walk down the loss</header><div class="in" data-w="gd"></div></div></div><div class="row rt"><div class="tx stackd0"><p>Try a tiny learning rate, and then a large one. With small steps the walker takes forever, or gets stuck in a small valley. With big steps they jump over the valley and may never settle.</p><p>Here is gradient descent for a logistic regression. We know the right answer from <code>glm()</code>:</p></div><div class="stackd"><div class="live"><div class="ex runme"><div class="code"><header><span>R</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="14" aria-label="R code: live example">bmd &lt;- read.csv(&quot;https://raw.githubusercontent.com/atpinto/MLB/main/data/bmd.csv&quot;)
+y &lt;- ifelse(bmd$fracture == &quot;fracture&quot;, 1, 0)
+X &lt;- cbind(1, scale(bmd[, c(&quot;age&quot;, &quot;bmd&quot;)]))           # intercept and 2 inputs
+
+w   &lt;- c(0, 0, 0)                                      # starting weights
+eta &lt;- 1                                               # learning rate
+loss &lt;- numeric(500)
+for (step in 1:500) {
+  p    &lt;- 1 / (1 + exp(-X %*% w))                      # predictions
+  loss[step] &lt;- -mean(y * log(p) + (1 - y) * log(1 - p))
+  grad &lt;- t(X) %*% (p - y) / length(y)                 # gradient of the loss
+  w    &lt;- w - eta * grad                               # one step downhill
+}
+cbind(gradient_descent = drop(w), glm = coef(glm(y ~ X - 1, family = binomial))) |&gt; round(3)</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0">    gradient_descent    glm
+              -1.714 -1.714
+age            0.213  0.213
+bmd           -2.500 -2.500
+
+plot(loss, type = "l", lwd = 2, col = "#C2581C", xlab = "Step", ylab = "Loss")</pre><div class="wh"><img alt="" height="990" loading="lazy" src="training_files/figure-html/gd-hand-1.png" width="1540"/></div></div><template class="su"></template></div></div></div></div><div class="row"><div class="tx"><h3 id="backpropagation-batches-and-epochs">Backpropagation, batches and epochs</h3><p>In a network the gradient of each weight depends on all the layers after it. <strong>Backpropagation</strong> calculates all the gradients in one pass from the output back to the input, with the chain rule. Software does it for you.</p><p>With many people, it is wasteful to use them all for each step. <strong>Stochastic gradient descent</strong> uses a small random group, a <strong>batch</strong> of perhaps 32 people. A pass through all the data is an <strong>epoch</strong>. The steps are noisier, which helps the network to leave poor valleys. Most people use <strong>Adam</strong>, a version that adapts the size of the step for each weight.</p></div></div><div class="row r2"><div class="tx stackd0"><h3 id="keeping-a-network-from-overfitting">Keeping a network from overfitting</h3><p>A network with thousands of weights can learn the training data by heart. We hold it back in several ways, often at the same time:</p></div><div class="stackd"><div class="scroll"><table>
+
+<thead>
+<tr>
+<th>Method</th>
+<th>How</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Weight decay</strong></td>
+<td>Add a ridge penalty, <span class="math inline">\(\lambda\sum w^2\)</span>, to the loss</td>
+</tr>
+<tr>
+<td><strong>Early stopping</strong></td>
+<td>Watch the error in a validation set and stop when it starts to rise</td>
+</tr>
+<tr>
+<td><strong>Dropout</strong></td>
+<td>In each step, switch off a random part of the neurons, so that none becomes indispensable</td>
+</tr>
+<tr>
+<td><strong>Data augmentation</strong></td>
+<td>Train with slightly changed copies, such as rotated or flipped images</td>
+</tr>
+</tbody>
+</table></div></div></div><div class="row r2 mid"><div class="tx stackd0"><div class="warn"><b>Watch out: standardise, and set the seed</b><p>Gradient descent works badly when the inputs have very different scales, so always <strong>standardise</strong> them. And because the weights start at random, two runs give two different networks, unlike a regression. Set a seed, and check that the performance does not depend on it. Averaging the predictions of several networks helps.</p></div></div><div class="stackd"><figure class="fig" id="fig-decay"><div class="wh"><button class="zoom" aria-label="Enlarge figure"><img alt="Two scatter plots. On the left the curve has sharp wiggles; on the right it is smooth." height="880" loading="lazy" src="training_files/figure-html/fig-decay-1.png" width="2200"/></button></div><figcaption><strong>Figure 8.1</strong> The same network, with 15 hidden neurons, fitted to 80 people without (left) and with (right) weight decay.</figcaption><details class="src"><summary>Code for this figure</summary><pre tabindex="0">tri &lt;- read.csv("https://raw.githubusercontent.com/atpinto/MLB/main/data/triceps.csv")
+set.seed(8); s &lt;- tri[sample(nrow(tri), 80), ]; s$a &lt;- s$age / 50
+g &lt;- data.frame(a = seq(0.02, 1, length = 500))
+one &lt;- function(dec, lab) { set.seed(4)
+  m &lt;- nnet::nnet(logthick ~ a, data = s, size = 15, linout = TRUE, decay = dec, maxit = 5000, trace = FALSE)
+  data.frame(g, y = predict(m, g)[, 1], type = lab) }
+cur &lt;- rbind(one(0, "No weight decay"), one(0.01, "With weight decay"))
+ggplot(s, aes(a * 50, logthick)) + geom_point(colour = mlb_blue, alpha = 0.5) +
+  geom_line(data = cur, aes(y = y), colour = mlb_orange, linewidth = 1) + facet_wrap(~type) +
+  coord_cartesian(ylim = range(s$logthick) + c(-0.3, 0.3)) +
+  labs(x = "Age (years)", y = "log(triceps skinfold)")</pre></details></figure></div></div><div class="qc" data-qs><h3>Quick check</h3><div class="qs"><div class="q" data-i="0"><p>A weight is 2, its gradient is 3 and the learning rate is 0.1. What is the weight after one step?</p><div class="num"><input type="text" inputmode="decimal" id="q8-5" aria-label="Your answer" data-a="1.7" data-t="1e-04"><button class="btn">Check</button></div><template><span>2 − 0.1 × 3 = 1.7.</span></template><div class="why" aria-live="polite"></div></div><div class="q" data-i="1"><p>During training the loss jumps up and down and does not settle. What do you try first?</p><label data-ok="0" data-k="1"><input type="radio" name="q8-6" value="1"><span>A larger learning rate</span></label><label data-ok="1" data-k="2"><input type="radio" name="q8-6" value="2"><span>A smaller learning rate</span></label><label data-ok="0" data-k="3"><input type="radio" name="q8-6" value="3"><span>More hidden layers</span></label><template><span data-k="1">That makes the jumps bigger.</span><span data-k="2">The steps are too long and jump over the valley.</span><span data-k="3">That does not solve the problem.</span></template><div class="why" aria-live="polite"></div></div><div class="q" data-i="2"><p>The training loss keeps falling, but the validation loss has been rising for 20 epochs. What is happening?</p><label data-ok="0" data-k="1"><input type="radio" name="q8-7" value="1"><span>The network needs more epochs</span></label><label data-ok="1" data-k="2"><input type="radio" name="q8-7" value="2"><span>The network is overfitting: go back to the epoch with the lowest validation loss</span></label><label data-ok="0" data-k="3"><input type="radio" name="q8-7" value="3"><span>The learning rate is zero</span></label><template><span data-k="1">More training would make it worse.</span><span data-k="2">That is early stopping.</span><span data-k="3">Then the training loss would not change.</span></template><div class="why" aria-live="polite"></div></div><div class="q" data-i="3"><p>Weight decay is the same idea as…</p><label data-ok="0" data-k="1"><input type="radio" name="q8-8" value="1"><span>The lasso</span></label><label data-ok="1" data-k="2"><input type="radio" name="q8-8" value="2"><span>Ridge regression</span></label><label data-ok="0" data-k="3"><input type="radio" name="q8-8" value="3"><span>Bagging</span></label><template><span data-k="1">The lasso uses absolute values.</span><span data-k="2">The penalty is the sum of the squared weights.</span><span data-k="3">Bagging averages models.</span></template><div class="why" aria-live="polite"></div></div></div></div><nav class="pager" aria-label="Previous and next page"><a class="pv" href="neurons.html"><small>Previous</small>8.1 From regression to neural networks</a><a class="nt" href="networks-in-r.html"><small>Next</small>8.3 Neural networks in R</a></nav></section>
+</main>
+<footer class="pad">Machine Learning for Biostatistics · <a href="https://profiles.sydney.edu.au/armando.teixeira-pinto">Teixeira-Pinto A</a></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script>const RX={"packages": ["nnet"], "live": "", "ex": {}};</script>
+<script src="../../design/lib.js"></script><script src="../../design/widgets.js"></script><script src="../../design/rlive.js"></script><script src="../../design/app.js"></script>
+</body></html>

@@ -1,0 +1,126 @@
+<!-- Section 1.3. Included by workflow.qmd (web page) and index.qmd (PDF notes). -->
+
+::: {.key-idea}
+Every analysis in this unit has the same steps: split the data, prepare the predictors, fit, tune, and test. R has many packages for the methods. **caret** and **tidymodels** put one common interface in front of them.
+:::
+
+### Two frameworks for the same job
+
+Each machine learning method in R has its own package, written by different people, with its own way of calling functions and making predictions. Two frameworks hide those differences:
+
+- **caret** (*Classification And REgression Training*) does nearly everything with one function, `train()`. It is older, compact and stable. Much published code uses it.
+- **tidymodels** is a family of packages by some of the same authors. It splits the analysis into small pieces that you combine: a *recipe* for the data, a *model*, a *workflow* that joins them. It takes more lines, but it makes each step visible and is where new development happens.
+
+You don't need to learn both. Choose one with the **switch at the top of the page** and the code in the whole site follows your choice. The results can differ a little between the two, because they split the data at random in different ways.
+
+::: {.column-margin}
+**More about the frameworks:** the [caret book](https://topepo.github.io/caret/) by Max Kuhn and [Tidy Modeling with R](https://www.tmwr.org/) by Kuhn and Silge are both free online.
+:::
+
+### The steps
+
+| Step | What for | caret | tidymodels |
+|---|---|---|---|
+| 1. Split | Keep a test set | `createDataPartition()` | `initial_split()` |
+| 2. Prepare | Scale, code categories, fill in missing values | `preProcess =` | `recipe()` |
+| 3. Choose a method | Linear regression, trees… | `method =` | `linear_reg()`, `rand_forest()`… |
+| 4. Choose how to resample | Estimate the error honestly | `trainControl()` | `vfold_cv()` |
+| 5. Fit and tune | Find the best settings | `train()` | `fit()`, `tune_grid()` |
+| 6. Test | Error in data not used so far | `predict()` | `last_fit()`, `predict()` |
+
+### A first example
+
+We predict the forced expiratory volume (FEV) of children from age, height, sex and smoking, with linear regression. The data are in `r dataset("FEV")`.
+
+::: {.panel-tabset group="framework"}
+## caret
+
+```{r}
+#| label: fev-caret
+#| run-me: slow
+library(caret)
+fev <- read.csv("https://raw.githubusercontent.com/atpinto/MLB/main/data/FEV.csv")
+
+# 1. split: 75% to train, 25% to test
+set.seed(1974)
+in_train  <- createDataPartition(fev$fev, p = 0.75, list = FALSE)
+fev_train <- fev[in_train, ]
+fev_test  <- fev[-in_train, ]
+
+# 3 to 5. fit a linear regression, with 10-fold cross-validation
+fit <- train(fev ~ age + height + sex + smoke, data = fev_train,
+             method = "lm",
+             trControl = trainControl(method = "cv", number = 10))
+fit
+
+# 6. error in the test set
+pred <- predict(fit, newdata = fev_test)
+postResample(pred, fev_test$fev)
+```
+
+## tidymodels
+
+```{r}
+#| label: fev-tidy
+#| run-me: slow
+library(tidymodels)
+fev <- read.csv("https://raw.githubusercontent.com/atpinto/MLB/main/data/FEV.csv")
+
+# 1. split: 75% to train, 25% to test
+set.seed(1974)
+fev_split <- initial_split(fev, prop = 0.75)
+
+# 2 and 3. a recipe (the formula) and a model, joined in a workflow
+wf <- workflow() |>
+  add_formula(fev ~ age + height + sex + smoke) |>
+  add_model(linear_reg())
+
+# 4 and 5. 10-fold cross-validation in the training data
+folds <- vfold_cv(training(fev_split), v = 10)
+fit_resamples(wf, folds) |> collect_metrics()
+
+# 6. fit to all the training data, then get the error in the test set
+last_fit(wf, fev_split) |> collect_metrics()
+```
+:::
+
+Both print the RMSE and $R^2$, twice: once estimated by cross-validation inside the training data, and once in the test data. caret also gives the mean absolute error (MAE). The RMSE is about 0.4 L, so a typical prediction misses by about that much.
+
+::: {.callout-tip}
+## Run me!
+
+The orange **Run me!** button under an example runs R in your browser. Change the code and run it again: for example, remove `height` and see what happens to the RMSE. Nothing is installed on your computer. To work on your own computer, install [R](https://cran.r-project.org) and [RStudio](https://posit.co/download/rstudio-desktop/), then run `install.packages(c("caret", "tidymodels"))` once.
+:::
+
+### If R is new to you
+
+Section 2.3 of ISLR is a short introduction to R. You need to be comfortable with four things: reading a file with `read.csv()`, choosing rows and columns with `data[rows, columns]`, making a plot, and writing a model formula such as `y ~ x1 + x2`.
+
+```{r}
+#| label: r-basics
+#| run-me: true
+fev <- read.csv("https://raw.githubusercontent.com/atpinto/MLB/main/data/FEV.csv")
+dim(fev)                                   # rows and columns
+summary(fev$fev)                           # one variable
+tapply(fev$fev, fev$smoke, mean)           # mean FEV by smoking status
+tapply(fev$age, fev$smoke, mean)           # mean age by smoking status
+plot(fev$height, fev$fev, xlab = "Height (inches)", ylab = "FEV (L)")
+```
+
+The smokers have a *higher* mean FEV. They are also older, and so taller. A model that predicts well would use this pattern, whatever its cause.
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| quiz: true
+ask("Why do we keep a test set until the very end?",
+  c("To make the model faster to fit", answer = "To get an honest estimate of the error, from people who played no part in any choice", "To have more training data"),
+  c("Speed is not the reason.", "If the test set is used to choose the model, its error becomes too optimistic.",
+    "Keeping a test set leaves fewer people for training."))
+ask("The same model is fitted in caret and in tidymodels, and the cross-validated RMSE differs in the second decimal. What is the most likely reason?",
+  c("One of the packages has an error", answer = "The data were split into different random parts", "tidymodels fits linear regression in another way"),
+  c("Small differences are expected.", "The folds are random, so the estimate of the error changes a little each time.",
+    "Both call the same function, lm()."))
+```
+:::::

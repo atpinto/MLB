@@ -1,0 +1,177 @@
+<!-- Section 3.3. Included by tuning.qmd (web page) and index.qmd (PDF notes). -->
+
+::: {.key-idea}
+Most methods have a setting that controls their flexibility, such as K in KNN. Try several values, and keep the one with the lowest cross-validated error. But everything you decide by looking at the outcome must happen **inside** the folds, or the error will look better than it is.
+:::
+
+{{< video https://www.youtube.com/embed/1FuZCTjNPDU title="Cross-validation with caret" aspect-ratio="16x9" >}}
+
+A **tuning parameter** (or *hyperparameter*) is a setting that the method does not estimate from the data by itself: K in nearest neighbours, the degree of a polynomial, the size of a tree, the penalty in the lasso. Cross-validation chooses it for us.
+
+::: {.column-margin}
+**Reading:** ISLR, sections 5.1.3 to 5.1.5.
+:::
+
+### Tuning, step by step
+
+We predict hip fracture in `r dataset("bmd")` with KNN, and need to choose K.
+
+::: {.panel-tabset group="framework"}
+## caret
+
+```{r}
+#| label: tune-caret
+#| run-me: slow
+library(caret)
+bmd <- read.csv("https://raw.githubusercontent.com/atpinto/MLB/main/data/bmd.csv")
+bmd$hip <- factor(ifelse(bmd$fracture == "fracture", "yes", "no"), levels = c("yes", "no"))
+
+set.seed(1974)
+fit <- train(hip ~ age + sex + bmd + weight_kg, data = bmd,
+             method     = "knn",
+             preProcess = c("center", "scale"),             # repeated within each fold
+             tuneGrid   = data.frame(k = seq(1, 41, 4)),    # the values to try
+             metric     = "ROC",
+             trControl  = trainControl(method = "repeatedcv", number = 10, repeats = 5,
+                                       classProbs = TRUE, summaryFunction = twoClassSummary))
+plot(fit)
+fit$bestTune
+```
+
+## tidymodels
+
+```{r}
+#| label: tune-tidy
+#| run-me: slow
+library(tidymodels)
+bmd <- read.csv("https://raw.githubusercontent.com/atpinto/MLB/main/data/bmd.csv")
+bmd$hip <- factor(ifelse(bmd$fracture == "fracture", "yes", "no"), levels = c("yes", "no"))
+
+set.seed(1974)
+folds <- vfold_cv(bmd, v = 10, repeats = 3, strata = hip)
+rec <- recipe(hip ~ age + sex + bmd + weight_kg, data = bmd) |>
+  step_dummy(all_nominal_predictors()) |>
+  step_normalize(all_predictors())                          # repeated within each fold
+knn <- nearest_neighbor(neighbors = tune(), weight_func = "rectangular") |>
+  set_mode("classification")
+
+res <- workflow(rec, knn) |>
+  tune_grid(folds, grid = tibble(neighbors = seq(1, 41, 4)),  # the values to try
+            metrics = metric_set(roc_auc))
+autoplot(res)
+select_best(res, metric = "roc_auc")
+```
+:::
+
+The curve is often flat around the best value. Any K in the flat part is a reasonable choice. A common rule is to take the **simplest model whose error is within one standard error of the best** (the *one standard error rule*). It gives a more stable and simpler model at almost no cost.
+
+### Train, validate, test
+
+Once we have chosen the best of many models, its cross-validated error is a little optimistic: the winner is partly the best and partly the luckiest. If you need an honest final number, keep a **test set** aside from the start, and use it once, at the very end.
+
+1. Split the data: a training set and a test set.
+2. In the training set, use cross-validation to tune and to compare methods.
+3. Fit the chosen model again with the whole training set.
+4. Calculate its error in the test set. Report it, whatever it is.
+
+With a small dataset, a test set wastes too many people. An alternative is **nested cross-validation**: one cross-validation to measure the error and, inside each of its folds, another one to tune.
+
+### Information leaks
+
+The most common mistake in published machine learning is to use the outcome of the "hidden" people without noticing. The next simulation has 50 patients and 1000 biomarkers, **all of them pure noise**. No model can do better than a 50% error. We choose the 10 biomarkers most correlated with the outcome, and then cross-validate a logistic regression with those 10.
+
+```{r}
+#| label: leak
+#| run-me: true
+set.seed(1974)
+n <- 50; p <- 1000
+X <- matrix(rnorm(n * p), n, p)                    # noise
+y <- rep(0:1, each = n / 2)                        # outcome, unrelated to X
+fold <- sample(rep(1:5, length.out = n))
+
+best10 <- function(rows) order(-abs(cor(X[rows, ], y[rows])))[1:10]
+cv_error <- function(inside) {
+  wrong  <- logical(n)
+  chosen <- best10(1:n)                            # chosen with everyone: a leak
+  for (k in 1:5) {
+    tr <- fold != k
+    if (inside) chosen <- best10(which(tr))        # chosen again in each training set
+    d   <- data.frame(y = y, X[, chosen])
+    fit <- suppressWarnings(glm(y ~ ., family = binomial, data = d[tr, ]))
+    wrong[!tr] <- (predict(fit, d[!tr, ]) > 0) != y[!tr]
+  }
+  mean(wrong)
+}
+c(selected_before = cv_error(inside = FALSE), selected_inside = cv_error(inside = TRUE))
+```
+
+Selecting before the cross-validation gives a small error for a model that knows nothing. Selecting again inside each fold gives the truth, about one half.
+
+::: {.callout-warning}
+## Everything that uses the outcome goes inside the folds
+
+Selecting variables, choosing cut-points and tuning must be repeated in each fold. So should steps that learn from the data without the outcome, such as standardising or filling in missing values. Their leak is smaller, but it costs nothing to do it right. `preProcess` in caret and a `recipe` in tidymodels do it for you.
+:::
+
+### Comparing methods
+
+Compare methods with the **same folds**, so that the differences come from the methods and not from the split.
+
+::: {.panel-tabset group="framework"}
+## caret
+
+```{r}
+#| label: compare-caret
+#| run-me: slow
+ctrl <- trainControl(method = "cv", number = 10, classProbs = TRUE,
+                     summaryFunction = twoClassSummary)
+run <- function(method, ...) {
+  set.seed(1974)                                   # the same folds each time
+  train(hip ~ age + sex + bmd + weight_kg, data = bmd, method = method,
+        metric = "ROC", trControl = ctrl, ...)
+}
+all <- resamples(list(
+  logistic = run("glm"),
+  LDA      = run("lda"),
+  KNN      = run("knn", preProcess = c("center", "scale"), tuneLength = 10)))
+summary(all, metric = "ROC")$statistics$ROC[, c("Min.", "Mean", "Max.")]
+```
+
+## tidymodels
+
+```{r}
+#| label: compare-tidy
+#| run-me: slow
+set.seed(1974)
+folds <- vfold_cv(bmd, v = 10, strata = hip)       # the same folds for all
+auc <- function(model)
+  workflow(rec, model) |>
+    fit_resamples(folds, metrics = metric_set(roc_auc)) |>
+    collect_metrics()
+bind_rows(
+  logistic = auc(logistic_reg()),
+  KNN_21   = auc(nearest_neighbor(neighbors = 21, weight_func = "rectangular") |>
+                   set_mode("classification")),
+  .id = "method") |>
+  select(method, mean, std_err)
+```
+:::
+
+Look at the spread between folds before you declare a winner. A difference of 0.01 in the AUC with 169 people is noise.
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| quiz: true
+ask("You choose the 20 best genes using all the patients, and then run 10-fold cross-validation with those genes. The error is...",
+  c("Honest, because the folds are random", answer = "Too low, because the hidden patients helped to choose the genes", "Too high, because you used few genes"),
+  c("The folds are random, but the selection saw every outcome.", "The selection has to be repeated inside each fold.", "The leak makes the error look better, not worse."))
+ask("When do you use the test set?",
+  c("Each time you try a new model", answer = "Once, after all the choices are made", "To choose the tuning parameter"),
+  c("Then it becomes part of the training.", "Only then is its error an honest estimate.", "That is the job of cross-validation in the training set."))
+ask("KNN with K = 9 and K = 25 have almost the same cross-validated error. Which one does the one standard error rule prefer?",
+  c("K = 9", answer = "K = 25", "Neither"),
+  c("A small K is the more flexible model.", "A larger K is the simpler, smoother model.", "The rule always picks the simplest model that is close to the best."))
+```
+:::::

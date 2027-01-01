@@ -1,0 +1,129 @@
+<!-- Section 5.4. Included by gam.qmd (web page) and index.qmd (PDF notes). -->
+
+::: {.key-idea}
+A generalised additive model (GAM) gives each predictor its own curve and adds the curves up. It is as easy to read as a regression, one predictor at a time, and it does not force any effect to be a straight line.
+:::
+
+In a linear model each predictor contributes $\beta_j x_j$. In a GAM it contributes a smooth function:
+
+$$Y = \beta_0 + f_1(X_1) + f_2(X_2) + \dots + f_p(X_p) + \varepsilon.$$
+
+For a binary outcome, the curves are added on the log-odds scale:
+
+$$\log\left(\frac{p(X)}{1 - p(X)}\right) = \beta_0 + f_1(X_1) + \dots + f_p(X_p).$$
+
+The functions can be smoothing splines, natural splines, or plain lines. A categorical predictor enters as usual.
+
+::: {.column-margin}
+**Reading:** ISLR, section 7.7.
+:::
+
+### A continuous outcome
+
+Bone mineral density again (`r dataset("bmd")`), with a curve for age and a curve for BMI.
+
+```{r}
+#| label: gam-bmd
+#| run-me: true
+library(mgcv)
+bmd <- read.csv("https://raw.githubusercontent.com/atpinto/MLB/main/data/bmd.csv")
+bmd$bmi <- bmd$weight_kg / (bmd$height_cm / 100)^2
+
+fit <- gam(bmd ~ s(age) + s(bmi) + sex, data = bmd, method = "REML")
+summary(fit)
+plot(fit, pages = 1, shade = TRUE, residuals = TRUE, pch = 16, cex = 0.5)
+```
+
+How to read it:
+
+- Each panel shows the contribution of one predictor, with the others fixed. The curve is centred: zero is the average.
+- `edf` in the table is the effective degrees of freedom of each curve. A value of 1 means that a straight line is enough.
+- The p-value of a curve tests whether the predictor has any effect at all. It is approximate.
+
+### A binary outcome
+
+Coronary heart disease in `r dataset("SA_heart")`, 462 men from South Africa. Does the risk increase in a straight line with each factor?
+
+```{r}
+#| label: gam-heart
+#| run-me: true
+heart <- read.csv("https://raw.githubusercontent.com/atpinto/MLB/main/data/SA_heart.csv")
+glin <- glm(chd ~ sbp + tobacco + ldl + obesity + age + famhist,
+            family = binomial, data = heart)
+gsm  <- gam(chd ~ s(sbp) + s(tobacco) + s(ldl) + s(obesity) + s(age) + famhist,
+            family = binomial, data = heart, method = "REML")
+round(summary(gsm)$s.table, 3)
+AIC(glin, gsm)
+plot(gsm, pages = 1, shade = TRUE, scale = 0)
+```
+
+::: {.callout-note}
+## Read the confidence bands too
+
+A curve that bends where there are few people may be noise. The small ticks at the bottom of each panel show where the people are, and the bands get wider where there are few.
+:::
+
+### With a framework
+
+::: {.panel-tabset group="framework"}
+## caret
+
+```{r}
+#| label: gam-caret
+#| run-me: slow
+library(caret)
+heart$y <- factor(ifelse(heart$chd == 1, "yes", "no"), levels = c("yes", "no"))
+ctrl <- trainControl(method = "cv", number = 10, classProbs = TRUE,
+                     summaryFunction = twoClassSummary)
+f <- y ~ sbp + tobacco + ldl + obesity + age + famhist
+set.seed(1974)
+linear <- train(f, data = heart, method = "glm", metric = "ROC", trControl = ctrl)
+set.seed(1974)
+smooth <- train(f, data = heart, method = "gam", metric = "ROC", trControl = ctrl,
+                tuneGrid = data.frame(method = "REML", select = FALSE))
+c(linear = linear$results$ROC, GAM = smooth$results$ROC)
+```
+
+## tidymodels
+
+```{r}
+#| label: gam-tidy
+#| run-me: slow
+library(tidymodels)
+heart$y <- factor(ifelse(heart$chd == 1, "yes", "no"), levels = c("yes", "no"))
+set.seed(1974)
+folds <- vfold_cv(heart, v = 10, strata = y)
+auc <- function(wf) fit_resamples(wf, folds, metrics = metric_set(roc_auc)) |> collect_metrics()
+
+linear <- workflow(y ~ sbp + tobacco + ldl + obesity + age + famhist, logistic_reg())
+smooth <- workflow() |>
+  add_variables(outcomes = y, predictors = c(sbp, tobacco, ldl, obesity, age, famhist)) |>
+  add_model(gen_additive_mod() |> set_engine("mgcv", method = "REML") |>
+              set_mode("classification"),
+            formula = y ~ s(sbp) + s(tobacco) + s(ldl) + s(obesity) + s(age) + famhist)
+bind_rows(linear = auc(linear), GAM = auc(smooth), .id = "model") |>
+  select(model, mean, std_err)
+```
+:::
+
+The curves are interesting to look at, but in these data they don't predict better than straight lines.
+
+### Good and bad
+
+**Good:** it finds curves that we would not have guessed; each effect can be shown in a plot; it is flexible without the curse of dimensionality, because it learns one curve at a time.
+
+**Bad:** it is additive. If the effect of one predictor depends on another, a GAM misses it, unless we add the interaction ourselves, for example with `s(age, by = group)` or `te(x1, x2)`. The next module has methods that find interactions on their own.
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| quiz: true
+ask("In the output of a GAM, the curve for age has an edf of 1.0. What does it mean?",
+  c("Age has no effect", answer = "The effect of age is a straight line", "Age was removed from the model"),
+  c("Its slope may be far from zero. Look at the p-value.", "The penalty removed all the curvature.", "It is still there."))
+ask("What is the main limitation of a GAM?",
+  c("It can't be used for a binary outcome", answer = "It adds up the effects, so it misses interactions that you don't specify", "You must choose the knots by hand"),
+  c("It can, on the log-odds scale.", "That is what 'additive' means.", "The penalty takes care of the smoothness."))
+```
+:::::

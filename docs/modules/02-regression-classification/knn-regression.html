@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>2.2 K nearest neighbours regression | MLB</title>
+<meta name="generator" content="Quarto, MLB design">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="../../images/favicon.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=IBM+Plex+Sans:wght@400;500;600&family=Spectral:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css"><link rel="stylesheet" href="../../design/style.css"></head>
+<body data-root="../../" data-n="2" data-page="knn-regression">
+<div class="bar pad"><a class="logo" href="../../index.html" aria-label="Unit home"><img src="../../images/bca-logo.png" width="440" height="435" alt="Biostatistics Collaboration of Australia"></a><button class="menu" id="menu"><i></i>Modules</button><nav aria-label="Sections in this module"><a href="index.html">Overview</a><a href="linear.html">2.1 Linear regression</a><a href="knn-regression.html" class="on" aria-current="page">2.2 KNN regression</a><a href="logistic.html">2.3 Logistic regression</a><a href="roc.html">2.4 Confusion matrix, ROC</a><a href="lda.html">2.5 LDA and QDA</a><a href="knn-classification.html">2.6 KNN classification</a><a href="exercises.html">2.7 Exercises</a></nav><div class="seg" id="lang" role="group" aria-label="R framework shown in the code"><button data-k="caret" aria-pressed="true">caret</button><button data-k="tidymodels" aria-pressed="false">tidymodels</button></div></div>
+<dialog class="draw" id="dlg" aria-label="All modules"><header><strong>Machine Learning for Biostatistics</strong><button id="shut">Close</button></header><div class="find"><label for="find">Search the notes</label><input type="search" id="find" autocomplete="off"><div id="found" aria-live="polite"></div></div><ol id="mods"><li><a href="../../index.html"><b></b><span>Unit home</span></a></li><li><a href="../../modules/01-introduction/index.html"><b>1</b><span>Introduction to machine learning</span></a></li><li><a href="../../modules/02-regression-classification/index.html" class="on"><b>2</b><span>Regression and classification</span></a></li><li><a href="../../modules/03-resampling/index.html"><b>3</b><span>Resampling methods</span></a></li><li><a href="../../modules/04-regularisation/index.html"><b>4</b><span>Regularisation and model selection</span></a></li><li><a href="../../modules/05-beyond-linearity/index.html"><b>5</b><span>Beyond linearity</span></a></li><li><a href="../../modules/06-beyond-additivity/index.html"><b>6</b><span>Beyond additivity</span></a></li><li><a href="../../modules/07-unsupervised/index.html"><b>7</b><span>Unsupervised learning</span></a></li><li><a href="../../modules/08-neural-networks/index.html"><b>8</b><span>Neural networks and deep learning</span></a></li><li><a href="../../modules/09-elective/index.html"><b>9</b><span>Elective topic</span></a></li></ol></dialog>
+<dialog class="pop" id="zoom" aria-label="Enlarged figure"><header><strong>Figure</strong><button data-close>Close</button></header><div class="pb"></div></dialog>
+<main>
+<section class="s pad" id="knn-regression"><div class="crumb"><a href="index.html">Module 2: Regression and classification</a><div class="get"><a class="btn nx" href="index.pdf">Download the notes (PDF)</a></div></div><div class="sh"><h2><small>2.2</small>K nearest neighbours regression</h2><div class="key"><p>To predict the outcome of a new person, K nearest neighbours (KNN) finds the K most similar people in the training data and averages their outcomes. There is no formula to estimate. The only choice is K, which sets the flexibility.</p></div></div><div class="row r2 mid"><div class="tx stackd0"><p>Linear regression needs us to choose a form for <span class="math inline">\(f\)</span>. KNN does not. For a new person with predictors <span class="math inline">\(x_0\)</span>, let <span class="math inline">\(\mathcal N_0\)</span> be the <span class="math inline">\(K\)</span> people in the training data closest to <span class="math inline">\(x_0\)</span>. The prediction is their mean outcome:</p><p><span class="math display">\[\hat f(x_0) = \frac{1}{K}\sum_{i \in \mathcal N_0} y_i.\]</span></p><p>With more than one predictor, “closest” usually means the Euclidean distance, <span class="math inline">\(\sqrt{(x_{i1} - x_{01})^2 + \dots + (x_{ip} - x_{0p})^2}\)</span>.</p><div class="readb"><b>Reading</b><p>ISLR, section 3.5.</p></div></div><div class="stackd"><figure class="vid"><iframe src="https://www.youtube.com/embed/sTJApaBjong" title="K nearest neighbours regression" loading="lazy" allow="fullscreen; encrypted-media; picture-in-picture" allowfullscreen></iframe><figcaption><strong>K nearest neighbours regression</strong><span>Lecture video</span></figcaption></figure></div></div><div class="row blk solo"><h3 id="what-k-does">What K does</h3><div class="stackd"><figure class="fig" id="fig-knnreg"><div class="wh"><button class="zoom" aria-label="Enlarge figure"><img alt="Three panels with the same points and step-like curves that get smoother as K increases." height="836" loading="lazy" src="knn-regression_files/figure-html/fig-knnreg-1.png" width="2200"/></button></div><figcaption><strong>Figure 2.2</strong> KNN predictions of BMD from age, for three values of K. With K = 1 the curve goes through the data (low bias, high variance). With K = 100 it is almost flat (high bias, low variance).</figcaption><details class="src"><summary>Code for this figure</summary><pre tabindex="0">bmd &lt;- read.csv("https://raw.githubusercontent.com/atpinto/MLB/main/data/bmd.csv")
+grid &lt;- data.frame(age = seq(36, 88, 0.1))
+cur &lt;- do.call(rbind, lapply(c(1, 20, 100), function(k) data.frame(grid, K = paste("K =", k),
+  bmd = FNN::knn.reg(train = bmd["age"], test = grid, y = bmd$bmd, k = k)$pred)))
+cur$K &lt;- factor(cur$K, levels = unique(cur$K))
+ggplot(bmd, aes(age, bmd)) + geom_point(colour = mlb_blue, alpha = 0.4, size = 1.2) +
+  geom_line(data = cur, colour = mlb_orange, linewidth = 0.9) + facet_wrap(~K) +
+  labs(x = "Age (years)", y = "BMD (g/cm²)")</pre></details></figure></div></div><div class="row rt"><div class="tx stackd0"><p>A <strong>small K</strong> uses only the closest people, so the curve is flexible and changes a lot from sample to sample. A <strong>large K</strong> averages over many people, including some who are not very similar. Note that flexibility goes the other way from most methods in this unit: <em>small</em> K means <em>more</em> flexible.</p><p>Here are the predictions at age 70, by hand for K = 20 and then with the <code>caret</code> function <code>knnreg()</code>.</p></div><div class="stackd"><div class="live"><div class="ex runme"><div class="code"><header><span>R</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="6" aria-label="R code: live example">library(caret)
+bmd &lt;- read.csv(&quot;https://raw.githubusercontent.com/atpinto/MLB/main/data/bmd.csv&quot;)
+
+# by hand: the mean of the 20 people closest to age 70
+closest &lt;- order(abs(bmd$age - 70))[1:20]
+mean(bmd$bmd[closest])</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again. The first run downloads R and the packages, which can take a minute or two.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0">[1] 0.7627
+
+<i># the same with a function</i>
+model &lt;- knnreg(bmd ~ age, data = bmd, k = 20)
+predict(model, data.frame(age = 70))
+[1] 0.7627</pre></div><template class="su"></template></div></div></div></div><div class="row"><div class="tx"><h3 id="put-the-predictors-on-the-same-scale">Put the predictors on the same scale</h3><p>Distance depends on units. If height is in centimetres and BMD in g/cm², a difference of 1 cm counts as much as a difference of 1 g/cm², which is enormous. The usual solution is to <strong>standardise</strong> each predictor (subtract the mean and divide by the standard deviation) before calculating distances. Both frameworks do it for you, if you ask. They learn the mean and standard deviation from the training data only.</p></div></div><div class="row rt"><div class="tx stackd0"><h3 id="choosing-k">Choosing K</h3><p>We can’t choose K with the training error, because K = 1 always wins: the nearest neighbour of each person is that same person. We try several values of K and compare their cross-validated error.</p><div class="noteb"><b>Weighted neighbours</b><p>By default the <code>kknn</code> package behind tidymodels gives closer neighbours more weight. <code>weight_func = "rectangular"</code> gives all K neighbours the same weight, as in the formula above.</p></div></div><div class="stackd"><div class="live"><div class="ex runme" data-l="caret"><div class="code"><header><span>caret</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="9" aria-label="R code: live example">library(caret)
+bmd$bmi &lt;- bmd$weight_kg / (bmd$height_cm / 100)^2
+set.seed(1974)
+fit_knn &lt;- train(bmd ~ age + sex + bmi, data = bmd,
+                 method = &quot;knn&quot;,
+                 preProcess = c(&quot;center&quot;, &quot;scale&quot;),          # standardise
+                 tuneGrid = data.frame(k = c(1, 5, 10, 15, 20, 30, 50, 80)),
+                 trControl = trainControl(method = &quot;cv&quot;, number = 10))
+fit_knn$results[, c(&quot;k&quot;, &quot;RMSE&quot;, &quot;Rsquared&quot;)]</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again. The first run downloads R and the packages, which can take a minute or two.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0">   k   RMSE Rsquared
+1  1 0.1672   0.2448
+2  5 0.1382   0.3571
+3 10 0.1333   0.3826
+4 15 0.1329   0.3954
+5 20 0.1365   0.3736
+6 30 0.1387   0.3730
+7 50 0.1445   0.3236
+8 80 0.1490   0.3130
+
+fit_knn$bestTune
+   k
+4 15</pre></div><template class="su">bmd &lt;- read.csv(&quot;https://raw.githubusercontent.com/atpinto/MLB/main/data/bmd.csv&quot;)</template></div><div class="ex runme" data-l="tidymodels" hidden><div class="code"><header><span>tidymodels</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="14" aria-label="R code: live example">library(tidymodels)
+bmd$bmi &lt;- bmd$weight_kg / (bmd$height_cm / 100)^2
+set.seed(1974)
+folds &lt;- vfold_cv(bmd, v = 10)
+
+rec &lt;- recipe(bmd ~ age + sex + bmi, data = bmd) |&gt;
+  step_dummy(all_nominal_predictors()) |&gt;
+  step_normalize(all_predictors())                          # standardise
+knn &lt;- nearest_neighbor(neighbors = tune(), weight_func = &quot;rectangular&quot;) |&gt;
+  set_mode(&quot;regression&quot;)
+
+res &lt;- workflow(rec, knn) |&gt;
+  tune_grid(folds, grid = tibble(neighbors = c(1, 5, 10, 15, 20, 30, 50, 80)))
+collect_metrics(res) |&gt; filter(.metric == &quot;rmse&quot;) |&gt; select(neighbors, mean, std_err)</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again. The first run downloads R and the packages, which can take a minute or two.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0"># A tibble: 8 × 3
+  neighbors  mean std_err
+      &lt;dbl&gt; &lt;dbl&gt;   &lt;dbl&gt;
+1         1 0.171 0.0128 
+2         5 0.142 0.00913
+3        10 0.135 0.00977
+4        15 0.134 0.00965
+5        20 0.138 0.00941
+6        30 0.140 0.00957
+7        50 0.144 0.00990
+8        80 0.149 0.00980
+
+select_best(res, metric = "rmse")
+# A tibble: 1 × 2
+  neighbors .config        
+      &lt;dbl&gt; &lt;chr&gt;          
+1        15 pre0_mod4_post0</pre></div><template class="su">bmd &lt;- read.csv(&quot;https://raw.githubusercontent.com/atpinto/MLB/main/data/bmd.csv&quot;)
+bmd$bmi &lt;- bmd$weight_kg/(bmd$height_cm/100)^2</template></div></div></div></div><div class="row"><div class="tx"><p>Compare the best RMSE with the one from the linear regression in the previous section. They are similar: with 169 people and a relationship that is not far from linear, the extra flexibility buys little.</p></div></div><div class="row"><div class="tx"><h3 id="when-does-knn-work-well">When does KNN work well?</h3><p>KNN does well with few predictors, many observations and a complicated shape. It gets worse quickly as the number of predictors grows. With many predictors, even the nearest neighbours are far away in at least some of them, so they are not really similar. This is the <strong>curse of dimensionality</strong>.</p></div></div><div class="qc" data-qs><h3>Quick check</h3><div class="qs"><div class="q" data-i="0"><p>The five people closest to a new patient have outcomes 10, 12, 14, 20 and 24, from closest to furthest. What is the KNN prediction with K = 3?</p><div class="num"><input type="text" inputmode="decimal" id="q2-4" aria-label="Your answer" data-a="12" data-t="0.001"><button class="btn">Check</button></div><template><span>The mean of the three closest: (10 + 12 + 14)/3 = 12.</span></template><div class="why" aria-live="polite"></div></div><div class="q" data-i="1"><p>You increase K from 5 to 50. What do you expect?</p><label data-ok="0" data-k="1"><input type="radio" name="q2-5" value="1"><span>Lower bias and higher variance</span></label><label data-ok="1" data-k="2"><input type="radio" name="q2-5" value="2"><span>Higher bias and lower variance</span></label><label data-ok="0" data-k="3"><input type="radio" name="q2-5" value="3"><span>A lower training error</span></label><template><span data-k="1">That is what happens when K decreases.</span><span data-k="2">Averaging over more people gives a smoother, more stable and more rigid prediction.</span><span data-k="3">The training error usually goes up with K.</span></template><div class="why" aria-live="polite"></div></div><div class="q" data-i="2"><p>Why do we standardise the predictors before KNN?</p><label data-ok="0" data-k="1"><input type="radio" name="q2-6" value="1"><span>KNN assumes that the predictors are normally distributed</span></label><label data-ok="1" data-k="2"><input type="radio" name="q2-6" value="2"><span>So that the units of a predictor don’t decide how much it counts in the distance</span></label><label data-ok="0" data-k="3"><input type="radio" name="q2-6" value="3"><span>To make the predictions have mean zero</span></label><template><span data-k="1">KNN makes no such assumption, and standardising does not make a variable normal.</span><span data-k="2">Otherwise a predictor with large numbers dominates the distance.</span><span data-k="3">Only the predictors are changed.</span></template><div class="why" aria-live="polite"></div></div></div></div><nav class="pager" aria-label="Previous and next page"><a class="pv" href="linear.html"><small>Previous</small>2.1 Linear regression for prediction</a><a class="nt" href="logistic.html"><small>Next</small>2.3 Logistic regression</a></nav></section>
+</main>
+<footer class="pad">Machine Learning for Biostatistics · <a href="https://profiles.sydney.edu.au/armando.teixeira-pinto">Teixeira-Pinto A</a></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script>const RX={"packages": [], "live": "", "ex": {}};</script>
+<script src="../../design/lib.js"></script><script src="../../design/rlive.js"></script><script src="../../design/app.js"></script>
+</body></html>

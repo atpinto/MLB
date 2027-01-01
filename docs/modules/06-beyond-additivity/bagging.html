@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>6.3 Bagging | MLB</title>
+<meta name="generator" content="Quarto, MLB design">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="../../images/favicon.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=IBM+Plex+Sans:wght@400;500;600&family=Spectral:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css"><link rel="stylesheet" href="../../design/style.css"></head>
+<body data-root="../../" data-n="6" data-page="bagging">
+<div class="bar pad"><a class="logo" href="../../index.html" aria-label="Unit home"><img src="../../images/bca-logo.png" width="440" height="435" alt="Biostatistics Collaboration of Australia"></a><button class="menu" id="menu"><i></i>Modules</button><nav aria-label="Sections in this module"><a href="index.html">Overview</a><a href="regression-trees.html">6.1 Regression trees</a><a href="classification-trees.html">6.2 Classification trees</a><a href="bagging.html" class="on" aria-current="page">6.3 Bagging</a><a href="random-forests.html">6.4 Random forests</a><a href="boosting.html">6.5 Boosting</a><a href="svm.html">6.6 SVM</a><a href="exercises.html">6.7 Exercises</a></nav><div class="seg" id="lang" role="group" aria-label="R framework shown in the code"><button data-k="caret" aria-pressed="true">caret</button><button data-k="tidymodels" aria-pressed="false">tidymodels</button></div></div>
+<dialog class="draw" id="dlg" aria-label="All modules"><header><strong>Machine Learning for Biostatistics</strong><button id="shut">Close</button></header><div class="find"><label for="find">Search the notes</label><input type="search" id="find" autocomplete="off"><div id="found" aria-live="polite"></div></div><ol id="mods"><li><a href="../../index.html"><b></b><span>Unit home</span></a></li><li><a href="../../modules/01-introduction/index.html"><b>1</b><span>Introduction to machine learning</span></a></li><li><a href="../../modules/02-regression-classification/index.html"><b>2</b><span>Regression and classification</span></a></li><li><a href="../../modules/03-resampling/index.html"><b>3</b><span>Resampling methods</span></a></li><li><a href="../../modules/04-regularisation/index.html"><b>4</b><span>Regularisation and model selection</span></a></li><li><a href="../../modules/05-beyond-linearity/index.html"><b>5</b><span>Beyond linearity</span></a></li><li><a href="../../modules/06-beyond-additivity/index.html" class="on"><b>6</b><span>Beyond additivity</span></a></li><li><a href="../../modules/07-unsupervised/index.html"><b>7</b><span>Unsupervised learning</span></a></li><li><a href="../../modules/08-neural-networks/index.html"><b>8</b><span>Neural networks and deep learning</span></a></li><li><a href="../../modules/09-elective/index.html"><b>9</b><span>Elective topic</span></a></li></ol></dialog>
+<dialog class="pop" id="zoom" aria-label="Enlarged figure"><header><strong>Figure</strong><button data-close>Close</button></header><div class="pb"></div></dialog>
+<main>
+<section class="s pad" id="bagging"><div class="crumb"><a href="index.html">Module 6: Beyond additivity</a><div class="get"><a class="btn nx" href="index.pdf">Download the notes (PDF)</a></div></div><div class="sh"><h2><small>6.3</small>Bagging</h2><div class="key"><p>One tree is unstable. The average of many trees is not. <strong>Bagging</strong> grows a large tree in each of many bootstrap samples and averages their predictions. The people left out of each sample give an honest estimate of the error, for free.</p></div></div><div class="row r2"><div class="tx stackd0"><p>If we had <span class="math inline">\(B\)</span> independent predictions, each with variance <span class="math inline">\(\sigma^2\)</span>, their average would have variance <span class="math inline">\(\sigma^2/B\)</span>. We don’t have <span class="math inline">\(B\)</span> independent samples to train <span class="math inline">\(B\)</span> trees, but we have the bootstrap (Module 3). Bagging is short for <em>bootstrap aggregating</em>:</p><ol type="1">
+<li>Draw <span class="math inline">\(B\)</span> bootstrap samples of the training data.</li>
+<li>Grow a large tree in each one, <strong>without pruning</strong>. Each tree has low bias and high variance.</li>
+<li>To predict, average the <span class="math inline">\(B\)</span> trees. For a category, take a vote or average the probabilities.</li>
+</ol><p><span class="math display">\[\hat f_{\text{bag}}(x) = \frac{1}{B}\sum_{b=1}^{B}\hat f^{*b}(x)\]</span></p><p>The number of trees is not a tuning parameter. More trees never make a bagged model overfit. They only make it slower, so we stop when the error is stable.</p><div class="readb"><b>Reading</b><p>ISLR, section 8.2.1.</p></div></div><div class="stackd"><figure class="vid"><iframe src="https://www.youtube.com/embed/8YtkBDV5Xq4" title="Bagging" loading="lazy" allow="fullscreen; encrypted-media; picture-in-picture" allowfullscreen></iframe><figcaption><strong>Bagging</strong><span>Lecture video</span></figcaption></figure></div></div><div class="row"><div class="tx"><h3 id="the-out-of-bag-error">The out-of-bag error</h3><p>A bootstrap sample leaves out about 37% of the people (section 3.1). They are <strong>out of bag</strong> for that tree, which has never seen them. So we can predict each person with only the trees in which they were out of bag, about one third of them, and compare with the truth. That is the <strong>out-of-bag (OOB) error</strong>: almost the same as cross-validation, without fitting anything again.</p></div></div><div class="row rt"><div class="tx stackd0"><h3 id="example-breast-cancer">Example: breast cancer</h3><p>The package <code>randomForest</code> does bagging when it is allowed to use all the predictors in each split (<code>mtry</code> equal to the number of predictors, here 30). The next section explains that setting.</p></div><div class="stackd"><div class="live"><div class="ex runme"><div class="code"><header><span>R</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="8" aria-label="R code: live example">library(randomForest)
+bdiag &lt;- read.csv(&quot;https://raw.githubusercontent.com/atpinto/MLB/main/data/bdiag.csv&quot;)
+bdiag &lt;- bdiag[, names(bdiag) != &quot;id&quot;]
+bdiag$diagnosis &lt;- factor(bdiag$diagnosis, levels = c(&quot;M&quot;, &quot;B&quot;))
+
+set.seed(1974)
+bag &lt;- randomForest(diagnosis ~ ., data = bdiag, mtry = 30, ntree = 300)
+bag</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0">
+Call:
+ randomForest(formula = diagnosis ~ ., data = bdiag, mtry = 30,      ntree = 300) 
+               Type of random forest: classification
+                     Number of trees: 300
+No. of variables tried at each split: 30
+
+        OOB estimate of  error rate: 3.69%
+Confusion matrix:
+    M   B class.error
+M 200  12     0.05660
+B   9 348     0.02521
+
+<i># out-of-bag error as trees are added</i>
+plot(bag$err.rate[, "OOB"], type = "l", lwd = 2, col = "#C2581C",
+     xlab = "Number of trees", ylab = "Out-of-bag error")</pre><div class="wh"><img alt="" height="990" loading="lazy" src="bagging_files/figure-html/bagging-1.png" width="1540"/></div></div><template class="su"></template></div></div></div></div><div class="row rt"><div class="tx stackd0"><p>The confusion matrix that <code>randomForest</code> prints is the out-of-bag one. For comparison, here is the cross-validated error of a single tree:</p></div><div class="stackd"><div class="live"><div class="ex runme"><div class="code"><header><span>R</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="5" aria-label="R code: live example">library(rpart)
+set.seed(1974)
+one   &lt;- rpart(diagnosis ~ ., data = bdiag)
+pruned_error &lt;- min(one$cptable[, &quot;xerror&quot;]) * mean(bdiag$diagnosis == &quot;M&quot;)
+c(one_tree = pruned_error, bagging = bag$err.rate[300, &quot;OOB&quot;]) |&gt; round(3)</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0">   one_tree bagging.OOB 
+      0.076       0.037</pre></div><template class="su">library(randomForest)
+bdiag &lt;- read.csv(&quot;https://raw.githubusercontent.com/atpinto/MLB/main/data/bdiag.csv&quot;)
+bdiag &lt;- bdiag[, names(bdiag) != &quot;id&quot;]
+bdiag$diagnosis &lt;- factor(bdiag$diagnosis, levels = c(&quot;M&quot;, &quot;B&quot;))
+set.seed(1974)
+bag &lt;- randomForest(diagnosis ~ ., data = bdiag, mtry = 30, ntree = 300)</template></div></div></div></div><div class="row rt"><div class="tx stackd0"><h3 id="which-predictors-matter">Which predictors matter?</h3><p>The price of bagging is that we can’t draw 300 trees on a page. In exchange we get a measure of <strong>variable importance</strong>: how much the Gini index (or the RSS) falls, on average, in the splits that use each predictor. Another version shuffles the values of one predictor in the out-of-bag people and measures how much worse the predictions become.</p></div><div class="stackd"><div class="live"><div class="ex runme"><div class="code"><header><span>R</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="1" aria-label="R code: live example">varImpPlot(bag, n.var = 10, main = &quot;&quot;)</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><div class="wh"><img alt="" height="990" loading="lazy" src="bagging_files/figure-html/bag-imp-1.png" width="1540"/></div></div><template class="su">library(randomForest)
+bdiag &lt;- read.csv(&quot;https://raw.githubusercontent.com/atpinto/MLB/main/data/bdiag.csv&quot;)
+bdiag &lt;- bdiag[, names(bdiag) != &quot;id&quot;]
+bdiag$diagnosis &lt;- factor(bdiag$diagnosis, levels = c(&quot;M&quot;, &quot;B&quot;))
+set.seed(1974)
+bag &lt;- randomForest(diagnosis ~ ., data = bdiag, mtry = 30, ntree = 300)</template></div></div></div></div><div class="row blk"><h3 id="with-a-framework">With a framework</h3><div class="stackd"><div class="code"><header><span data-l="caret">caret</span><span data-l="tidymodels" hidden>tidymodels</span><button>Copy</button></header><div data-l="caret"><pre class="" tabindex="0">library(caret)
+set.seed(1974)
+fit &lt;- train(diagnosis ~ ., data = bdiag, method = "treebag", nbagg = 100, metric = "ROC",
+             trControl = trainControl(method = "cv", number = 10, classProbs = TRUE,
+                                      summaryFunction = twoClassSummary))
+fit$results</pre><pre class="out" tabindex="0">  parameter    ROC   Sens   Spec   ROCSD  SensSD  SpecSD
+1      none 0.9877 0.9344 0.9718 0.01328 0.06253 0.02676</pre></div><div data-l="tidymodels" hidden><pre class="" tabindex="0">library(tidymodels)
+library(baguette)                             <i> # adds bagged trees to tidymodels</i>
+set.seed(1974)
+folds &lt;- vfold_cv(bdiag, v = 10, strata = diagnosis)
+bag_spec &lt;- bag_tree() |&gt; set_engine("rpart", times = 100) |&gt; set_mode("classification")
+workflow(diagnosis ~ ., bag_spec) |&gt;
+  fit_resamples(folds, metrics = metric_set(roc_auc, sens, spec)) |&gt;
+  collect_metrics() |&gt; select(.metric, mean, std_err)</pre><pre class="out" tabindex="0"># A tibble: 3 × 3
+  .metric  mean std_err
+  &lt;chr&gt;   &lt;dbl&gt;   &lt;dbl&gt;
+1 roc_auc 0.988 0.00352
+2 sens    0.944 0.0133 
+3 spec    0.969 0.0113</pre></div></div></div></div><div class="qc" data-qs><h3>Quick check</h3><div class="qs"><div class="q" data-i="0"><p>Why don’t we prune the trees in bagging?</p><label data-ok="0" data-k="1"><input type="radio" name="q6-7" value="1"><span>Pruning takes too long</span></label><label data-ok="1" data-k="2"><input type="radio" name="q6-7" value="2"><span>Large trees have low bias, and the average takes care of the variance</span></label><label data-ok="0" data-k="3"><input type="radio" name="q6-7" value="3"><span>Pruned trees can’t be averaged</span></label><template><span data-k="1">It is fast.</span><span data-k="2">We want each tree to have low bias, even if it is unstable.</span><span data-k="3">They can, but the bias of small trees would remain.</span></template><div class="why" aria-live="polite"></div></div><div class="q" data-i="1"><p>What is the out-of-bag error?</p><label data-ok="0" data-k="1"><input type="radio" name="q6-8" value="1"><span>The training error of the average tree</span></label><label data-ok="1" data-k="2"><input type="radio" name="q6-8" value="2"><span>The error when each person is predicted by the trees that did not use them</span></label><label data-ok="0" data-k="3"><input type="radio" name="q6-8" value="3"><span>The error in a separate test set</span></label><template><span data-k="1">The training error would be too optimistic.</span><span data-k="2">It is an honest estimate that needs no extra fits.</span><span data-k="3">No separate set is needed.</span></template><div class="why" aria-live="polite"></div></div><div class="q" data-i="2"><p>You go from 500 to 5000 trees. What do you risk?</p><label data-ok="0" data-k="1"><input type="radio" name="q6-9" value="1"><span>Overfitting</span></label><label data-ok="1" data-k="2"><input type="radio" name="q6-9" value="2"><span>Only waiting longer</span></label><template><span data-k="1">The average becomes more stable, and not more flexible.</span><span data-k="2">The error settles down and stays there.</span></template><div class="why" aria-live="polite"></div></div></div></div><nav class="pager" aria-label="Previous and next page"><a class="pv" href="classification-trees.html"><small>Previous</small>6.2 Classification trees</a><a class="nt" href="random-forests.html"><small>Next</small>6.4 Random forests</a></nav></section>
+</main>
+<footer class="pad">Machine Learning for Biostatistics · <a href="https://profiles.sydney.edu.au/armando.teixeira-pinto">Teixeira-Pinto A</a></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script>const RX={"packages": ["rpart", "randomForest"], "live": "", "ex": {}};</script>
+<script src="../../design/lib.js"></script><script src="../../design/rlive.js"></script><script src="../../design/app.js"></script>
+</body></html>

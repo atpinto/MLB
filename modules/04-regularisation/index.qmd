@@ -1,0 +1,114 @@
+---
+title: "Module 4: Regularisation and model selection"
+engine: knitr
+webr:
+  packages: ["glmnet"]
+format:
+  live-html:
+    toc: false
+    fig-cap-location: margin
+  # Printable notes (index.pdf), linked from the page
+  typst:
+    papersize: a4
+    margin: {x: 2cm, y: 2cm}
+    fontsize: 10.5pt
+    toc: true
+    toc-depth: 2
+    fig-cap-location: bottom
+    filters: [../../_pdf/mlb-pdf.lua]
+---
+
+{{< include ../../_extensions/r-wasm/live/_knitr.qmd >}}
+
+```{r}
+#| label: setup
+#| include: false
+source(file.path(Sys.getenv("QUARTO_PROJECT_DIR", "../.."), "_setup.R"))
+```
+
+<!-- The interactive picture at the top of the web page. The drawing is START[4] in design/widgets.js. -->
+::: {.opening-picture alt="Coefficients of eight predictors shrinking towards zero as the penalty grows." modes="lasso: Lasso | ridge: Ridge"}
+Each line is one predictor in the prostate cancer data. Move right to increase the penalty. Ridge shrinks every coefficient. The lasso sets them to zero, one after another.
+:::
+
+::::: {.week-plan}
+
+:::: {.plan-objectives}
+## Learning objectives
+
+By the end of this module you should be able to:
+
+1. Select predictors with best subset and stepwise methods, and explain their limits
+2. Explain how a penalty on the coefficients reduces variance
+3. Fit ridge and lasso regression, and choose the penalty by cross-validation
+4. Explain why the lasso can set coefficients to zero and ridge can't
+5. Use ridge and lasso for a binary outcome
+
+::::
+
+:::: {.plan-activities}
+## Activities
+
+| | Activity | Where | Objectives |
+|-|----------|-------|:----------:|
+| ☐ | Try every combination of predictors | [4.1](best-subset.qmd) | 1 |
+| ☐ | Add or remove one predictor at a time | [4.2](stepwise.qmd) | 1 |
+| ☐ | Shrink the coefficients | [4.3](ridge.qmd) | 3 |
+| ☐ | Shrink, and select | [4.4](lasso.qmd) | 4 |
+| ☐ | Ridge and lasso for a binary outcome | [4.5](logistic.qmd) | 5 |
+| ☐ | Practice and homework on selection and shrinkage | [4.6](exercises.qmd) | All |
+
+::::
+
+:::::
+
+::: {.column-margin}
+**Readings.** *An Introduction to Statistical Learning* (1st edition): 6.1.1, 6.1.3 for 4.1; 6.1.2 for 4.2; 6.2.1, 6.2.3 for 4.3; 6.2.2 for 4.4; 6.2, with 4.3 for 4.5. The book is [free online](https://www.statlearning.com/s/ISLRSeventhPrinting.pdf).
+:::
+
+::: {.content-visible when-format="html"}
+## The notes for this module {.unnumbered}
+
+::: {.subpage-list}
+1. [**4.1** Best subset selection](best-subset.qmd)
+2. [**4.2** Stepwise selection](stepwise.qmd)
+3. [**4.3** Ridge regression](ridge.qmd)
+4. [**4.4** The lasso](lasso.qmd)
+5. [**4.5** Penalised logistic regression](logistic.qmd)
+6. [**4.6** Exercises and homework](exercises.qmd)
+:::
+:::
+
+<!-- The PDF (index.pdf) is the whole module in one document: -->
+::: {.content-visible when-format="typst"}
+## 4.1 Best subset selection {#best-subset}
+
+{{< include _best-subset.qmd >}}
+
+## 4.2 Stepwise selection {#stepwise}
+
+{{< include _stepwise.qmd >}}
+
+## 4.3 Ridge regression {#ridge}
+
+{{< include _ridge.qmd >}}
+
+## 4.4 The lasso {#lasso}
+
+{{< include _lasso.qmd >}}
+
+## 4.5 Penalised logistic regression {#logistic}
+
+{{< include _logistic.qmd >}}
+
+## 4.6 Exercises and homework {#exercises}
+
+{{< include _exercises.qmd >}}
+
+```{r}
+#| echo: false
+#| results: asis
+# PDF appendix: quick-check answers and the data dictionaries
+dataset_modals()
+```
+:::

@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>2.4 Confusion matrix and ROC curve | MLB</title>
+<meta name="generator" content="Quarto, MLB design">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="../../images/favicon.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=IBM+Plex+Sans:wght@400;500;600&family=Spectral:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css"><link rel="stylesheet" href="../../design/style.css"></head>
+<body data-root="../../" data-n="2" data-page="roc">
+<div class="bar pad"><a class="logo" href="../../index.html" aria-label="Unit home"><img src="../../images/bca-logo.png" width="440" height="435" alt="Biostatistics Collaboration of Australia"></a><button class="menu" id="menu"><i></i>Modules</button><nav aria-label="Sections in this module"><a href="index.html">Overview</a><a href="linear.html">2.1 Linear regression</a><a href="knn-regression.html">2.2 KNN regression</a><a href="logistic.html">2.3 Logistic regression</a><a href="roc.html" class="on" aria-current="page">2.4 Confusion matrix, ROC</a><a href="lda.html">2.5 LDA and QDA</a><a href="knn-classification.html">2.6 KNN classification</a><a href="exercises.html">2.7 Exercises</a></nav><div class="seg" id="lang" role="group" aria-label="R framework shown in the code"><button data-k="caret" aria-pressed="true">caret</button><button data-k="tidymodels" aria-pressed="false">tidymodels</button></div></div>
+<dialog class="draw" id="dlg" aria-label="All modules"><header><strong>Machine Learning for Biostatistics</strong><button id="shut">Close</button></header><div class="find"><label for="find">Search the notes</label><input type="search" id="find" autocomplete="off"><div id="found" aria-live="polite"></div></div><ol id="mods"><li><a href="../../index.html"><b></b><span>Unit home</span></a></li><li><a href="../../modules/01-introduction/index.html"><b>1</b><span>Introduction to machine learning</span></a></li><li><a href="../../modules/02-regression-classification/index.html" class="on"><b>2</b><span>Regression and classification</span></a></li><li><a href="../../modules/03-resampling/index.html"><b>3</b><span>Resampling methods</span></a></li><li><a href="../../modules/04-regularisation/index.html"><b>4</b><span>Regularisation and model selection</span></a></li><li><a href="../../modules/05-beyond-linearity/index.html"><b>5</b><span>Beyond linearity</span></a></li><li><a href="../../modules/06-beyond-additivity/index.html"><b>6</b><span>Beyond additivity</span></a></li><li><a href="../../modules/07-unsupervised/index.html"><b>7</b><span>Unsupervised learning</span></a></li><li><a href="../../modules/08-neural-networks/index.html"><b>8</b><span>Neural networks and deep learning</span></a></li><li><a href="../../modules/09-elective/index.html"><b>9</b><span>Elective topic</span></a></li></ol></dialog>
+<dialog class="pop" id="zoom" aria-label="Enlarged figure"><header><strong>Figure</strong><button data-close>Close</button></header><div class="pb"></div></dialog>
+<main>
+<section class="s pad" id="roc"><div class="crumb"><a href="index.html">Module 2: Regression and classification</a><div class="get"><a class="btn nx" href="index.pdf">Download the notes (PDF)</a></div></div><div class="sh"><h2><small>2.4</small>Confusion matrix and ROC curve</h2><div class="key"><p>A classifier makes two kinds of mistake. <strong>Sensitivity</strong> and <strong>specificity</strong> measure them separately, and the cut-off trades one for the other. The <strong>ROC curve</strong> shows every possible trade, and the area under it (AUC) summarises how well the model separates the two groups.</p></div></div><div class="row r2"><div class="tx stackd0"><h3 id="the-confusion-matrix">The confusion matrix</h3><p>Compare the predicted and the observed category of each person:</p></div><div class="stackd"><div class="scroll"><table>
+<thead>
+<tr>
+<th></th>
+<th>Event</th>
+<th>No event</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Predicted event</strong></td>
+<td>true positives (TP)</td>
+<td>false positives (FP)</td>
+</tr>
+<tr>
+<td><strong>Predicted no event</strong></td>
+<td>false negatives (FN)</td>
+<td>true negatives (TN)</td>
+</tr>
+</tbody>
+</table></div></div></div><div class="row r2"><div class="tx stackd0"><p>From the four numbers we calculate:</p><div class="readb"><b>Reading</b><p>ISLR, section 4.4.3. The book introduces these ideas with discriminant analysis, but they apply to any classifier.</p></div></div><div class="stackd"><div class="scroll"><table>
+
+<thead>
+<tr>
+<th>Measure</th>
+<th>Formula</th>
+<th>The question it answers</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Accuracy</td>
+<td>(TP + TN) / total</td>
+<td>What proportion is right?</td>
+</tr>
+<tr>
+<td>Sensitivity, recall</td>
+<td>TP / (TP + FN)</td>
+<td>Of those <strong>with</strong> the event, how many do we find?</td>
+</tr>
+<tr>
+<td>Specificity</td>
+<td>TN / (TN + FP)</td>
+<td>Of those <strong>without</strong> the event, how many do we clear?</td>
+</tr>
+<tr>
+<td>Positive predictive value, precision</td>
+<td>TP / (TP + FP)</td>
+<td>Of those predicted to have it, how many do?</td>
+</tr>
+<tr>
+<td>Negative predictive value</td>
+<td>TN / (TN + FN)</td>
+<td>Of those predicted not to have it, how many don’t?</td>
+</tr>
+</tbody>
+</table></div></div></div><div class="row rt"><div class="tx stackd0"><h3 id="example">Example</h3><p>We use the model for serious bacterial infection from the previous section, with a cut-off of 0.5. To judge it honestly we fit it in 70% of the children in <button class="chip" data-dlg="ds-SBI">SBI.csv</button>, and classify the other 30%.</p></div><div class="stackd"><div class="live"><div class="ex runme"><div class="code"><header><span>R</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="20" aria-label="R code: live example">sbi &lt;- read.csv(&quot;https://raw.githubusercontent.com/atpinto/MLB/main/data/SBI.csv&quot;)
+sbi$y &lt;- ifelse(sbi$sbi == &quot;NotApplicable&quot;, 0, 1)
+
+set.seed(1974)
+id    &lt;- sample(nrow(sbi), 0.7 * nrow(sbi))
+train &lt;- sbi[id, ]
+test  &lt;- sbi[-id, ]
+model &lt;- glm(y ~ age + wcc + crp + pct, family = binomial, data = train)
+test$p &lt;- predict(model, newdata = test, type = &quot;response&quot;)
+
+measures &lt;- function(cutoff) {
+  pred &lt;- test$p &gt; cutoff
+  c(cutoff      = cutoff,
+    accuracy    = mean(pred == (test$y == 1)),
+    sensitivity = mean(pred[test$y == 1]),
+    specificity = mean(!pred[test$y == 0]),
+    PPV         = mean(test$y[pred] == 1),
+    NPV         = mean(test$y[!pred] == 0))
+}
+round(t(sapply(c(0.5, 0.3, 0.2, 0.1), measures)), 2)</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0">     cutoff accuracy sensitivity specificity  PPV  NPV
+[1,]    0.5     0.76        0.12        0.98 0.70 0.77
+[2,]    0.3     0.72        0.52        0.78 0.45 0.83
+[3,]    0.2     0.55        0.80        0.46 0.33 0.87
+[4,]    0.1     0.27        0.99        0.02 0.26 0.87</pre></div><template class="su"></template></div></div></div></div><div class="row r2 mid"><div class="tx stackd0"><p>The accuracy is highest with the cut-off of 0.5, yet with it the model misses most of the infections. Accuracy is a poor guide when one category is much more common. In these data a rule that says “no infection” to everyone has an accuracy of 75%, and is useless.</p></div><div class="stackd"><div class="warn"><b>Watch out: the cut-off is a clinical decision</b><p>It should depend on the consequences of each mistake. If missing an infection is far worse than an unnecessary blood test, use a low cut-off. Statistics can show the options, but it can’t choose between them.</p></div></div></div><div class="row rt"><div class="tx stackd0"><h3 id="the-roc-curve">The ROC curve</h3><p>Move the cut-off from 1 to 0 and plot the sensitivity against 1 − specificity. The result is the <strong>receiver operating characteristic (ROC) curve</strong>.</p></div><div class="stackd"><div class="live"><div class="ex runme"><div class="code"><header><span>R</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="5" aria-label="R code: live example">library(pROC)
+roc_test &lt;- roc(test$y, test$p, quiet = TRUE)
+plot(roc_test, print.thres = c(0.1, 0.2, 0.5), print.auc = TRUE, legacy.axes = TRUE)
+
+ci.auc(roc_test)</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><div class="wh"><img alt="" height="990" loading="lazy" src="roc_files/figure-html/roc-curve-1.png" width="1540"/></div><pre tabindex="0">95% CI: 0.654-0.746 (DeLong)</pre></div><template class="su">sbi &lt;- read.csv(&quot;https://raw.githubusercontent.com/atpinto/MLB/main/data/SBI.csv&quot;)
+sbi$y &lt;- ifelse(sbi$sbi == &quot;NotApplicable&quot;, 0, 1)
+set.seed(1974)
+id &lt;- sample(nrow(sbi), 0.7 * nrow(sbi))
+train &lt;- sbi[id, ]
+test &lt;- sbi[-id, ]
+model &lt;- glm(y ~ age + wcc + crp + pct, family = binomial, data = train)
+test$p &lt;- predict(model, newdata = test, type = &quot;response&quot;)</template></div></div></div></div><div class="row"><div class="tx"><p>A useless model follows the diagonal. A perfect one goes straight up the left side and along the top. The <strong>area under the curve (AUC)</strong> is 0.5 for the first and 1 for the second. It has a neat interpretation: take one child with an infection and one without, at random. The AUC is the probability that the model gives the higher risk to the child with the infection.</p><p>The AUC does not depend on the cut-off or on how common the event is. That makes it useful to compare models, but it also means that it says nothing about two things that matter in practice: whether the cut-off in use is sensible, and whether the probabilities are right. A model can rank patients perfectly and still give probabilities that are all too high. That second property is <strong>calibration</strong>.</p></div></div><div class="row rt"><div class="tx stackd0"><h3 id="with-a-framework">With a framework</h3><details class="deep"><summary>Choosing a cut-off from the data</summary><div><p>Some programs report the cut-off that maximises sensitivity + specificity − 1 (the Youden index), or the point closest to the top left corner. Both assume that the two mistakes are equally bad. If you choose a cut-off this way, do it in the training data. Choosing it in the test data and then reporting its sensitivity in the same data is optimistic.</p></div></details></div><div class="stackd"><div class="live"><div class="ex runme" data-l="caret"><div class="code"><header><span>caret</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="5" aria-label="R code: live example">library(caret)
+lev &lt;- c(&quot;SBI&quot;, &quot;no SBI&quot;)                     # the first level is the event
+observed  &lt;- factor(ifelse(test$y == 1, &quot;SBI&quot;, &quot;no SBI&quot;), levels = lev)
+predicted &lt;- factor(ifelse(test$p &gt; 0.2, &quot;SBI&quot;, &quot;no SBI&quot;), levels = lev)
+confusionMatrix(predicted, observed)</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again. The first run downloads R and the packages, which can take a minute or two.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0">Confusion Matrix and Statistics
+
+          Reference
+Prediction SBI no SBI
+    SBI    142    284
+    no SBI  36    243
+                                        
+               Accuracy : 0.546         
+                 95% CI : (0.509, 0.583)
+    No Information Rate : 0.748         
+    P-Value [Acc &gt; NIR] : 1             
+                                        
+                  Kappa : 0.177         
+                                        
+ Mcnemar's Test P-Value : &lt;2e-16        
+                                        
+            Sensitivity : 0.798         
+            Specificity : 0.461         
+         Pos Pred Value : 0.333         
+         Neg Pred Value : 0.871         
+             Prevalence : 0.252         
+         Detection Rate : 0.201         
+   Detection Prevalence : 0.604         
+      Balanced Accuracy : 0.629         
+                                        
+       'Positive' Class : SBI</pre></div><template class="su">sbi &lt;- read.csv(&quot;https://raw.githubusercontent.com/atpinto/MLB/main/data/SBI.csv&quot;)
+sbi$y &lt;- ifelse(sbi$sbi == &quot;NotApplicable&quot;, 0, 1)
+set.seed(1974)
+id &lt;- sample(nrow(sbi), 0.7 * nrow(sbi))
+train &lt;- sbi[id, ]
+test &lt;- sbi[-id, ]
+model &lt;- glm(y ~ age + wcc + crp + pct, family = binomial, data = train)
+test$p &lt;- predict(model, newdata = test, type = &quot;response&quot;)</template></div><div class="ex runme" data-l="tidymodels" hidden><div class="code"><header><span>tidymodels</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="8" aria-label="R code: live example">library(tidymodels)
+lev &lt;- c(&quot;SBI&quot;, &quot;no SBI&quot;)                     # the first level is the event
+results &lt;- tibble(
+  observed  = factor(ifelse(test$y == 1, &quot;SBI&quot;, &quot;no SBI&quot;), levels = lev),
+  p_SBI     = test$p,
+  predicted = factor(ifelse(p_SBI &gt; 0.2, &quot;SBI&quot;, &quot;no SBI&quot;), levels = lev))
+
+conf_mat(results, truth = observed, estimate = predicted)</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again. The first run downloads R and the packages, which can take a minute or two.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0">          Truth
+Prediction SBI no SBI
+    SBI    142    284
+    no SBI  36    243
+
+several &lt;- metric_set(accuracy, sens, spec, ppv, npv, kap)
+several(results, truth = observed, estimate = predicted)
+# A tibble: 6 × 3
+  .metric  .estimator .estimate
+  &lt;chr&gt;    &lt;chr&gt;          &lt;dbl&gt;
+1 accuracy binary         0.546
+2 sens     binary         0.798
+3 spec     binary         0.461
+4 ppv      binary         0.333
+5 npv      binary         0.871
+6 kap      binary         0.177
+
+roc_auc(results, truth = observed, p_SBI)
+# A tibble: 1 × 3
+  .metric .estimator .estimate
+  &lt;chr&gt;   &lt;chr&gt;          &lt;dbl&gt;
+1 roc_auc binary         0.700</pre></div><template class="su">sbi &lt;- read.csv(&quot;https://raw.githubusercontent.com/atpinto/MLB/main/data/SBI.csv&quot;)
+sbi$y &lt;- ifelse(sbi$sbi == &quot;NotApplicable&quot;, 0, 1)
+set.seed(1974)
+id &lt;- sample(nrow(sbi), 0.7 * nrow(sbi))
+train &lt;- sbi[id, ]
+test &lt;- sbi[-id, ]
+model &lt;- glm(y ~ age + wcc + crp + pct, family = binomial, data = train)
+test$p &lt;- predict(model, newdata = test, type = &quot;response&quot;)
+lev &lt;- c(&quot;SBI&quot;, &quot;no SBI&quot;)
+observed &lt;- factor(ifelse(test$y == 1, &quot;SBI&quot;, &quot;no SBI&quot;), levels = lev)
+predicted &lt;- factor(ifelse(test$p &gt; 0.2, &quot;SBI&quot;, &quot;no SBI&quot;), levels = lev)</template></div></div></div></div><div class="qc" data-qs><h3>Quick check</h3><div class="qs"><div class="q" data-i="0"><p>A test finds 40 of 50 patients with a disease, and is negative in 180 of 200 without it. What is the sensitivity, as a percentage?</p><div class="num"><input type="text" inputmode="decimal" id="q2-10" aria-label="Your answer" data-a="80" data-t="0.5"><button class="btn">Check</button></div><template><span>40/50 = 80%. The specificity is 180/200 = 90%.</span></template><div class="why" aria-live="polite"></div></div><div class="q" data-i="1"><p>In the same data, what is the positive predictive value, as a percentage? Round to the nearest whole number.</p><div class="num"><input type="text" inputmode="decimal" id="q2-11" aria-label="Your answer" data-a="67" data-t="0.6"><button class="btn">Check</button></div><template><span>There are 40 true positives and 20 false positives, so 40/60 = 67%.</span></template><div class="why" aria-live="polite"></div></div><div class="q" data-i="2"><p>A disease affects 1% of people. A model that predicts ‘healthy’ for everyone has which accuracy and sensitivity?</p><label data-ok="0" data-k="1"><input type="radio" name="q2-12" value="1"><span>50% and 50%</span></label><label data-ok="1" data-k="2"><input type="radio" name="q2-12" value="2"><span>99% and 0%</span></label><label data-ok="0" data-k="3"><input type="radio" name="q2-12" value="3"><span>99% and 100%</span></label><template><span data-k="1">Its accuracy is the proportion of healthy people.</span><span data-k="2">It is right for the 99% who are healthy and misses everyone who is ill.</span><span data-k="3">It never finds a case.</span></template><div class="why" aria-live="polite"></div></div><div class="q" data-i="3"><p>Two models have the same AUC. What does that tell you?</p><label data-ok="0" data-k="1"><input type="radio" name="q2-13" value="1"><span>They have the same sensitivity at every cut-off</span></label><label data-ok="0" data-k="2"><input type="radio" name="q2-13" value="2"><span>Their probabilities are equally accurate</span></label><label data-ok="1" data-k="3"><input type="radio" name="q2-13" value="3"><span>They are equally good, overall, at ranking patients with the event above those without</span></label><template><span data-k="1">Two ROC curves with the same area can cross.</span><span data-k="2">The AUC does not measure calibration.</span><span data-k="3">That is exactly what the AUC measures.</span></template><div class="why" aria-live="polite"></div></div></div></div><nav class="pager" aria-label="Previous and next page"><a class="pv" href="logistic.html"><small>Previous</small>2.3 Logistic regression</a><a class="nt" href="lda.html"><small>Next</small>2.5 Linear and quadratic discriminant analysis</a></nav></section><dialog class="pop" id="ds-SBI"><header><strong>Serious bacterial infection in febrile children</strong><button data-close>Close</button></header><div class="pb"><p><strong>File:</strong> <code>SBI.csv</code><br/>
+<strong>Dimensions:</strong> 2348 rows × 9 columns</p>
+<h3 class="anchored">Description</h3>
+<p>Paediatric diagnostic dataset of young children (0–5 years) presenting with
+fever, with duration of fever, white cell count, CRP and procalcitonin (PCT)
+biomarkers, prior antibiotic use, and the final classification of serious
+bacterial infection (SBI). Used to teach logistic/multinomial regression and
+diagnostic-test evaluation (e.g. ROC curves for PCT/CRP as predictors of SBI).</p>
+<h3 class="anchored">Data dictionary</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Description</th>
+<th>Type / values</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>id</td>
+<td>Subject ID</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>fever_hours</td>
+<td>Duration of fever (hours)</td>
+<td>numeric, 0–3360</td>
+</tr>
+<tr>
+<td>age</td>
+<td>Age (years)</td>
+<td>numeric, 0.01–5.0</td>
+</tr>
+<tr>
+<td>sex</td>
+<td>Sex</td>
+<td>M, F</td>
+</tr>
+<tr>
+<td>wcc</td>
+<td>White cell count</td>
+<td>numeric, 0.24–58.7</td>
+</tr>
+<tr>
+<td>prevAB</td>
+<td>Prior antibiotic use</td>
+<td>No, Yes</td>
+</tr>
+<tr>
+<td>sbi</td>
+<td>Serious bacterial infection type</td>
+<td>UTI, Pneu(monia), Bact(eraemia), NotApplicable (no SBI)</td>
+</tr>
+<tr>
+<td>pct</td>
+<td>Procalcitonin</td>
+<td>numeric, 0.01–156.5</td>
+</tr>
+<tr>
+<td>crp</td>
+<td>C-reactive protein</td>
+<td>numeric, 0–429.9</td>
+</tr>
+</tbody>
+</table></div></div></dialog>
+</main>
+<footer class="pad">Machine Learning for Biostatistics · <a href="https://profiles.sydney.edu.au/armando.teixeira-pinto">Teixeira-Pinto A</a></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script>const RX={"packages": [], "live": "", "ex": {}};</script>
+<script src="../../design/lib.js"></script><script src="../../design/rlive.js"></script><script src="../../design/app.js"></script>
+</body></html>

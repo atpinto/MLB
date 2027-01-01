@@ -1,0 +1,138 @@
+<!-- Section 2.1. Included by linear.qmd (web page) and index.qmd (PDF notes). -->
+
+::: {.key-idea}
+Linear regression is the simplest supervised method: the prediction is a weighted sum of the predictors. It is easy to interpret, needs little data, and is the yardstick that every more complex method should beat.
+:::
+
+{{< video https://www.youtube.com/embed/EHfJHZhM4Aw title="Linear regression" aspect-ratio="16x9" >}}
+
+You know linear regression from earlier units, mostly as a tool for inference. Here we look at it again as a tool for **prediction**. The model is
+
+$$Y = \beta_0 + \beta_1 X_1 + \dots + \beta_p X_p + \varepsilon,$$
+
+and the coefficients are estimated by least squares: they are the values that make the residual sum of squares,
+
+$$\text{RSS} = \sum_{i=1}^n \left(y_i - \hat\beta_0 - \hat\beta_1 x_{i1} - \dots - \hat\beta_p x_{ip}\right)^2,$$
+
+as small as possible in the training data.
+
+::: {.column-margin}
+**Reading:** ISLR, sections 3.1 to 3.3.
+:::
+
+### Example: bone mineral density
+
+The data in `r dataset("bmd")` have the bone mineral density (BMD) of the hip in 169 people. We want to predict BMD from age, sex and body size. First, age alone.
+
+```{r}
+#| label: bmd-age
+#| run-me: true
+bmd <- read.csv("https://raw.githubusercontent.com/atpinto/MLB/main/data/bmd.csv")
+bmd$bmi <- bmd$weight_kg / (bmd$height_cm / 100)^2     # body mass index
+
+model1 <- lm(bmd ~ age, data = bmd)
+summary(model1)
+```
+
+```{r}
+#| label: fig-bmd
+#| fig-cap: "Bone mineral density against age in 169 people, with the least squares line."
+#| fig-alt: "Scatter plot with a line that falls as age increases."
+ggplot(bmd, aes(age, bmd)) + geom_point(colour = mlb_blue, alpha = 0.6) +
+  geom_smooth(method = "lm", formula = y ~ x, se = FALSE, colour = mlb_orange) +
+  labs(x = "Age (years)", y = "BMD (g/cm²)")
+```
+
+::: {.say-it}
+**Write:** On average, BMD was `r num(-10 * coef(model1)[2], 3)` g/cm² lower for each extra 10 years of age.
+
+**Not:** BMD falls by `r num(-10 * coef(model1)[2], 3)` g/cm² every 10 years in each person. The study measured each person once.
+:::
+
+### More predictors, and an interaction
+
+A categorical predictor such as sex enters as an indicator (0 or 1); `lm()` creates it for you. An **interaction** lets the slope of one predictor depend on another. Here the slope for age can differ between men and women.
+
+```{r}
+#| label: bmd-multi
+#| run-me: true
+model2 <- lm(bmd ~ age * sex + bmi, data = bmd)
+summary(model2)$coefficients |> round(4)
+
+# proportion of the variance explained by each model
+c(age = summary(model1)$r.squared, all = summary(model2)$r.squared)
+```
+
+To predict, give `predict()` a data frame with the new people.
+
+```{r}
+#| label: bmd-predict
+#| run-me: true
+new <- data.frame(age = 70, sex = c("F", "M"), bmi = 24)
+predict(model2, newdata = new, interval = "prediction")
+```
+
+The intervals are wide. The model describes the mean quite well, but two people with the same age, sex and BMI can have a very different BMD.
+
+### How large is the error?
+
+The residual standard error printed by `summary()` is close to the training RMSE. To estimate the error in new people we use cross-validation: the data are split into 10 parts, and each part is predicted by a model fitted to the other nine. Module 3 explains it in detail.
+
+::: {.panel-tabset group="framework"}
+## caret
+
+```{r}
+#| label: lm-caret
+#| run-me: slow
+library(caret)
+set.seed(1974)
+fit <- train(bmd ~ age * sex + bmi, data = bmd,
+             method = "lm",
+             trControl = trainControl(method = "cv", number = 10))
+fit$results
+summary(fit$finalModel)$r.squared      # R-squared in the training data
+```
+
+## tidymodels
+
+```{r}
+#| label: lm-tidy
+#| run-me: slow
+library(tidymodels)
+set.seed(1974)
+folds <- vfold_cv(bmd, v = 10)
+wf <- workflow() |>
+  add_formula(bmd ~ age * sex + bmi) |>
+  add_model(linear_reg())
+
+fit_resamples(wf, folds) |> collect_metrics()
+
+# R-squared in the training data
+fit(wf, data = bmd) |> extract_fit_engine() |> glance() |> select(r.squared)
+```
+:::
+
+::: {.callout-warning}
+## A linear model is as good as its form
+
+Linear regression is biased if the true relationship is curved or if the effects are not additive. It is also sensitive to outliers with unusual predictors, and its coefficients become unstable when predictors are strongly correlated. Look at the residuals before you trust the predictions.
+:::
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| quiz: true
+ask_num("A model for BMD is 1.10 − 0.005 × age + 0.10 × male (male = 1 for men, 0 for women). What BMD does it predict for a man of 60?", 0.9, 0.001,
+  "1.10 − 0.005 × 60 + 0.10 × 1 = 0.90 g/cm².")
+ask("The model has the term age × sex. What does it add?",
+  c("Men and women can have a different mean BMD", answer = "The change in BMD with age can differ between men and women", "Age and sex are correlated"),
+  c("That is what the term for sex alone does.", "An interaction lets one slope depend on another variable.",
+    "An interaction is about the effect on the outcome, not about the correlation between predictors."))
+ask("You add a variable of random numbers to a linear regression. What happens to the R² in the training data?",
+  c("It goes down", answer = "It stays the same or goes up a little", "It can go either way"),
+  c("Least squares can always give the new variable a coefficient of zero, so the fit can't get worse.",
+    "The training fit never gets worse. The cross-validated R² can fall.",
+    "In the training data it can't go down."))
+```
+:::::

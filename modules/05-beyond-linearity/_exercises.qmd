@@ -1,0 +1,135 @@
+<!-- Section 5.5. Included by exercises.qmd (web page) and index.qmd (PDF notes). -->
+
+::: {.key-idea}
+For each curve you fit, ask two questions: is it flexible enough to show the shape, and smooth enough to be believed?
+:::
+
+### Practice in your browser {#practice-in-your-browser}
+
+```{webr}
+#| setup: true
+#| exercise: [ex1, ex2, ex3]
+library(splines)
+library(mgcv)
+fev <- read.csv("https://raw.githubusercontent.com/atpinto/MLB/main/data/FEV.csv")
+```
+
+The data loaded are `fev`, with the lung function of 654 children.
+
+#### Exercise 1: line or curve?
+
+Fit a line and a polynomial of degree 2 for `fev` on `height`. Give the difference between their AICs (line minus curve).
+
+```{webr}
+#| exercise: ex1
+line  <- lm(fev ~ height, data = fev)
+curve2 <- lm(fev ~ poly(height, ______), data = fev)
+AIC(line) - AIC(______)
+```
+
+::: {.hint exercise="ex1"}
+The second argument of poly() is the degree.
+:::
+
+::: {.solution exercise="ex1"}
+```r
+line  <- lm(fev ~ height, data = fev)
+curve2 <- lm(fev ~ poly(height, 2), data = fev)
+AIC(line) - AIC(curve2)
+```
+:::
+
+```{webr}
+#| exercise: ex1
+#| check: true
+target <- AIC(lm(fev ~ height, data = fev)) - AIC(lm(fev ~ poly(height, 2), data = fev))
+if (is.numeric(.result) && length(.result) == 1 && abs(.result - target) < 1e-6) {
+  list(correct = TRUE, message = sprintf("Correct! The AIC of the curve is %.0f lower, so the relationship is not a line.", target))
+} else list(correct = FALSE, message = "Use degree 2, and subtract the AIC of the curve from the AIC of the line.")
+```
+
+#### Exercise 2: a natural spline
+
+Predict the FEV of a child of 12 with a natural spline in age with 4 degrees of freedom.
+
+```{webr}
+#| exercise: ex2
+fit <- lm(fev ~ ______(age, df = 4), data = fev)
+predict(fit, data.frame(age = ______))
+```
+
+::: {.hint exercise="ex2"}
+bs() is a cubic spline and ns() is a natural spline.
+:::
+
+::: {.solution exercise="ex2"}
+```r
+fit <- lm(fev ~ ns(age, df = 4), data = fev)
+predict(fit, data.frame(age = 12))
+```
+:::
+
+```{webr}
+#| exercise: ex2
+#| check: true
+target <- predict(lm(fev ~ ns(age, df = 4), data = fev), data.frame(age = 12))
+if (is.numeric(.result) && length(.result) == 1 && abs(.result - target) < 1e-6) {
+  list(correct = TRUE, message = sprintf("Correct! The prediction is %.2f litres.", target))
+} else list(correct = FALSE, message = "Use ns() with df = 4, and predict at age 12.")
+```
+
+#### Exercise 3: effective degrees of freedom
+
+Fit a GAM for `fev` with a smooth curve for `height`, a smooth curve for `age`, and `sex`. Give the effective degrees of freedom of the two curves.
+
+```{webr}
+#| exercise: ex3
+fit <- gam(fev ~ ______(height) + ______(age) + sex, data = fev, method = "REML")
+plot(fit, pages = 1, shade = TRUE)
+summary(fit)$edf
+```
+
+::: {.hint exercise="ex3"}
+In mgcv, a smooth curve is written s(variable).
+:::
+
+::: {.solution exercise="ex3"}
+```r
+fit <- gam(fev ~ s(height) + s(age) + sex, data = fev, method = "REML")
+plot(fit, pages = 1, shade = TRUE)
+summary(fit)$edf
+```
+:::
+
+```{webr}
+#| exercise: ex3
+#| check: true
+target <- summary(gam(fev ~ s(height) + s(age) + sex, data = fev, method = "REML"))$edf
+if (is.numeric(.result) && length(.result) == 2 && all(abs(.result - target) < 1e-3)) {
+  list(correct = TRUE, message = sprintf("Correct! %.1f for height and %.1f for age. The effect of height is curved. The effect of age, for children of the same height, is close to a straight line.", target[1], target[2]))
+} else list(correct = FALSE, message = "Use s() for both variables, in the order height, age.")
+```
+
+### Homework {#homework}
+
+1. With `r dataset("SBI")`, study how the probability of a serious bacterial infection changes with `wcc`.
+   a. Fit logistic regressions with a line, a polynomial of degree 3 and a natural spline with 4 degrees of freedom. Plot the three curves of predicted probability.
+   b. Where do they differ most? How many children are there?
+2. With `r dataset("fat")`, predict `brozek` from `abdom`, `age`, `height` and `wrist`, with a GAM.
+   a. Which effects are close to a straight line?
+   b. Compare the cross-validated RMSE of the GAM and of linear regression.
+   c. Remove the person with the largest `abdom` and fit again. What changes?
+3. In `r dataset("triceps")`, model `thick` in place of `logthick` with a smoothing spline. Look at the residuals against age. Why was the logarithm a good idea?
+4. *Going further.* Fractional polynomials are another family of curves, popular in medical research: they choose the powers from a short list, such as −2, −1, −0.5, 0 (the logarithm), 0.5, 1, 2 and 3. The package `mfp` fits them. Use it for `thick` and `age` in the triceps data and compare the curve with your spline.
+
+### Summary
+
+::: {.callout-tip}
+### This module's key concepts
+
+1. Polynomials are linear models with extra predictors. Use low degrees, and don't trust the ends.
+2. Splines join simple pieces smoothly at the knots. Natural splines are straight lines beyond the outer knots.
+3. Smoothing splines replace the choice of knots by a penalty on the curvature. Effective degrees of freedom measure their flexibility.
+4. A GAM adds a curve for each predictor, for continuous or binary outcomes.
+5. Choose the flexibility by cross-validation, GCV or REML, and always plot the curve.
+:::

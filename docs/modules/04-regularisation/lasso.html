@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>4.4 The lasso | MLB</title>
+<meta name="generator" content="Quarto, MLB design">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="../../images/favicon.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=IBM+Plex+Sans:wght@400;500;600&family=Spectral:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css"><link rel="stylesheet" href="../../design/style.css"></head>
+<body data-root="../../" data-n="4" data-page="lasso">
+<div class="bar pad"><a class="logo" href="../../index.html" aria-label="Unit home"><img src="../../images/bca-logo.png" width="440" height="435" alt="Biostatistics Collaboration of Australia"></a><button class="menu" id="menu"><i></i>Modules</button><nav aria-label="Sections in this module"><a href="index.html">Overview</a><a href="best-subset.html">4.1 Best subset</a><a href="stepwise.html">4.2 Stepwise</a><a href="ridge.html">4.3 Ridge</a><a href="lasso.html" class="on" aria-current="page">4.4 Lasso</a><a href="logistic.html">4.5 Binary outcomes</a><a href="exercises.html">4.6 Exercises</a></nav><div class="seg" id="lang" role="group" aria-label="R framework shown in the code"><button data-k="caret" aria-pressed="true">caret</button><button data-k="tidymodels" aria-pressed="false">tidymodels</button></div></div>
+<dialog class="draw" id="dlg" aria-label="All modules"><header><strong>Machine Learning for Biostatistics</strong><button id="shut">Close</button></header><div class="find"><label for="find">Search the notes</label><input type="search" id="find" autocomplete="off"><div id="found" aria-live="polite"></div></div><ol id="mods"><li><a href="../../index.html"><b></b><span>Unit home</span></a></li><li><a href="../../modules/01-introduction/index.html"><b>1</b><span>Introduction to machine learning</span></a></li><li><a href="../../modules/02-regression-classification/index.html"><b>2</b><span>Regression and classification</span></a></li><li><a href="../../modules/03-resampling/index.html"><b>3</b><span>Resampling methods</span></a></li><li><a href="../../modules/04-regularisation/index.html" class="on"><b>4</b><span>Regularisation and model selection</span></a></li><li><a href="../../modules/05-beyond-linearity/index.html"><b>5</b><span>Beyond linearity</span></a></li><li><a href="../../modules/06-beyond-additivity/index.html"><b>6</b><span>Beyond additivity</span></a></li><li><a href="../../modules/07-unsupervised/index.html"><b>7</b><span>Unsupervised learning</span></a></li><li><a href="../../modules/08-neural-networks/index.html"><b>8</b><span>Neural networks and deep learning</span></a></li><li><a href="../../modules/09-elective/index.html"><b>9</b><span>Elective topic</span></a></li></ol></dialog>
+<dialog class="pop" id="zoom" aria-label="Enlarged figure"><header><strong>Figure</strong><button data-close>Close</button></header><div class="pb"></div></dialog>
+<main>
+<section class="s pad" id="lasso"><div class="crumb"><a href="index.html">Module 4: Regularisation and model selection</a><div class="get"><a class="btn nx" href="index.pdf">Download the notes (PDF)</a></div></div><div class="sh"><h2><small>4.4</small>The lasso</h2><div class="key"><p>The lasso also shrinks the coefficients, with a different penalty: the sum of their <strong>absolute values</strong>. That small change makes some coefficients exactly zero, so the lasso shrinks and selects at the same time.</p></div></div><div class="row r2 mid"><div class="tx stackd0"><p>The lasso chooses the coefficients that minimise</p><p><span class="math display">\[\text{RSS} + \lambda\sum_{j=1}^{p}|\beta_j|.\]</span></p><p>The sum of absolute values, <span class="math inline">\(\sum_j|\beta_j|\)</span>, is called the <span class="math inline">\(\ell_1\)</span> norm of the coefficients. Ridge uses the sum of squares.</p><div class="readb"><b>Reading</b><p>ISLR, sections 6.2.2 and 6.2.3.</p></div></div><div class="stackd"><figure class="vid"><iframe src="https://www.youtube.com/embed/IxL9GkAz1b4" title="The lasso" loading="lazy" allow="fullscreen; encrypted-media; picture-in-picture" allowfullscreen></iframe><figcaption><strong>The lasso</strong><span>Lecture video</span></figcaption></figure></div></div><div class="row"><div class="tx"><h3 id="why-does-the-lasso-give-zeros">Why does the lasso give zeros?</h3><p>Both methods can be written in another way: minimise the RSS, with a <em>budget</em> for the size of the coefficients. For two coefficients the lasso’s budget is a diamond, <span class="math inline">\(|\beta_1| + |\beta_2| \le s\)</span>, and the ridge’s is a circle, <span class="math inline">\(\beta_1^2 + \beta_2^2 \le s\)</span>. The solution is the point of that region with the lowest RSS. The diamond has corners <strong>on the axes</strong>, and the best point is often a corner, where one coefficient is zero. The circle has no corners.</p></div></div><div class="row"><div class="try"><header>Try it: One coefficient, two penalties</header><div class="in" data-w="shrink"></div></div></div><div class="row"><div class="tx"><p>The picture shows the simplest case: one standardised predictor, or several that are not correlated. Ridge divides the least squares estimate by a constant, so it never gets to zero. The lasso subtracts a constant, and stops at zero.</p></div></div><div class="row blk"><h3 id="example-body-fat">Example: body fat</h3><div class="stackd"><div class="live"><div class="ex runme"><div class="code"><header><span>R</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="11" aria-label="R code: live example">library(glmnet)
+fat &lt;- read.csv(&quot;https://raw.githubusercontent.com/atpinto/MLB/main/data/fat.csv&quot;)
+fat &lt;- fat[, !(names(fat) %in% c(&quot;id&quot;, &quot;siri&quot;, &quot;density&quot;, &quot;free&quot;))]
+X &lt;- model.matrix(brozek ~ ., data = fat)[, -1]
+y &lt;- fat$brozek
+
+set.seed(1974)
+cv &lt;- cv.glmnet(X, y, alpha = 1)                       # alpha = 1 is the lasso
+plot(cv)                                               # error for each lambda
+
+c(min = cv$lambda.min, one_se = cv$lambda.1se)</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><div class="wh"><img alt="" height="990" loading="lazy" src="lasso_files/figure-html/lasso-1.png" width="1540"/></div><pre tabindex="0">    min  one_se 
+0.04141 0.42387</pre></div><template class="su"></template></div></div></div></div><div class="row rt"><div class="tx stackd0"><p>The two dashed lines are two reasonable choices of λ. <code>lambda.min</code> has the lowest cross-validated error. <code>lambda.1se</code> is the largest penalty whose error is within one standard error of it: a simpler model with practically the same error. The numbers along the top count the coefficients that are not zero.</p></div><div class="stackd"><div class="live"><div class="ex runme"><div class="code"><header><span>R</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="3" aria-label="R code: live example">cbind(least_squares = coef(lm(brozek ~ ., data = fat)),
+      lasso_min     = as.numeric(coef(cv, s = &quot;lambda.min&quot;)),
+      lasso_1se     = as.numeric(coef(cv, s = &quot;lambda.1se&quot;))) |&gt; round(3)</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0">            least_squares lasso_min lasso_1se
+(Intercept)       -15.190   -12.598   -12.987
+age                 0.057     0.054     0.034
+weight             -0.081    -0.059     0.000
+height             -0.053    -0.088    -0.143
+adipos              0.061     0.000     0.000
+neck               -0.445    -0.392     0.000
+chest              -0.031     0.000     0.000
+abdom               0.879     0.816     0.580
+hip                -0.203    -0.133     0.000
+thigh               0.227     0.150     0.000
+knee               -0.001     0.000     0.000
+ankle               0.157     0.061     0.000
+biceps              0.149     0.102     0.000
+forearm             0.430     0.375     0.000
+wrist              -1.479    -1.424    -0.727</pre></div><template class="su">library(glmnet)
+fat &lt;- read.csv(&quot;https://raw.githubusercontent.com/atpinto/MLB/main/data/fat.csv&quot;)
+fat &lt;- fat[, !(names(fat) %in% c(&quot;id&quot;, &quot;siri&quot;, &quot;density&quot;, &quot;free&quot;))]
+X &lt;- model.matrix(brozek ~ ., data = fat)[, -1]
+y &lt;- fat$brozek
+set.seed(1974)
+cv &lt;- cv.glmnet(X, y, alpha = 1)</template></div></div></div></div><div class="row"><div class="tx"><p>With <code>lambda.1se</code> only a few of the 14 measurements are left, and the circumference of the abdomen does most of the work.</p></div></div><div class="row blk"><h3 id="with-a-framework">With a framework</h3><div class="stackd"><div class="live"><div class="ex runme" data-l="caret"><div class="code"><header><span>caret</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="7" aria-label="R code: live example">library(caret)
+set.seed(1974)
+fit &lt;- train(brozek ~ ., data = fat, method = &quot;glmnet&quot;,
+             tuneGrid = expand.grid(alpha = 1, lambda = 10^seq(-3, 1, length.out = 40)),
+             trControl = trainControl(method = &quot;repeatedcv&quot;, number = 10, repeats = 5,
+                                      selectionFunction = &quot;oneSE&quot;))      # one SE rule
+fit$bestTune</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again. The first run downloads R and the packages, which can take a minute or two.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0">   alpha lambda
+22     1 0.1425
+
+min(fit$results$RMSE)
+[1] 4.102
+
+coef(fit$finalModel, s = fit$bestTune$lambda)
+15 x 1 sparse Matrix of class "dgCMatrix"
+             s=0.1425
+(Intercept) -5.408827
+age          0.055701
+weight      -0.006319
+height      -0.143658
+adipos       .       
+neck        -0.260184
+chest        .       
+abdom        0.681431
+hip         -0.014745
+thigh        .       
+knee         .       
+ankle        .       
+biceps       .       
+forearm      0.244033
+wrist       -1.407154</pre></div><template class="su">fat &lt;- read.csv(&quot;https://raw.githubusercontent.com/atpinto/MLB/main/data/fat.csv&quot;)
+fat &lt;- fat[, !(names(fat) %in% c(&quot;id&quot;, &quot;siri&quot;, &quot;density&quot;, &quot;free&quot;))]</template></div><div class="ex runme" data-l="tidymodels" hidden><div class="code"><header><span>tidymodels</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="10" aria-label="R code: live example">library(tidymodels)
+set.seed(1974)
+folds &lt;- vfold_cv(fat, v = 10, repeats = 5)
+wf &lt;- workflow(
+  recipe(brozek ~ ., data = fat) |&gt; step_normalize(all_predictors()),
+  linear_reg(penalty = tune(), mixture = 1) |&gt; set_engine(&quot;glmnet&quot;))     # lasso
+
+res &lt;- tune_grid(wf, folds, metrics = metric_set(rmse),
+                 grid = tibble(penalty = 10^seq(-3, 1, length.out = 40)))
+show_best(res, metric = &quot;rmse&quot;, n = 1) |&gt; select(penalty, mean, std_err)</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again. The first run downloads R and the packages, which can take a minute or two.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0"># A tibble: 1 × 3
+  penalty  mean std_err
+    &lt;dbl&gt; &lt;dbl&gt;   &lt;dbl&gt;
+1  0.0273  4.11  0.0704
+
+best &lt;- select_by_one_std_err(res, desc(penalty), metric = "rmse")      <i> # one SE rule</i>
+best$penalty
+[1] 0.1425
+
+<i># coefficients of the standardised predictors</i>
+finalize_workflow(wf, best) |&gt; fit(data = fat) |&gt; tidy() |&gt; filter(estimate != 0)
+# A tibble: 9 × 3
+  term        estimate penalty
+  &lt;chr&gt;          &lt;dbl&gt;   &lt;dbl&gt;
+1 (Intercept)   18.9     0.143
+2 age            0.702   0.143
+3 weight        -0.186   0.143
+4 height        -0.526   0.143
+5 neck          -0.632   0.143
+6 abdom          7.35    0.143
+7 hip           -0.106   0.143
+8 forearm        0.493   0.143
+9 wrist         -1.31    0.143</pre></div><template class="su">library(glmnet)
+fat &lt;- read.csv(&quot;https://raw.githubusercontent.com/atpinto/MLB/main/data/fat.csv&quot;)
+fat &lt;- fat[, !(names(fat) %in% c(&quot;id&quot;, &quot;siri&quot;, &quot;density&quot;, &quot;free&quot;))]
+library(caret)
+set.seed(1974)
+fit &lt;- train(brozek ~ ., data = fat, method = &quot;glmnet&quot;, tuneGrid = expand.grid(alpha = 1, lambda = 10^seq(-3, 
+    1, length.out = 40)), trControl = trainControl(method = &quot;repeatedcv&quot;, number = 10, repeats = 5, selectionFunction = &quot;oneSE&quot;))</template></div></div></div></div><div class="row blk"><h3 id="ridge-lasso-or-both">Ridge, lasso, or both?</h3><div class="stackd"><div class="scroll"><table>
+
+<thead>
+<tr>
+<th></th>
+<th>Ridge</th>
+<th>Lasso</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Penalty</td>
+<td><span class="math inline">\(\lambda\sum\beta_j^2\)</span></td>
+<td><span class="math inline">\(\lambda\sum\lvert\beta_j\rvert\)</span></td>
+</tr>
+<tr>
+<td>Selects variables</td>
+<td>No</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Does better when</td>
+<td>Many predictors have small effects</td>
+<td>A few predictors have large effects</td>
+</tr>
+<tr>
+<td>Correlated predictors</td>
+<td>Shares the effect among them</td>
+<td>Tends to keep one and drop the others</td>
+</tr>
+</tbody>
+</table></div></div></div><div class="row r2 mid"><div class="tx stackd0"><p>We rarely know which case we are in, so we let cross-validation decide. The <strong>elastic net</strong> mixes the two penalties: <code>alpha</code> in caret and <code>glmnet</code>, or <code>mixture</code> in tidymodels, can take any value between 0 and 1, and can be tuned like λ.</p></div><div class="stackd"><div class="noteb"><b>Can I get p-values from the lasso?</b><p>Not the usual ones. The lasso chose the variables with the same data, so the standard formulas are not valid. There are methods made for this problem (look for <em>selective inference</em>), but they are beyond this unit. For prediction, report the cross-validated error and the variables selected.</p></div></div></div><div class="qc" data-qs><h3>Quick check</h3><div class="qs"><div class="q" data-i="0"><p>With one standardised predictor the least squares estimate is 1.8, and the lasso subtracts 0.5 from its size. What is the lasso estimate?</p><div class="num"><input type="text" inputmode="decimal" id="q4-10" aria-label="Your answer" data-a="1.3" data-t="0.001"><button class="btn">Check</button></div><template><span>1.8 − 0.5 = 1.3. If the estimate had been 0.4, the lasso would give 0.</span></template><div class="why" aria-live="polite"></div></div><div class="q" data-i="1"><p>You want a model that uses as few measurements as possible, with nearly the same error as the best one. Which λ do you choose?</p><label data-ok="0" data-k="1"><input type="radio" name="q4-11" value="1"><span>lambda.min</span></label><label data-ok="1" data-k="2"><input type="radio" name="q4-11" value="2"><span>lambda.1se</span></label><label data-ok="0" data-k="3"><input type="radio" name="q4-11" value="3"><span>λ = 0</span></label><template><span data-k="1">It has the lowest error but usually keeps more variables.</span><span data-k="2">A larger penalty, with fewer variables and an error within one standard error of the best.</span><span data-k="3">That is least squares, with all the variables.</span></template><div class="why" aria-live="polite"></div></div><div class="q" data-i="2"><p>Two predictors are almost identical, and both are related to the outcome. The lasso will probably…</p><label data-ok="1" data-k="1"><input type="radio" name="q4-12" value="1"><span>Keep one of them and drop the other, more or less by chance</span></label><label data-ok="0" data-k="2"><input type="radio" name="q4-12" value="2"><span>Give both the same coefficient</span></label><label data-ok="0" data-k="3"><input type="radio" name="q4-12" value="3"><span>Drop both</span></label><template><span data-k="1">So don’t read a dropped variable as an unimportant one.</span><span data-k="2">That is closer to what ridge does.</span><span data-k="3">One of them is enough to capture the effect, so it stays.</span></template><div class="why" aria-live="polite"></div></div></div></div><nav class="pager" aria-label="Previous and next page"><a class="pv" href="ridge.html"><small>Previous</small>4.3 Ridge regression</a><a class="nt" href="logistic.html"><small>Next</small>4.5 Penalised logistic regression</a></nav></section>
+</main>
+<footer class="pad">Machine Learning for Biostatistics · <a href="https://profiles.sydney.edu.au/armando.teixeira-pinto">Teixeira-Pinto A</a></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script>const RX={"packages": ["glmnet"], "live": "", "ex": {}};</script>
+<script src="../../design/lib.js"></script><script src="../../design/widgets.js"></script><script src="../../design/rlive.js"></script><script src="../../design/app.js"></script>
+</body></html>

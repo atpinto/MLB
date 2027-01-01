@@ -1,0 +1,133 @@
+<!-- Section 6.4. Included by random-forests.qmd (web page) and index.qmd (PDF notes). -->
+
+::: {.key-idea}
+Averaging works best when the trees disagree. A random forest is bagging with a twist: at each split, the tree may choose only among a few predictors, **picked at random**. The trees become less alike and their average gets better.
+:::
+
+{{< video https://www.youtube.com/embed/x9SPsBYiT-I title="Random forests" aspect-ratio="16x9" >}}
+
+Suppose that one predictor is much stronger than the others. In bagging, nearly all the trees use it in the first split, so they look alike and make the same mistakes. Averaging $B$ trees with variance $\sigma^2$ and correlation $\rho$ gives the variance
+
+$$\rho\,\sigma^2 + \frac{1 - \rho}{B}\,\sigma^2.$$
+
+With many trees the second part disappears, and the first stays. To improve further we must lower the correlation $\rho$. That is what the random choice of predictors does.
+
+::: {.column-margin}
+**Reading:** ISLR, section 8.2.2.
+:::
+
+### The tuning parameter: `mtry`
+
+`mtry` is the number of predictors that each split can choose from. With $p$ predictors:
+
+- `mtry` = $p$ is bagging.
+- The usual starting point is $\sqrt{p}$ for classification and $p/3$ for regression.
+- A small `mtry` gives trees that are less alike, but each of them is weaker.
+
+The default is often good. It is easy to try others, with cross-validation or with the out-of-bag error.
+
+### Example: breast cancer
+
+```{r}
+#| label: rf
+#| run-me: true
+library(randomForest)
+bdiag <- read.csv("https://raw.githubusercontent.com/atpinto/MLB/main/data/bdiag.csv")
+bdiag <- bdiag[, names(bdiag) != "id"]
+bdiag$diagnosis <- factor(bdiag$diagnosis, levels = c("M", "B"))
+
+set.seed(1974)
+oob <- sapply(c(1, 2, 5, 10, 20, 30), function(m) {
+  rf <- randomForest(diagnosis ~ ., data = bdiag, mtry = m, ntree = 300)
+  rf$err.rate[300, "OOB"]
+})
+data.frame(mtry = c(1, 2, 5, 10, 20, 30), OOB_error = round(oob, 4))
+```
+
+Here the differences are small. All of these forests are good, and much better than one tree.
+
+### With a framework
+
+::: {.panel-tabset group="framework"}
+## caret
+
+```{r}
+#| label: rf-caret
+library(caret)
+set.seed(1974)
+in_train <- createDataPartition(bdiag$diagnosis, p = 0.75, list = FALSE)
+fit <- train(diagnosis ~ ., data = bdiag[in_train, ], method = "rf",
+             ntree = 500, metric = "ROC",
+             tuneGrid  = data.frame(mtry = c(2, 5, 10, 20, 30)),
+             trControl = trainControl(method = "cv", number = 10, classProbs = TRUE,
+                                      summaryFunction = twoClassSummary))
+fit$results[, c("mtry", "ROC", "Sens", "Spec")]
+
+pred <- predict(fit, newdata = bdiag[-in_train, ])
+confusionMatrix(pred, bdiag$diagnosis[-in_train])$table
+plot(varImp(fit), top = 10)
+```
+
+## tidymodels
+
+```{r}
+#| label: rf-tidy
+library(tidymodels)
+set.seed(1974)
+split <- initial_split(bdiag, prop = 0.75, strata = diagnosis)
+folds <- vfold_cv(training(split), v = 10, strata = diagnosis)
+rf_spec <- rand_forest(mtry = tune(), trees = 500) |>
+  set_engine("ranger", importance = "permutation") |> set_mode("classification")
+wf  <- workflow(diagnosis ~ ., rf_spec)
+res <- tune_grid(wf, folds, grid = tibble(mtry = c(2, 5, 10, 20, 30)),
+                 metrics = metric_set(roc_auc))
+collect_metrics(res) |> select(mtry, mean, std_err)
+
+final <- finalize_workflow(wf, select_best(res, metric = "roc_auc")) |> last_fit(split)
+collect_predictions(final) |> conf_mat(truth = diagnosis, estimate = .pred_class)
+
+imp <- extract_fit_engine(final)$variable.importance
+tibble(variable = names(imp), importance = imp) |> slice_max(importance, n = 10) |>
+  ggplot(aes(importance, reorder(variable, importance))) + geom_col() + labs(y = NULL)
+```
+:::
+
+::: {.callout-warning}
+## Importance is not effect
+
+Variable importance says how useful a predictor was to *this* forest. It does not say in which direction it works, and certainly not that it is a cause. Two correlated predictors share the importance, so both may look weaker than they are. The version based on impurity also favours predictors with many different values, so prefer the one based on permutation.
+:::
+
+### Seeing the shape of an effect
+
+A **partial dependence plot** shows how the average prediction changes when one predictor changes and the others stay as they are. It opens the black box a little.
+
+```{r}
+#| label: rf-pdp
+#| run-me: true
+set.seed(1974)
+rf <- randomForest(diagnosis ~ ., data = bdiag, ntree = 300)
+grid <- seq(quantile(bdiag$radius_worst, 0.02), quantile(bdiag$radius_worst, 0.98), length.out = 25)
+pd <- sapply(grid, function(v) {
+  d <- bdiag
+  d$radius_worst <- v                                 # everyone gets this value
+  mean(predict(rf, d, type = "prob")[, "M"])          # the average probability
+})
+plot(grid, pd, type = "b", pch = 16, col = "#C2581C",
+     xlab = "Largest radius (radius_worst)", ylab = "Average probability of malignancy")
+```
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| quiz: true
+ask("What is the difference between bagging and a random forest?",
+  c("A random forest uses more trees", answer = "In a random forest each split chooses among a random group of the predictors", "A random forest prunes its trees"),
+  c("Both can use any number of trees.", "With all the predictors available in each split, the two are the same.", "Neither of them prunes."))
+ask_num("You have 25 predictors and a binary outcome. What is the usual starting value for mtry?", 5, 0.1, "√25 = 5.")
+ask("A variable is at the top of the importance plot. What can you conclude?",
+  c("It increases the risk of the disease", "It is a cause of the disease", answer = "The forest relied on it to make its predictions"),
+  c("Importance has no direction. A partial dependence plot shows it.", "Prediction models don't show causes.", "Nothing more than that."))
+```
+:::::

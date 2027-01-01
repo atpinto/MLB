@@ -1,0 +1,133 @@
+<!-- Section 2.2. Included by knn-regression.qmd (web page) and index.qmd (PDF notes). -->
+
+::: {.key-idea}
+To predict the outcome of a new person, K nearest neighbours (KNN) finds the K most similar people in the training data and averages their outcomes. There is no formula to estimate. The only choice is K, which sets the flexibility.
+:::
+
+{{< video https://www.youtube.com/embed/sTJApaBjong title="K nearest neighbours regression" aspect-ratio="16x9" >}}
+
+Linear regression needs us to choose a form for $f$. KNN does not. For a new person with predictors $x_0$, let $\mathcal N_0$ be the $K$ people in the training data closest to $x_0$. The prediction is their mean outcome:
+
+$$\hat f(x_0) = \frac{1}{K}\sum_{i \in \mathcal N_0} y_i.$$
+
+With more than one predictor, "closest" usually means the Euclidean distance, $\sqrt{(x_{i1} - x_{01})^2 + \dots + (x_{ip} - x_{0p})^2}$.
+
+::: {.column-margin}
+**Reading:** ISLR, section 3.5.
+:::
+
+### What K does
+
+```{r}
+#| label: fig-knnreg
+#| fig-cap: "KNN predictions of BMD from age, for three values of K. With K = 1 the curve goes through the data (low bias, high variance). With K = 100 it is almost flat (high bias, low variance)."
+#| fig-alt: "Three panels with the same points and step-like curves that get smoother as K increases."
+#| fig-width: 10
+#| fig-height: 3.8
+bmd <- read.csv("https://raw.githubusercontent.com/atpinto/MLB/main/data/bmd.csv")
+grid <- data.frame(age = seq(36, 88, 0.1))
+cur <- do.call(rbind, lapply(c(1, 20, 100), function(k) data.frame(grid, K = paste("K =", k),
+  bmd = FNN::knn.reg(train = bmd["age"], test = grid, y = bmd$bmd, k = k)$pred)))
+cur$K <- factor(cur$K, levels = unique(cur$K))
+ggplot(bmd, aes(age, bmd)) + geom_point(colour = mlb_blue, alpha = 0.4, size = 1.2) +
+  geom_line(data = cur, colour = mlb_orange, linewidth = 0.9) + facet_wrap(~K) +
+  labs(x = "Age (years)", y = "BMD (g/cm²)")
+```
+
+A **small K** uses only the closest people, so the curve is flexible and changes a lot from sample to sample. A **large K** averages over many people, including some who are not very similar. Note that flexibility goes the other way from most methods in this unit: *small* K means *more* flexible.
+
+Here are the predictions at age 70, by hand for K = 20 and then with the `caret` function `knnreg()`.
+
+```{r}
+#| label: knn-hand
+#| run-me: slow
+library(caret)
+bmd <- read.csv("https://raw.githubusercontent.com/atpinto/MLB/main/data/bmd.csv")
+
+# by hand: the mean of the 20 people closest to age 70
+closest <- order(abs(bmd$age - 70))[1:20]
+mean(bmd$bmd[closest])
+
+# the same with a function
+model <- knnreg(bmd ~ age, data = bmd, k = 20)
+predict(model, data.frame(age = 70))
+```
+
+### Put the predictors on the same scale
+
+Distance depends on units. If height is in centimetres and BMD in g/cm², a difference of 1 cm counts as much as a difference of 1 g/cm², which is enormous. The usual solution is to **standardise** each predictor (subtract the mean and divide by the standard deviation) before calculating distances. Both frameworks do it for you, if you ask. They learn the mean and standard deviation from the training data only.
+
+### Choosing K
+
+We can't choose K with the training error, because K = 1 always wins: the nearest neighbour of each person is that same person. We try several values of K and compare their cross-validated error.
+
+::: {.panel-tabset group="framework"}
+## caret
+
+```{r}
+#| label: knnreg-caret
+#| run-me: slow
+library(caret)
+bmd$bmi <- bmd$weight_kg / (bmd$height_cm / 100)^2
+set.seed(1974)
+fit_knn <- train(bmd ~ age + sex + bmi, data = bmd,
+                 method = "knn",
+                 preProcess = c("center", "scale"),          # standardise
+                 tuneGrid = data.frame(k = c(1, 5, 10, 15, 20, 30, 50, 80)),
+                 trControl = trainControl(method = "cv", number = 10))
+fit_knn$results[, c("k", "RMSE", "Rsquared")]
+fit_knn$bestTune
+```
+
+## tidymodels
+
+```{r}
+#| label: knnreg-tidy
+#| run-me: slow
+library(tidymodels)
+bmd$bmi <- bmd$weight_kg / (bmd$height_cm / 100)^2
+set.seed(1974)
+folds <- vfold_cv(bmd, v = 10)
+
+rec <- recipe(bmd ~ age + sex + bmi, data = bmd) |>
+  step_dummy(all_nominal_predictors()) |>
+  step_normalize(all_predictors())                          # standardise
+knn <- nearest_neighbor(neighbors = tune(), weight_func = "rectangular") |>
+  set_mode("regression")
+
+res <- workflow(rec, knn) |>
+  tune_grid(folds, grid = tibble(neighbors = c(1, 5, 10, 15, 20, 30, 50, 80)))
+collect_metrics(res) |> filter(.metric == "rmse") |> select(neighbors, mean, std_err)
+select_best(res, metric = "rmse")
+```
+:::
+
+::: {.callout-note}
+## Weighted neighbours
+
+By default the `kknn` package behind tidymodels gives closer neighbours more weight. `weight_func = "rectangular"` gives all K neighbours the same weight, as in the formula above.
+:::
+
+Compare the best RMSE with the one from the linear regression in the previous section. They are similar: with 169 people and a relationship that is not far from linear, the extra flexibility buys little.
+
+### When does KNN work well?
+
+KNN does well with few predictors, many observations and a complicated shape. It gets worse quickly as the number of predictors grows. With many predictors, even the nearest neighbours are far away in at least some of them, so they are not really similar. This is the **curse of dimensionality**.
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| quiz: true
+ask_num("The five people closest to a new patient have outcomes 10, 12, 14, 20 and 24, from closest to furthest. What is the KNN prediction with K = 3?", 12, 0.001,
+  "The mean of the three closest: (10 + 12 + 14)/3 = 12.")
+ask("You increase K from 5 to 50. What do you expect?",
+  c("Lower bias and higher variance", answer = "Higher bias and lower variance", "A lower training error"),
+  c("That is what happens when K decreases.", "Averaging over more people gives a smoother, more stable and more rigid prediction.",
+    "The training error usually goes up with K."))
+ask("Why do we standardise the predictors before KNN?",
+  c("KNN assumes that the predictors are normally distributed", answer = "So that the units of a predictor don't decide how much it counts in the distance", "To make the predictions have mean zero"),
+  c("KNN makes no such assumption, and standardising does not make a variable normal.", "Otherwise a predictor with large numbers dominates the distance.",
+    "Only the predictors are changed."))
+```
+:::::

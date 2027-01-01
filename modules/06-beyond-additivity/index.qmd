@@ -1,0 +1,120 @@
+---
+title: "Module 6: Beyond additivity"
+engine: knitr
+webr:
+  packages: ["rpart", "randomForest"]
+format:
+  live-html:
+    toc: false
+    fig-cap-location: margin
+  # Printable notes (index.pdf), linked from the page
+  typst:
+    papersize: a4
+    margin: {x: 2cm, y: 2cm}
+    fontsize: 10.5pt
+    toc: true
+    toc-depth: 2
+    fig-cap-location: bottom
+    filters: [../../_pdf/mlb-pdf.lua]
+---
+
+{{< include ../../_extensions/r-wasm/live/_knitr.qmd >}}
+
+```{r}
+#| label: setup
+#| include: false
+source(file.path(Sys.getenv("QUARTO_PROJECT_DIR", "../.."), "_setup.R"))
+```
+
+<!-- The interactive picture at the top of the web page. The drawing is START[6] in design/widgets.js. -->
+::: {.opening-picture alt="A plane of patients split into rectangles by a classification tree."}
+A tree cuts the plane with straight lines, one question at a time. Move right to let it ask more questions. At first the rectangles find the [**cases**]{.co}; then they start to memorise them.
+:::
+
+::::: {.week-plan}
+
+:::: {.plan-objectives}
+## Learning objectives
+
+By the end of this module you should be able to:
+
+1. Grow, read and prune regression and classification trees
+2. Explain how bagging and random forests reduce variance, and use the out-of-bag error
+3. Explain how boosting learns slowly from its mistakes, and tune it
+4. Explain the margin, support vectors and kernels in a support vector machine
+5. Compare these methods fairly with simpler ones
+
+::::
+
+:::: {.plan-activities}
+## Activities
+
+| | Activity | Where | Objectives |
+|-|----------|-------|:----------:|
+| ☐ | Predict with a series of yes or no questions | [6.1](regression-trees.qmd) | 1 |
+| ☐ | Gini index, entropy and pruning | [6.2](classification-trees.qmd) | 1 |
+| ☐ | Average many trees | [6.3](bagging.qmd) | 2 |
+| ☐ | Make the trees less alike | [6.4](random-forests.qmd) | 2 |
+| ☐ | Learn from the errors, slowly | [6.5](boosting.qmd) | 3 |
+| ☐ | Find the widest margin | [6.6](svm.qmd) | 4 |
+| ☐ | Practice and homework on trees, ensembles and support vector machines | [6.7](exercises.qmd) | All |
+
+::::
+
+:::::
+
+::: {.column-margin}
+**Readings.** *An Introduction to Statistical Learning* (1st edition): 8.1.1 for 6.1; 8.1.2–8.1.4 for 6.2; 8.2.1 for 6.3; 8.2.2 for 6.4; 8.2.3 for 6.5; 9.1–9.4 for 6.6. The book is [free online](https://www.statlearning.com/s/ISLRSeventhPrinting.pdf).
+:::
+
+::: {.content-visible when-format="html"}
+## The notes for this module {.unnumbered}
+
+::: {.subpage-list}
+1. [**6.1** Regression trees](regression-trees.qmd)
+2. [**6.2** Classification trees](classification-trees.qmd)
+3. [**6.3** Bagging](bagging.qmd)
+4. [**6.4** Random forests](random-forests.qmd)
+5. [**6.5** Boosting](boosting.qmd)
+6. [**6.6** Support vector machines](svm.qmd)
+7. [**6.7** Exercises and homework](exercises.qmd)
+:::
+:::
+
+<!-- The PDF (index.pdf) is the whole module in one document: -->
+::: {.content-visible when-format="typst"}
+## 6.1 Regression trees {#regression-trees}
+
+{{< include _regression-trees.qmd >}}
+
+## 6.2 Classification trees {#classification-trees}
+
+{{< include _classification-trees.qmd >}}
+
+## 6.3 Bagging {#bagging}
+
+{{< include _bagging.qmd >}}
+
+## 6.4 Random forests {#random-forests}
+
+{{< include _random-forests.qmd >}}
+
+## 6.5 Boosting {#boosting}
+
+{{< include _boosting.qmd >}}
+
+## 6.6 Support vector machines {#svm}
+
+{{< include _svm.qmd >}}
+
+## 6.7 Exercises and homework {#exercises}
+
+{{< include _exercises.qmd >}}
+
+```{r}
+#| echo: false
+#| results: asis
+# PDF appendix: quick-check answers and the data dictionaries
+dataset_modals()
+```
+:::

@@ -1,0 +1,148 @@
+<!-- Section 6.2. Included by classification-trees.qmd (web page) and index.qmd (PDF notes). -->
+
+::: {.key-idea}
+A classification tree works in the same way, but each leaf predicts its most common category. It looks for splits that make the groups **pure**, and it measures purity with the Gini index or the entropy.
+:::
+
+The RSS makes no sense for categories. Let $\hat p_{mk}$ be the proportion of people of category $k$ in node $m$. Three ways to measure how mixed a node is:
+
+| Measure | Formula | Two categories, half and half |
+|---|---|---|
+| Misclassification error | $1 - \max_k \hat p_{mk}$ | 0.5 |
+| Gini index | $\sum_k \hat p_{mk}(1 - \hat p_{mk})$ | 0.5 |
+| Entropy | $-\sum_k \hat p_{mk}\log \hat p_{mk}$ | 0.69 |
+
+All three are zero when everyone in the node belongs to the same category, and largest when the categories are equally mixed.
+
+::: {.column-margin}
+**Reading:** ISLR, sections 8.1.2 to 8.1.4.
+:::
+
+```{r}
+#| label: fig-gini
+#| fig-cap: "The three measures for two categories, against the proportion in the first one. The entropy is divided by 2 log 2, so that all the curves reach 0.5."
+#| fig-alt: "Three curves that are zero at 0 and 1 and highest at one half. The misclassification error is a triangle, the other two are rounded."
+#| fig-height: 3.6
+p <- seq(0.001, 0.999, 0.001)
+d <- rbind(data.frame(p, v = pmin(p, 1 - p), m = "Misclassification"),
+           data.frame(p, v = 2 * p * (1 - p), m = "Gini index"),
+           data.frame(p, v = -(p * log(p) + (1 - p) * log(1 - p)) / (2 * log(2)), m = "Entropy (scaled)"))
+ggplot(d, aes(p, v, colour = m)) + geom_line(linewidth = 1) +
+  scale_colour_manual(values = c(mlb_orange, mlb_blue, mlb_green)) +
+  labs(x = "Proportion in the first category", y = "Impurity", colour = NULL)
+```
+
+To *grow* a tree we use the Gini index or the entropy, because they reward a split that makes one of the groups purer even when the predicted category does not change. To *prune* it, the misclassification error is also reasonable if the aim is to classify well.
+
+### One split by hand
+
+A node has 100 people, 40 with the disease. A split sends 50 to the left, 35 of them with the disease, and 50 to the right, 5 with the disease.
+
+```{r}
+#| label: gini
+#| run-me: true
+gini <- function(p) 2 * p * (1 - p)                # two categories
+before <- gini(40 / 100)
+after  <- 50/100 * gini(35 / 50) + 50/100 * gini(5 / 50)   # weighted by the size
+c(before = before, after = after, gain = before - after)
+```
+
+The tree tries all the predictors and cut-points, and takes the split with the largest gain.
+
+### Example: coronary heart disease
+
+```{r}
+#| label: ctree
+#| run-me: true
+library(rpart)
+library(rpart.plot)
+heart <- read.csv("https://raw.githubusercontent.com/atpinto/MLB/main/data/SA_heart.csv")
+heart <- heart[, names(heart) != "id"]
+heart$chd <- factor(ifelse(heart$chd == 1, "yes", "no"), levels = c("yes", "no"))
+
+set.seed(1974)
+big  <- rpart(chd ~ ., data = heart, control = rpart.control(cp = 0.005))
+round(big$cptable, 3)
+tree <- rpart::prune(big, cp = 0.02)
+rpart.plot(tree, extra = 104, box.palette = "OrBu", roundint = FALSE)
+```
+
+Each box shows the predicted category, the proportion in each category, and the percentage of all the men who are there. Follow the questions from the top. Notice that the questions after the first one are not the same on the two sides: that is an interaction.
+
+::: {.callout-note}
+## Two settings of `rpart()`
+
+`parms = list(split = "information")` uses the entropy in place of the Gini index, and the trees are usually similar. `parms = list(loss = ...)` makes one kind of mistake more costly than the other, which is useful when missing a case is worse than a false alarm.
+:::
+
+### With a framework
+
+::: {.panel-tabset group="framework"}
+## caret
+
+```{r}
+#| label: ctree-caret
+#| run-me: slow
+library(caret)
+set.seed(1974)
+fit <- train(chd ~ ., data = heart, method = "rpart", metric = "ROC",
+             tuneGrid  = data.frame(cp = c(0.002, 0.005, 0.01, 0.02, 0.03, 0.05, 0.1)),
+             trControl = trainControl(method = "repeatedcv", number = 10, repeats = 5,
+                                      classProbs = TRUE, summaryFunction = twoClassSummary))
+fit$results[, c("cp", "ROC", "Sens", "Spec")]
+```
+
+## tidymodels
+
+```{r}
+#| label: ctree-tidy
+#| run-me: slow
+library(tidymodels)
+set.seed(1974)
+folds <- vfold_cv(heart, v = 10, repeats = 5, strata = chd)
+tree_spec <- decision_tree(cost_complexity = tune()) |>
+  set_engine("rpart") |> set_mode("classification")
+res <- workflow(chd ~ ., tree_spec) |>
+  tune_grid(folds, metrics = metric_set(roc_auc, sens, spec),
+            grid = tibble(cost_complexity = c(0.002, 0.005, 0.01, 0.02, 0.03, 0.05, 0.1)))
+collect_metrics(res) |> select(cost_complexity, .metric, mean) |>
+  pivot_wider(names_from = .metric, values_from = mean)
+```
+:::
+
+### Good and bad
+
+**Good:** a small tree is the easiest model to explain to a patient or a clinician. It handles categorical predictors, interactions and missing values, and the units don't matter.
+
+**Bad:** it does not predict as well as other methods, and it is **unstable**. Grow the tree in two halves of the same data and you may get two different stories:
+
+```{r}
+#| label: fig-unstable
+#| fig-cap: "Trees grown with two random halves of the same 462 men."
+#| fig-alt: "Two trees side by side, with different questions."
+#| fig-width: 10
+#| fig-height: 4
+set.seed(1974)
+half <- sample(nrow(heart), nrow(heart) / 2)
+par(mfrow = c(1, 2))
+for (i in list(half, -half))
+  rpart.plot::rpart.plot(rpart::rpart(chd ~ ., data = heart[i, ], control = rpart::rpart.control(cp = 0.03)),
+                         extra = 104, box.palette = "OrBu", roundint = FALSE)
+```
+
+That is high variance. The next three sections turn this weakness into a strength, by using many trees.
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| quiz: true
+ask_num("A node has 8 people with the disease and 2 without. What is its Gini index, p₁(1 − p₁) + p₂(1 − p₂)?", 0.32, 0.001, "0.8 × 0.2 + 0.2 × 0.8 = 0.32.")
+ask("When is the entropy of a node equal to zero?",
+  c("When the categories are equally common", answer = "When everyone is in the same category", "Never"),
+  c("That is where it is largest.", "A pure node has no uncertainty.", "It is zero in a pure node."))
+ask("The left side of a tree asks about age and the right side about tobacco. What does this show?",
+  c("The tree is wrong", answer = "An interaction: the effect of a predictor depends on the group you are in", "Age and tobacco are correlated"),
+  c("It is a normal result.", "No need to specify it beforehand.", "The tree says nothing directly about that."))
+```
+:::::

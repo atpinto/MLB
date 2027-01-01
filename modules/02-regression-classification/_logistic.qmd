@@ -1,0 +1,142 @@
+<!-- Section 2.3. Included by logistic.qmd (web page) and index.qmd (PDF notes). -->
+
+::: {.key-idea}
+Logistic regression predicts the **probability** of an event from a weighted sum of the predictors. To classify, we choose a cut-off for that probability. The model and the cut-off are two separate decisions.
+:::
+
+{{< video https://www.youtube.com/embed/bTlBFao6NFQ title="Logistic regression" aspect-ratio="16x9" >}}
+
+When the outcome is binary, coded 1 for the event and 0 otherwise, we want to predict $p(X) = P(Y = 1 \mid X)$. A straight line won't do: it gives values below 0 and above 1. Logistic regression passes the line through an S-shaped function that stays between 0 and 1:
+
+$$p(X) = \frac{e^{\beta_0 + \beta_1 X_1 + \dots + \beta_p X_p}}{1 + e^{\beta_0 + \beta_1 X_1 + \dots + \beta_p X_p}}.$$
+
+The same model can be written on the scale of the log-odds, where it is linear:
+
+$$\log\left(\frac{p(X)}{1 - p(X)}\right) = \beta_0 + \beta_1 X_1 + \dots + \beta_p X_p.$$
+
+The coefficients are estimated by maximum likelihood. $e^{\beta_j}$ is the odds ratio for an increase of one unit in $X_j$ with the other predictors fixed.
+
+::: {.column-margin}
+**Reading:** ISLR, sections 4.1 to 4.3.
+:::
+
+### Example: serious bacterial infection
+
+Most children with a fever have a viral infection that gets better by itself. A few have a serious bacterial infection (SBI) that needs antibiotics. The data in `r dataset("SBI")` have 2348 children with fever, and four simple measurements: age, white cell count (WCC), C-reactive protein (CRP) and procalcitonin (PCT). We start with CRP alone.
+
+```{r}
+#| label: sbi-crp
+#| run-me: true
+sbi <- read.csv("https://raw.githubusercontent.com/atpinto/MLB/main/data/SBI.csv")
+sbi$y <- ifelse(sbi$sbi == "NotApplicable", 0, 1)     # 1 = any serious infection
+table(sbi$y)
+
+model1 <- glm(y ~ crp, family = binomial, data = sbi)
+summary(model1)$coefficients
+exp(10 * coef(model1)["crp"])                          # odds ratio for 10 units of CRP
+```
+
+```{r}
+#| label: fig-sbi
+#| fig-cap: "Probability of a serious bacterial infection against CRP. Each tick is a child: with an infection at the top, without at the bottom. The dots are the proportion with infection in ten groups of CRP."
+#| fig-alt: "An S-shaped curve that rises from about 0.15 to nearly 1 as CRP increases, with ten dots close to the curve."
+sbi$dec <- cut(sbi$crp, unique(quantile(sbi$crp, 0:10 / 10)), include.lowest = TRUE)
+pts <- aggregate(cbind(crp, y) ~ dec, data = sbi, FUN = mean)
+g <- data.frame(crp = seq(0, 430, 1)); g$p <- predict(model1, g, type = "response")
+ggplot(sbi, aes(crp, y)) +
+  geom_point(shape = 124, alpha = 0.25, size = 3, colour = mlb_blue) +
+  geom_line(data = g, aes(y = p), colour = mlb_orange, linewidth = 1) +
+  geom_point(data = pts, size = 2.5, colour = "black") +
+  labs(x = "CRP (mg/L)", y = "Probability of infection")
+```
+
+::: {.say-it}
+**Write:** The odds of a serious bacterial infection were `r num(exp(10 * coef(model1)[2]), 2)` times as high for each extra 10 mg/L of CRP.
+
+**Not:** The risk of infection was `r num(exp(10 * coef(model1)[2]), 2)` times as high. Odds and risks are different when the event is common.
+:::
+
+### From probability to classification
+
+With four predictors, each child gets a predicted probability. To turn it into a yes or no we need a cut-off. With a cut-off of 0.5, we predict an infection when the probability is above one half.
+
+```{r}
+#| label: sbi-classify
+#| run-me: true
+model2 <- glm(y ~ age + wcc + crp + pct, family = binomial, data = sbi)
+round(exp(coef(model2)), 3)                            # odds ratios
+
+p <- predict(model2, type = "response")                # predicted probabilities
+summary(p)
+table(predicted = ifelse(p > 0.5, "SBI", "no SBI"), observed = sbi$sbi != "NotApplicable")
+```
+
+Look at the table. The model finds few of the infected children (the column `TRUE`), because few children have a probability above 0.5. Nothing is wrong with the model. The cut-off of 0.5 treats a missed infection as no worse than an unnecessary test, which is not how a paediatrician sees it. The next section is about this choice.
+
+### With a framework
+
+Classification in both frameworks needs the outcome as a **factor**. Be careful with the order of its levels: caret and tidymodels treat the *first* level as the event of interest when they calculate measures such as sensitivity.
+
+::: {.panel-tabset group="framework"}
+## caret
+
+```{r}
+#| label: logit-caret
+#| run-me: slow
+library(caret)
+sbi$infection <- factor(ifelse(sbi$y == 1, "yes", "no"), levels = c("yes", "no"))
+
+set.seed(1974)
+ctrl <- trainControl(method = "cv", number = 10,
+                     classProbs = TRUE,                  # keep the probabilities
+                     summaryFunction = twoClassSummary)  # AUC, sensitivity, specificity
+fit <- train(infection ~ age + wcc + crp + pct, data = sbi,
+             method = "glm", family = binomial,
+             metric = "ROC", trControl = ctrl)
+fit$results
+predict(fit, newdata = sbi[1:3, ], type = "prob")
+```
+
+## tidymodels
+
+```{r}
+#| label: logit-tidy
+#| run-me: slow
+library(tidymodels)
+sbi$infection <- factor(ifelse(sbi$y == 1, "yes", "no"), levels = c("yes", "no"))
+
+set.seed(1974)
+folds <- vfold_cv(sbi, v = 10, strata = infection)
+wf <- workflow() |>
+  add_formula(infection ~ age + wcc + crp + pct) |>
+  add_model(logistic_reg())
+fit_resamples(wf, folds, metrics = metric_set(roc_auc, sens, spec)) |>
+  collect_metrics()
+
+fit(wf, data = sbi) |> predict(new_data = sbi[1:3, ], type = "prob")
+```
+:::
+
+::: {.callout-note}
+## The sign of the coefficients
+
+`glm()` models the *second* level of a factor. With `levels = c("yes", "no")` the fitted model is for "no", so its coefficients have the opposite sign. The predicted probabilities are labelled correctly in both frameworks, so this only matters if you read the coefficients.
+:::
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| quiz: true
+ask_num("A logistic regression gives a log-odds of 0 for a patient. What is the predicted probability?", 0.5, 0.001,
+  "Log-odds 0 means odds of 1, so the probability is 1/(1 + 1) = 0.5.")
+ask("Why not use linear regression for a binary outcome coded 0 and 1?",
+  c("It can't be fitted", answer = "Its predictions can fall below 0 or above 1", "Its coefficients can't be interpreted"),
+  c("It can be fitted without problems.", "A straight line has no limits; a probability has.",
+    "They can, as differences in probability."))
+ask("You lower the cut-off from 0.5 to 0.2. What happens?",
+  c(answer = "More children are classified as infected", "Fewer children are classified as infected", "The predicted probabilities change"),
+  c("Everyone with a probability above 0.2 now counts as positive.", "A lower cut-off is easier to pass.",
+    "The model does not change, only the classification."))
+```
+:::::

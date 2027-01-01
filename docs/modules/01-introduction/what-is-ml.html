@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>1.1 What is machine learning? | MLB</title>
+<meta name="generator" content="Quarto, MLB design">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="../../images/favicon.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=IBM+Plex+Sans:wght@400;500;600&family=Spectral:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css"><link rel="stylesheet" href="../../design/style.css"></head>
+<body data-root="../../" data-n="1" data-page="what-is-ml">
+<div class="bar pad"><a class="logo" href="../../index.html" aria-label="Unit home"><img src="../../images/bca-logo.png" width="440" height="435" alt="Biostatistics Collaboration of Australia"></a><button class="menu" id="menu"><i></i>Modules</button><nav aria-label="Sections in this module"><a href="index.html">Overview</a><a href="what-is-ml.html" class="on" aria-current="page">1.1 The basics</a><a href="accuracy.html">1.2 Model accuracy</a><a href="workflow.html">1.3 First analysis</a><a href="exercises.html">1.4 Exercises</a></nav><div class="seg" id="lang" role="group" aria-label="R framework shown in the code"><button data-k="caret" aria-pressed="true">caret</button><button data-k="tidymodels" aria-pressed="false">tidymodels</button></div></div>
+<dialog class="draw" id="dlg" aria-label="All modules"><header><strong>Machine Learning for Biostatistics</strong><button id="shut">Close</button></header><div class="find"><label for="find">Search the notes</label><input type="search" id="find" autocomplete="off"><div id="found" aria-live="polite"></div></div><ol id="mods"><li><a href="../../index.html"><b></b><span>Unit home</span></a></li><li><a href="../../modules/01-introduction/index.html" class="on"><b>1</b><span>Introduction to machine learning</span></a></li><li><a href="../../modules/02-regression-classification/index.html"><b>2</b><span>Regression and classification</span></a></li><li><a href="../../modules/03-resampling/index.html"><b>3</b><span>Resampling methods</span></a></li><li><a href="../../modules/04-regularisation/index.html"><b>4</b><span>Regularisation and model selection</span></a></li><li><a href="../../modules/05-beyond-linearity/index.html"><b>5</b><span>Beyond linearity</span></a></li><li><a href="../../modules/06-beyond-additivity/index.html"><b>6</b><span>Beyond additivity</span></a></li><li><a href="../../modules/07-unsupervised/index.html"><b>7</b><span>Unsupervised learning</span></a></li><li><a href="../../modules/08-neural-networks/index.html"><b>8</b><span>Neural networks and deep learning</span></a></li><li><a href="../../modules/09-elective/index.html"><b>9</b><span>Elective topic</span></a></li></ol></dialog>
+<dialog class="pop" id="zoom" aria-label="Enlarged figure"><header><strong>Figure</strong><button data-close>Close</button></header><div class="pb"></div></dialog>
+<main>
+<section class="s pad" id="what-is-ml"><div class="crumb"><a href="index.html">Module 1: Introduction to machine learning</a><div class="get"><a class="btn nx" href="index.pdf">Download the notes (PDF)</a></div></div><div class="sh"><h2><small>1.1</small>What is machine learning?</h2><div class="key"><p>Machine learning uses data to find a rule. In <strong>supervised</strong> learning the rule predicts an outcome from other variables. In <strong>unsupervised</strong> learning there is no outcome, and the rule describes structure, such as groups of similar patients.</p></div></div><div class="row"><div class="tx"><p>Here are three questions from health research:</p><ul>
+<li>A child arrives at the emergency department with a fever. How likely is a serious bacterial infection, given age, white cell count and C-reactive protein (CRP)?</li>
+<li>What bone mineral density would we expect in a woman of 70 who weighs 60 kg?</li>
+<li>Do patients with asthma fall into distinct types, with different symptoms and triggers?</li>
+</ul><p>The first two have an outcome that we want to predict: infection, and bone density. To learn the rule we need data in which the outcome is <strong>known</strong>. That is supervised learning. The third has no outcome. We don’t know the types, or even how many there are. That is unsupervised learning.</p></div></div><div class="row r2"><div class="tx stackd0"><h3 id="some-vocabulary">Some vocabulary</h3><p>Machine learning grew up in computer science and statistics at the same time, so many things have two names.</p><div class="readb"><b>Reading</b><p>ISLR, section 2.1.</p></div></div><div class="stackd"><div class="scroll"><table>
+
+<thead>
+<tr>
+<th>In statistics</th>
+<th>In machine learning</th>
+<th>In these notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Outcome, dependent variable</td>
+<td>Output, target, label</td>
+<td><span class="math inline">\(Y\)</span></td>
+</tr>
+<tr>
+<td>Covariate, independent variable</td>
+<td>Input, feature, predictor</td>
+<td><span class="math inline">\(X_1, \dots, X_p\)</span></td>
+</tr>
+<tr>
+<td>Observation</td>
+<td>Example, instance</td>
+<td>row <span class="math inline">\(i\)</span>, from <span class="math inline">\(1\)</span> to <span class="math inline">\(n\)</span></td>
+</tr>
+<tr>
+<td>Fitting, estimating</td>
+<td>Training, learning</td>
+<td></td>
+</tr>
+<tr>
+<td>Data used to fit the model</td>
+<td>Training data</td>
+<td></td>
+</tr>
+</tbody>
+</table></div></div></div><div class="row"><div class="tx txw"><h3 id="the-supervised-learning-problem">The supervised learning problem</h3><p>We assume that the outcome and the predictors are related by</p><p><span class="math display">\[Y = f(X_1, \dots, X_p) + \varepsilon,\]</span></p><p>where <span class="math inline">\(f\)</span> is an unknown function and <span class="math inline">\(\varepsilon\)</span> is an error with mean zero that does not depend on the predictors. Supervised learning is a collection of ways to estimate <span class="math inline">\(f\)</span>. We call the estimate <span class="math inline">\(\hat f\)</span>, and the prediction for a person with predictors <span class="math inline">\(x\)</span> is <span class="math inline">\(\hat y = \hat f(x)\)</span>.</p><p>The outcome decides the type of problem:</p><ul>
+<li><strong>Regression</strong>: the outcome is a number, such as bone mineral density or length of stay.</li>
+<li><strong>Classification</strong>: the outcome is a category, such as infection or no infection.</li>
+</ul><p>Logistic regression, despite its name, is mostly used for classification in machine learning: it predicts the probability of a category.</p></div></div><div class="row r2"><div class="tx stackd0"><h3 id="prediction-or-inference">Prediction or inference?</h3><p>There are two reasons to estimate <span class="math inline">\(f\)</span>.</p><p><strong>Prediction.</strong> We want <span class="math inline">\(\hat y\)</span> to be close to <span class="math inline">\(y\)</span> for people whose outcome we don’t know yet. We may not mind what <span class="math inline">\(\hat f\)</span> looks like inside.</p><p><strong>Inference.</strong> We want to understand how <span class="math inline">\(Y\)</span> changes with each predictor: which ones matter, in which direction, and by how much. Then the form of <span class="math inline">\(\hat f\)</span> matters a great deal.</p><p>Most of this unit is about prediction. The two goals often pull in different directions, because the most flexible methods are usually the hardest to interpret.</p></div><div class="stackd"><figure class="fig" id="fig-flex"><div class="wh"><button class="zoom" aria-label="Enlarge figure"><img alt="Two scatter plots of FEV against age, one with a straight line and one with a smooth curve." height="880" loading="lazy" src="what-is-ml_files/figure-html/fig-flex-1.png" width="1980"/></button></div><figcaption><strong>Figure 1.1</strong> Two estimates of the same relationship between age and forced expiratory volume (FEV) in 654 children and adolescents. Left: a straight line, which is easy to describe. Right: a flexible curve, which follows the data more closely but has no simple summary.</figcaption><details class="src"><summary>Code for this figure</summary><pre tabindex="0">fev &lt;- read.csv("https://raw.githubusercontent.com/atpinto/MLB/main/data/FEV.csv")
+d &lt;- rbind(transform(fev, type = "Straight line"), transform(fev, type = "Flexible curve"))
+d$type &lt;- factor(d$type, levels = c("Straight line", "Flexible curve"))
+ggplot(d, aes(age, fev)) +
+  geom_point(colour = mlb_grey, alpha = 0.4, size = 1) +
+  geom_smooth(data = subset(d, type == "Straight line"), method = "lm", formula = y ~ x,
+              se = FALSE, colour = mlb_blue) +
+  geom_smooth(data = subset(d, type == "Flexible curve"), method = "loess", formula = y ~ x,
+              span = 0.35, se = FALSE, colour = mlb_orange) +
+  facet_wrap(~type) + labs(x = "Age (years)", y = "FEV (L)")</pre></details></figure></div></div><div class="row"><div class="tx"><p>The data are in <button class="chip" data-dlg="ds-FEV">FEV.csv</button>. Click the name of a dataset to see its description.</p></div></div><div class="row r2"><div class="tx stackd0"><h3 id="parametric-and-non-parametric-methods">Parametric and non-parametric methods</h3><p>A <strong>parametric</strong> method starts by choosing the form of <span class="math inline">\(f\)</span>. Linear regression assumes that <span class="math inline">\(f(x) = \beta_0 + \beta_1 x_1 + \dots + \beta_p x_p\)</span>, so the problem shrinks to estimating <span class="math inline">\(p + 1\)</span> numbers. That needs little data, but if the assumed form is far from the truth the predictions will be poor.</p><p>A <strong>non-parametric</strong> method makes no such choice. K nearest neighbours, which you will meet in Module 2, predicts with the average outcome of the most similar people. It can follow any shape, but it needs many more observations.</p></div><div class="stackd"><div class="warn"><b>Watch out: a good prediction is not a causal effect</b><p>A model can predict well with variables that cause nothing. Carrying a lighter predicts lung cancer. Changing a predictor in the model tells you how the <em>prediction</em> changes, not what would happen to a patient if you intervened.</p></div></div></div><div class="qc" data-qs><h3>Quick check</h3><div class="qs"><div class="q" data-i="0"><p>A hospital wants to group its patients with diabetes by their pattern of visits, with no groups defined in advance. What kind of problem is this?</p><label data-ok="0" data-k="1"><input type="radio" name="q1-1" value="1"><span>Supervised learning, classification</span></label><label data-ok="0" data-k="2"><input type="radio" name="q1-1" value="2"><span>Supervised learning, regression</span></label><label data-ok="1" data-k="3"><input type="radio" name="q1-1" value="3"><span>Unsupervised learning</span></label><template><span data-k="1">Classification needs categories that are already known for the training data.</span><span data-k="2">There is no numeric outcome to predict.</span><span data-k="3">No outcome is recorded: the groups are to be discovered.</span></template><div class="why" aria-live="polite"></div></div><div class="q" data-i="1"><p>A model predicts the number of days until discharge from age, diagnosis and blood tests. What kind of problem is this?</p><label data-ok="1" data-k="1"><input type="radio" name="q1-2" value="1"><span>Regression</span></label><label data-ok="0" data-k="2"><input type="radio" name="q1-2" value="2"><span>Classification</span></label><label data-ok="0" data-k="3"><input type="radio" name="q1-2" value="3"><span>Unsupervised learning</span></label><template><span data-k="1">The outcome is a number.</span><span data-k="2">The outcome would have to be a category, such as discharged within 7 days or not.</span><span data-k="3">The outcome, the number of days, is known in the training data.</span></template><div class="why" aria-live="polite"></div></div><div class="q" data-i="2"><p>Which is an advantage of a parametric method such as linear regression?</p><label data-ok="0" data-k="1"><input type="radio" name="q1-3" value="1"><span>It can follow any shape</span></label><label data-ok="1" data-k="2"><input type="radio" name="q1-3" value="2"><span>It needs fewer observations, because only a few numbers are estimated</span></label><label data-ok="0" data-k="3"><input type="radio" name="q1-3" value="3"><span>It is never biased</span></label><template><span data-k="1">It can only follow the form that was chosen.</span><span data-k="2">Choosing the form of f first reduces the problem to a few parameters.</span><span data-k="3">It is biased if the chosen form is wrong.</span></template><div class="why" aria-live="polite"></div></div></div></div><nav class="pager" aria-label="Previous and next page"><a class="pv" href="index.html"><small>Previous</small>Module 1: Introduction to machine learning</a><a class="nt" href="accuracy.html"><small>Next</small>1.2 How good is a model?</a></nav></section><dialog class="pop" id="ds-FEV"><header><strong>Lung function in children and adolescents</strong><button data-close>Close</button></header><div class="pb"><p><strong>File:</strong> <code>FEV.csv</code><br/>
+<strong>Dimensions:</strong> 654 rows × 6 columns</p>
+<h3 class="anchored">Description</h3>
+<p>Forced expiratory volume in one second (FEV, in litres) of 654 children and
+adolescents aged 3 to 19, seen in the Boston area in the 1970s, with their age,
+height, sex and smoking status. A classic teaching dataset (Rosner,
+<em>Fundamentals of Biostatistics</em>): smokers have a higher mean FEV because they
+are older and taller.</p>
+<h3 class="anchored">Data dictionary</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Description</th>
+<th>Type / values</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>id</td>
+<td>Subject ID</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>age</td>
+<td>Age (years)</td>
+<td>numeric, 3–19</td>
+</tr>
+<tr>
+<td>fev</td>
+<td>Forced expiratory volume in one second (L)</td>
+<td>numeric, 0.79–5.79</td>
+</tr>
+<tr>
+<td>height</td>
+<td>Height (inches)</td>
+<td>numeric, 46–74</td>
+</tr>
+<tr>
+<td>sex</td>
+<td>Sex</td>
+<td>female, male</td>
+</tr>
+<tr>
+<td>smoke</td>
+<td>Smoking status</td>
+<td>current smoker, non-current smoker</td>
+</tr>
+</tbody>
+</table></div></div></dialog>
+</main>
+<footer class="pad">Machine Learning for Biostatistics · <a href="https://profiles.sydney.edu.au/armando.teixeira-pinto">Teixeira-Pinto A</a></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script src="../../design/lib.js"></script><script src="../../design/app.js"></script>
+</body></html>

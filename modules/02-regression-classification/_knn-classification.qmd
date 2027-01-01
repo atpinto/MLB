@@ -1,0 +1,121 @@
+<!-- Section 2.6. Included by knn-classification.qmd (web page) and index.qmd (PDF notes). -->
+
+::: {.key-idea}
+For classification, KNN takes a vote: find the K most similar people and predict the category that is most common among them. The proportion of neighbours in each category estimates its probability.
+:::
+
+{{< video https://www.youtube.com/embed/LZWUF7LkkHM title="K nearest neighbours classification" aspect-ratio="16x9" >}}
+
+The idea is the same as in regression. Let $\mathcal N_0$ be the $K$ people in the training data closest to $x_0$. The estimated probability of category $j$ is the proportion of them in that category,
+
+$$\widehat{P}(Y = j \mid X = x_0) = \frac{1}{K}\sum_{i \in \mathcal N_0} I(y_i = j),$$
+
+and we predict the category with the largest probability.
+
+::: {.column-margin}
+**Reading:** ISLR, section 2.2.3.
+:::
+
+If we knew the true probabilities, the best possible rule would be to choose the most likely category for each $x$. It is called the **Bayes classifier**, and its error rate is the lowest that any method can reach. KNN is a direct attempt to imitate it.
+
+::: {.interactive widget="knnk" title="Choose the number of neighbours"}
+:::
+
+Move K and look at the two errors. With K = 1 the training error is zero, because each person is their own nearest neighbour. The error in new patients is lowest somewhere in the middle. With a very large K almost everyone gets the same answer.
+
+### Example: hip fractures
+
+We classify the people in `r dataset("bmd")` into fracture or no fracture, with age and BMD. The function `knn()` in the package `class` does not standardise the predictors, so we do it with `scale()`.
+
+```{r}
+#| label: knn-class
+#| run-me: true
+library(class)
+bmd <- read.csv("https://raw.githubusercontent.com/atpinto/MLB/main/data/bmd.csv")
+X <- scale(bmd[, c("age", "bmd")])            # mean 0 and standard deviation 1
+
+set.seed(1974)                                # ties are broken at random
+pred <- knn(train = X, test = X, cl = bmd$fracture, k = 10)
+table(predicted = pred, observed = bmd$fracture)
+mean(pred != bmd$fracture)                    # error in the training data
+
+# leave-one-out: each person is predicted from the others
+pred_cv <- knn.cv(train = X, cl = bmd$fracture, k = 10)
+mean(pred_cv != bmd$fracture)
+```
+
+The second error is the honest one.
+
+### Choosing K
+
+::: {.panel-tabset group="framework"}
+## caret
+
+```{r}
+#| label: knncl-caret
+#| run-me: slow
+library(caret)
+bmd$hip <- factor(ifelse(bmd$fracture == "fracture", "yes", "no"), levels = c("yes", "no"))
+set.seed(1974)
+fit <- train(hip ~ age + sex + bmd, data = bmd,
+             method = "knn", preProcess = c("center", "scale"),
+             metric = "ROC", tuneGrid = data.frame(k = c(1, 3, 5, 9, 15, 21, 31, 45)),
+             trControl = trainControl(method = "cv", number = 10, classProbs = TRUE,
+                                      summaryFunction = twoClassSummary))
+fit$results[, 1:4]
+plot(fit)
+```
+
+## tidymodels
+
+```{r}
+#| label: knncl-tidy
+#| run-me: slow
+library(tidymodels)
+bmd$hip <- factor(ifelse(bmd$fracture == "fracture", "yes", "no"), levels = c("yes", "no"))
+set.seed(1974)
+folds <- vfold_cv(bmd, v = 10, strata = hip)
+rec <- recipe(hip ~ age + sex + bmd, data = bmd) |>
+  step_dummy(all_nominal_predictors()) |>
+  step_normalize(all_predictors())
+knn_spec <- nearest_neighbor(neighbors = tune(), weight_func = "rectangular") |>
+  set_mode("classification")
+res <- workflow(rec, knn_spec) |>
+  tune_grid(folds, grid = tibble(neighbors = c(1, 3, 5, 9, 15, 21, 31, 45)),
+            metrics = metric_set(roc_auc))
+collect_metrics(res) |> select(neighbors, mean, std_err)
+autoplot(res)
+```
+:::
+
+::: {.callout-warning}
+## Rare events
+
+KNN chooses the majority. If only 5% of patients have the event, most neighbourhoods have no majority of events, and the classifier says "no" to nearly everyone. Use the estimated probabilities with a suitable cut-off, and judge the model with the AUC or with sensitivity and specificity, not with accuracy.
+:::
+
+### Which classifier?
+
+| Method | Boundary | Assumes | Gives a formula? |
+|---|---|---|---|
+| Logistic regression | Straight line | Log-odds linear in the predictors | Yes |
+| LDA | Straight line | Normal predictors, same variances | Yes |
+| QDA | Quadratic curve | Normal predictors | Yes |
+| KNN | Any shape | Similar people have similar outcomes | No |
+
+If the true boundary is close to straight, the first two win. If it is very irregular and there are many observations, KNN can do better. We can't know in advance, so we compare them with cross-validation.
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| quiz: true
+ask_num("Among the 9 nearest neighbours of a patient, 6 have the disease. What probability of disease does KNN estimate? Give 2 decimals.", 0.67, 0.005, "6/9 = 0.67.")
+ask("Your KNN classifier has an error of 0% in the training data. What is K, most likely?",
+  c(answer = "1", "10", "The sample size"),
+  c("Each person is their own nearest neighbour.", "With 10 neighbours some people are outvoted.", "Then everyone gets the most common category."))
+ask("Why is K often chosen to be odd when there are two categories?",
+  c("It makes the boundary smoother", answer = "It avoids ties in the vote", "It lowers the bias"),
+  c("Smoothness depends on the size of K.", "With an odd number of votes for two categories, one always wins.", "Bias depends on the size of K."))
+```
+:::::

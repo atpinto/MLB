@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>2.6 K nearest neighbours classification | MLB</title>
+<meta name="generator" content="Quarto, MLB design">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="../../images/favicon.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=IBM+Plex+Sans:wght@400;500;600&family=Spectral:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css"><link rel="stylesheet" href="../../design/style.css"></head>
+<body data-root="../../" data-n="2" data-page="knn-classification">
+<div class="bar pad"><a class="logo" href="../../index.html" aria-label="Unit home"><img src="../../images/bca-logo.png" width="440" height="435" alt="Biostatistics Collaboration of Australia"></a><button class="menu" id="menu"><i></i>Modules</button><nav aria-label="Sections in this module"><a href="index.html">Overview</a><a href="linear.html">2.1 Linear regression</a><a href="knn-regression.html">2.2 KNN regression</a><a href="logistic.html">2.3 Logistic regression</a><a href="roc.html">2.4 Confusion matrix, ROC</a><a href="lda.html">2.5 LDA and QDA</a><a href="knn-classification.html" class="on" aria-current="page">2.6 KNN classification</a><a href="exercises.html">2.7 Exercises</a></nav><div class="seg" id="lang" role="group" aria-label="R framework shown in the code"><button data-k="caret" aria-pressed="true">caret</button><button data-k="tidymodels" aria-pressed="false">tidymodels</button></div></div>
+<dialog class="draw" id="dlg" aria-label="All modules"><header><strong>Machine Learning for Biostatistics</strong><button id="shut">Close</button></header><div class="find"><label for="find">Search the notes</label><input type="search" id="find" autocomplete="off"><div id="found" aria-live="polite"></div></div><ol id="mods"><li><a href="../../index.html"><b></b><span>Unit home</span></a></li><li><a href="../../modules/01-introduction/index.html"><b>1</b><span>Introduction to machine learning</span></a></li><li><a href="../../modules/02-regression-classification/index.html" class="on"><b>2</b><span>Regression and classification</span></a></li><li><a href="../../modules/03-resampling/index.html"><b>3</b><span>Resampling methods</span></a></li><li><a href="../../modules/04-regularisation/index.html"><b>4</b><span>Regularisation and model selection</span></a></li><li><a href="../../modules/05-beyond-linearity/index.html"><b>5</b><span>Beyond linearity</span></a></li><li><a href="../../modules/06-beyond-additivity/index.html"><b>6</b><span>Beyond additivity</span></a></li><li><a href="../../modules/07-unsupervised/index.html"><b>7</b><span>Unsupervised learning</span></a></li><li><a href="../../modules/08-neural-networks/index.html"><b>8</b><span>Neural networks and deep learning</span></a></li><li><a href="../../modules/09-elective/index.html"><b>9</b><span>Elective topic</span></a></li></ol></dialog>
+<dialog class="pop" id="zoom" aria-label="Enlarged figure"><header><strong>Figure</strong><button data-close>Close</button></header><div class="pb"></div></dialog>
+<main>
+<section class="s pad" id="knn-classification"><div class="crumb"><a href="index.html">Module 2: Regression and classification</a><div class="get"><a class="btn nx" href="index.pdf">Download the notes (PDF)</a></div></div><div class="sh"><h2><small>2.6</small>K nearest neighbours classification</h2><div class="key"><p>For classification, KNN takes a vote: find the K most similar people and predict the category that is most common among them. The proportion of neighbours in each category estimates its probability.</p></div></div><div class="row r2"><div class="tx stackd0"><p>The idea is the same as in regression. Let <span class="math inline">\(\mathcal N_0\)</span> be the <span class="math inline">\(K\)</span> people in the training data closest to <span class="math inline">\(x_0\)</span>. The estimated probability of category <span class="math inline">\(j\)</span> is the proportion of them in that category,</p><p><span class="math display">\[\widehat{P}(Y = j \mid X = x_0) = \frac{1}{K}\sum_{i \in \mathcal N_0} I(y_i = j),\]</span></p><p>and we predict the category with the largest probability.</p><p>If we knew the true probabilities, the best possible rule would be to choose the most likely category for each <span class="math inline">\(x\)</span>. It is called the <strong>Bayes classifier</strong>, and its error rate is the lowest that any method can reach. KNN is a direct attempt to imitate it.</p><div class="readb"><b>Reading</b><p>ISLR, section 2.2.3.</p></div></div><div class="stackd"><figure class="vid"><iframe src="https://www.youtube.com/embed/LZWUF7LkkHM" title="K nearest neighbours classification" loading="lazy" allow="fullscreen; encrypted-media; picture-in-picture" allowfullscreen></iframe><figcaption><strong>K nearest neighbours classification</strong><span>Lecture video</span></figcaption></figure></div></div><div class="row"><div class="try"><header>Try it: Choose the number of neighbours</header><div class="in" data-w="knnk"></div></div></div><div class="row"><div class="tx"><p>Move K and look at the two errors. With K = 1 the training error is zero, because each person is their own nearest neighbour. The error in new patients is lowest somewhere in the middle. With a very large K almost everyone gets the same answer.</p></div></div><div class="row rt"><div class="tx stackd0"><h3 id="example-hip-fractures">Example: hip fractures</h3><p>We classify the people in <button class="chip" data-dlg="ds-bmd">bmd.csv</button> into fracture or no fracture, with age and BMD. The function <code>knn()</code> in the package <code>class</code> does not standardise the predictors, so we do it with <code>scale()</code>.</p></div><div class="stackd"><div class="live"><div class="ex runme"><div class="code"><header><span>R</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="7" aria-label="R code: live example">library(class)
+bmd &lt;- read.csv(&quot;https://raw.githubusercontent.com/atpinto/MLB/main/data/bmd.csv&quot;)
+X &lt;- scale(bmd[, c(&quot;age&quot;, &quot;bmd&quot;)])            # mean 0 and standard deviation 1
+
+set.seed(1974)                                # ties are broken at random
+pred &lt;- knn(train = X, test = X, cl = bmd$fracture, k = 10)
+table(predicted = pred, observed = bmd$fracture)</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0">             observed
+predicted     fracture no fracture
+  fracture          35           8
+  no fracture       15         111
+
+mean(pred != bmd$fracture)                   <i> # error in the training data</i>
+[1] 0.1361
+
+<i># leave-one-out: each person is predicted from the others</i>
+pred_cv &lt;- knn.cv(train = X, cl = bmd$fracture, k = 10)
+mean(pred_cv != bmd$fracture)
+[1] 0.1479</pre></div><template class="su"></template></div></div></div></div><div class="row"><div class="tx"><p>The second error is the honest one.</p></div></div><div class="row rt"><div class="tx stackd0"><h3 id="choosing-k">Choosing K</h3><div class="warn"><b>Watch out: rare events</b><p>KNN chooses the majority. If only 5% of patients have the event, most neighbourhoods have no majority of events, and the classifier says “no” to nearly everyone. Use the estimated probabilities with a suitable cut-off, and judge the model with the AUC or with sensitivity and specificity, not with accuracy.</p></div></div><div class="stackd"><div class="live"><div class="ex runme" data-l="caret"><div class="code"><header><span>caret</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="9" aria-label="R code: live example">library(caret)
+bmd$hip &lt;- factor(ifelse(bmd$fracture == &quot;fracture&quot;, &quot;yes&quot;, &quot;no&quot;), levels = c(&quot;yes&quot;, &quot;no&quot;))
+set.seed(1974)
+fit &lt;- train(hip ~ age + sex + bmd, data = bmd,
+             method = &quot;knn&quot;, preProcess = c(&quot;center&quot;, &quot;scale&quot;),
+             metric = &quot;ROC&quot;, tuneGrid = data.frame(k = c(1, 3, 5, 9, 15, 21, 31, 45)),
+             trControl = trainControl(method = &quot;cv&quot;, number = 10, classProbs = TRUE,
+                                      summaryFunction = twoClassSummary))
+fit$results[, 1:4]</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again. The first run downloads R and the packages, which can take a minute or two.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0">   k    ROC Sens   Spec
+1  1 0.7317 0.64 0.8235
+2  3 0.8052 0.58 0.8826
+3  5 0.8629 0.62 0.9159
+4  9 0.8677 0.60 0.9242
+5 15 0.8702 0.58 0.9409
+6 21 0.8838 0.56 0.9409
+7 31 0.8800 0.42 0.9492
+8 45 0.8923 0.32 0.9909
+
+plot(fit)</pre><div class="wh"><img alt="" height="990" loading="lazy" src="knn-classification_files/figure-html/knncl-caret-1.png" width="1540"/></div></div><template class="su">library(class)
+bmd &lt;- read.csv(&quot;https://raw.githubusercontent.com/atpinto/MLB/main/data/bmd.csv&quot;)</template></div><div class="ex runme" data-l="tidymodels" hidden><div class="code"><header><span>tidymodels</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="13" aria-label="R code: live example">library(tidymodels)
+bmd$hip &lt;- factor(ifelse(bmd$fracture == &quot;fracture&quot;, &quot;yes&quot;, &quot;no&quot;), levels = c(&quot;yes&quot;, &quot;no&quot;))
+set.seed(1974)
+folds &lt;- vfold_cv(bmd, v = 10, strata = hip)
+rec &lt;- recipe(hip ~ age + sex + bmd, data = bmd) |&gt;
+  step_dummy(all_nominal_predictors()) |&gt;
+  step_normalize(all_predictors())
+knn_spec &lt;- nearest_neighbor(neighbors = tune(), weight_func = &quot;rectangular&quot;) |&gt;
+  set_mode(&quot;classification&quot;)
+res &lt;- workflow(rec, knn_spec) |&gt;
+  tune_grid(folds, grid = tibble(neighbors = c(1, 3, 5, 9, 15, 21, 31, 45)),
+            metrics = metric_set(roc_auc))
+collect_metrics(res) |&gt; select(neighbors, mean, std_err)</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again. The first run downloads R and the packages, which can take a minute or two.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0"># A tibble: 8 × 3
+  neighbors  mean std_err
+      &lt;dbl&gt; &lt;dbl&gt;   &lt;dbl&gt;
+1         1 0.710  0.0436
+2         3 0.802  0.0525
+3         5 0.866  0.0416
+4         9 0.856  0.0471
+5        15 0.863  0.0352
+6        21 0.873  0.0403
+7        31 0.859  0.0376
+8        45 0.855  0.0406
+
+autoplot(res)</pre><div class="wh"><img alt="" height="990" loading="lazy" src="knn-classification_files/figure-html/knncl-tidy-1.png" width="1540"/></div></div><template class="su">library(class)
+bmd &lt;- read.csv(&quot;https://raw.githubusercontent.com/atpinto/MLB/main/data/bmd.csv&quot;)
+library(caret)
+bmd$hip &lt;- factor(ifelse(bmd$fracture == &quot;fracture&quot;, &quot;yes&quot;, &quot;no&quot;), levels = c(&quot;yes&quot;, &quot;no&quot;))</template></div></div></div></div><div class="row blk"><h3 id="which-classifier">Which classifier?</h3><div class="stackd"><div class="scroll"><table>
+
+<thead>
+<tr>
+<th>Method</th>
+<th>Boundary</th>
+<th>Assumes</th>
+<th>Gives a formula?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Logistic regression</td>
+<td>Straight line</td>
+<td>Log-odds linear in the predictors</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>LDA</td>
+<td>Straight line</td>
+<td>Normal predictors, same variances</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>QDA</td>
+<td>Quadratic curve</td>
+<td>Normal predictors</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>KNN</td>
+<td>Any shape</td>
+<td>Similar people have similar outcomes</td>
+<td>No</td>
+</tr>
+</tbody>
+</table></div></div></div><div class="row"><div class="tx"><p>If the true boundary is close to straight, the first two win. If it is very irregular and there are many observations, KNN can do better. We can’t know in advance, so we compare them with cross-validation.</p></div></div><div class="qc" data-qs><h3>Quick check</h3><div class="qs"><div class="q" data-i="0"><p>Among the 9 nearest neighbours of a patient, 6 have the disease. What probability of disease does KNN estimate? Give 2 decimals.</p><div class="num"><input type="text" inputmode="decimal" id="q2-17" aria-label="Your answer" data-a="0.67" data-t="0.005"><button class="btn">Check</button></div><template><span>6/9 = 0.67.</span></template><div class="why" aria-live="polite"></div></div><div class="q" data-i="1"><p>Your KNN classifier has an error of 0% in the training data. What is K, most likely?</p><label data-ok="1" data-k="1"><input type="radio" name="q2-18" value="1"><span>1</span></label><label data-ok="0" data-k="2"><input type="radio" name="q2-18" value="2"><span>10</span></label><label data-ok="0" data-k="3"><input type="radio" name="q2-18" value="3"><span>The sample size</span></label><template><span data-k="1">Each person is their own nearest neighbour.</span><span data-k="2">With 10 neighbours some people are outvoted.</span><span data-k="3">Then everyone gets the most common category.</span></template><div class="why" aria-live="polite"></div></div><div class="q" data-i="2"><p>Why is K often chosen to be odd when there are two categories?</p><label data-ok="0" data-k="1"><input type="radio" name="q2-19" value="1"><span>It makes the boundary smoother</span></label><label data-ok="1" data-k="2"><input type="radio" name="q2-19" value="2"><span>It avoids ties in the vote</span></label><label data-ok="0" data-k="3"><input type="radio" name="q2-19" value="3"><span>It lowers the bias</span></label><template><span data-k="1">Smoothness depends on the size of K.</span><span data-k="2">With an odd number of votes for two categories, one always wins.</span><span data-k="3">Bias depends on the size of K.</span></template><div class="why" aria-live="polite"></div></div></div></div><nav class="pager" aria-label="Previous and next page"><a class="pv" href="lda.html"><small>Previous</small>2.5 Linear and quadratic discriminant analysis</a><a class="nt" href="exercises.html"><small>Next</small>2.7 Exercises and homework</a></nav></section><dialog class="pop" id="ds-bmd"><header><strong>Bone mineral density</strong><button data-close>Close</button></header><div class="pb"><p><strong>File:</strong> <code>bmd.csv</code><br/>
+<strong>Dimensions:</strong> 169 rows × 9 columns</p>
+<h3 class="anchored">Description</h3>
+<p>Bone mineral density (BMD) of the hip, measured by densitometry, in 169 men and
+women aged 35 to 89, with their age, weight, height, medication and whether they
+had a hip fracture. Used for linear regression, K nearest neighbours, the
+bootstrap and cross-validation.</p>
+<h3 class="anchored">Data dictionary</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Description</th>
+<th>Type / values</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>id</td>
+<td>Subject ID</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>age</td>
+<td>Age (years)</td>
+<td>numeric, 35.8–88.8</td>
+</tr>
+<tr>
+<td>sex</td>
+<td>Sex</td>
+<td>F, M</td>
+</tr>
+<tr>
+<td>fracture</td>
+<td>Hip fracture</td>
+<td>fracture, no fracture</td>
+</tr>
+<tr>
+<td>weight_kg</td>
+<td>Weight (kg)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>height_cm</td>
+<td>Height (cm)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>medication</td>
+<td>Medication that can affect bone</td>
+<td>Anticonvulsant, Glucocorticoids, No medication</td>
+</tr>
+<tr>
+<td>waiting_time</td>
+<td>Waiting time for the densitometry (minutes)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>bmd</td>
+<td>Bone mineral density of the hip (g/cm²)</td>
+<td>numeric</td>
+</tr>
+</tbody>
+</table></div></div></dialog>
+</main>
+<footer class="pad">Machine Learning for Biostatistics · <a href="https://profiles.sydney.edu.au/armando.teixeira-pinto">Teixeira-Pinto A</a></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script>const RX={"packages": [], "live": "", "ex": {}};</script>
+<script src="../../design/lib.js"></script><script src="../../design/widgets.js"></script><script src="../../design/rlive.js"></script><script src="../../design/app.js"></script>
+</body></html>

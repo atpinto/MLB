@@ -1,0 +1,129 @@
+<!-- Section 4.4. Included by lasso.qmd (web page) and index.qmd (PDF notes). -->
+
+::: {.key-idea}
+The lasso also shrinks the coefficients, with a different penalty: the sum of their **absolute values**. That small change makes some coefficients exactly zero, so the lasso shrinks and selects at the same time.
+:::
+
+{{< video https://www.youtube.com/embed/IxL9GkAz1b4 title="The lasso" aspect-ratio="16x9" >}}
+
+The lasso chooses the coefficients that minimise
+
+$$\text{RSS} + \lambda\sum_{j=1}^{p}|\beta_j|.$$
+
+The sum of absolute values, $\sum_j|\beta_j|$, is called the $\ell_1$ norm of the coefficients. Ridge uses the sum of squares.
+
+::: {.column-margin}
+**Reading:** ISLR, sections 6.2.2 and 6.2.3.
+:::
+
+### Why does the lasso give zeros?
+
+Both methods can be written in another way: minimise the RSS, with a *budget* for the size of the coefficients. For two coefficients the lasso's budget is a diamond, $|\beta_1| + |\beta_2| \le s$, and the ridge's is a circle, $\beta_1^2 + \beta_2^2 \le s$. The solution is the point of that region with the lowest RSS. The diamond has corners **on the axes**, and the best point is often a corner, where one coefficient is zero. The circle has no corners.
+
+::: {.interactive widget="shrink" title="One coefficient, two penalties"}
+:::
+
+The picture shows the simplest case: one standardised predictor, or several that are not correlated. Ridge divides the least squares estimate by a constant, so it never gets to zero. The lasso subtracts a constant, and stops at zero.
+
+### Example: body fat
+
+```{r}
+#| label: lasso
+#| run-me: true
+library(glmnet)
+fat <- read.csv("https://raw.githubusercontent.com/atpinto/MLB/main/data/fat.csv")
+fat <- fat[, !(names(fat) %in% c("id", "siri", "density", "free"))]
+X <- model.matrix(brozek ~ ., data = fat)[, -1]
+y <- fat$brozek
+
+set.seed(1974)
+cv <- cv.glmnet(X, y, alpha = 1)                       # alpha = 1 is the lasso
+plot(cv)                                               # error for each lambda
+c(min = cv$lambda.min, one_se = cv$lambda.1se)
+```
+
+The two dashed lines are two reasonable choices of λ. `lambda.min` has the lowest cross-validated error. `lambda.1se` is the largest penalty whose error is within one standard error of it: a simpler model with practically the same error. The numbers along the top count the coefficients that are not zero.
+
+```{r}
+#| label: lasso-coef
+#| run-me: true
+cbind(least_squares = coef(lm(brozek ~ ., data = fat)),
+      lasso_min     = as.numeric(coef(cv, s = "lambda.min")),
+      lasso_1se     = as.numeric(coef(cv, s = "lambda.1se"))) |> round(3)
+```
+
+With `lambda.1se` only a few of the 14 measurements are left, and the circumference of the abdomen does most of the work.
+
+### With a framework
+
+::: {.panel-tabset group="framework"}
+## caret
+
+```{r}
+#| label: lasso-caret
+#| run-me: slow
+library(caret)
+set.seed(1974)
+fit <- train(brozek ~ ., data = fat, method = "glmnet",
+             tuneGrid = expand.grid(alpha = 1, lambda = 10^seq(-3, 1, length.out = 40)),
+             trControl = trainControl(method = "repeatedcv", number = 10, repeats = 5,
+                                      selectionFunction = "oneSE"))      # one SE rule
+fit$bestTune
+min(fit$results$RMSE)
+coef(fit$finalModel, s = fit$bestTune$lambda)
+```
+
+## tidymodels
+
+```{r}
+#| label: lasso-tidy
+#| run-me: slow
+library(tidymodels)
+set.seed(1974)
+folds <- vfold_cv(fat, v = 10, repeats = 5)
+wf <- workflow(
+  recipe(brozek ~ ., data = fat) |> step_normalize(all_predictors()),
+  linear_reg(penalty = tune(), mixture = 1) |> set_engine("glmnet"))     # lasso
+
+res <- tune_grid(wf, folds, metrics = metric_set(rmse),
+                 grid = tibble(penalty = 10^seq(-3, 1, length.out = 40)))
+show_best(res, metric = "rmse", n = 1) |> select(penalty, mean, std_err)
+best <- select_by_one_std_err(res, desc(penalty), metric = "rmse")       # one SE rule
+best$penalty
+
+# coefficients of the standardised predictors
+finalize_workflow(wf, best) |> fit(data = fat) |> tidy() |> filter(estimate != 0)
+```
+:::
+
+### Ridge, lasso, or both?
+
+| | Ridge | Lasso |
+|---|---|---|
+| Penalty | $\lambda\sum\beta_j^2$ | $\lambda\sum\lvert\beta_j\rvert$ |
+| Selects variables | No | Yes |
+| Does better when | Many predictors have small effects | A few predictors have large effects |
+| Correlated predictors | Shares the effect among them | Tends to keep one and drop the others |
+
+We rarely know which case we are in, so we let cross-validation decide. The **elastic net** mixes the two penalties: `alpha` in caret and `glmnet`, or `mixture` in tidymodels, can take any value between 0 and 1, and can be tuned like λ.
+
+::: {.callout-note}
+## Can I get p-values from the lasso?
+
+Not the usual ones. The lasso chose the variables with the same data, so the standard formulas are not valid. There are methods made for this problem (look for *selective inference*), but they are beyond this unit. For prediction, report the cross-validated error and the variables selected.
+:::
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| quiz: true
+ask_num("With one standardised predictor the least squares estimate is 1.8, and the lasso subtracts 0.5 from its size. What is the lasso estimate?", 1.3, 0.001, "1.8 − 0.5 = 1.3. If the estimate had been 0.4, the lasso would give 0.")
+ask("You want a model that uses as few measurements as possible, with nearly the same error as the best one. Which λ do you choose?",
+  c("lambda.min", answer = "lambda.1se", "λ = 0"),
+  c("It has the lowest error but usually keeps more variables.", "A larger penalty, with fewer variables and an error within one standard error of the best.", "That is least squares, with all the variables."))
+ask("Two predictors are almost identical, and both are related to the outcome. The lasso will probably...",
+  c(answer = "Keep one of them and drop the other, more or less by chance", "Give both the same coefficient", "Drop both"),
+  c("So don't read a dropped variable as an unimportant one.", "That is closer to what ridge does.", "One of them is enough to capture the effect, so it stays."))
+```
+:::::

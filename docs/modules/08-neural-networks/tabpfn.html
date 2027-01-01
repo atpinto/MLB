@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>8.7 TabPFN: a foundation model for tables | MLB</title>
+<meta name="generator" content="Quarto, MLB design">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="../../images/favicon.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=IBM+Plex+Sans:wght@400;500;600&family=Spectral:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css"><link rel="stylesheet" href="../../design/style.css"></head>
+<body data-root="../../" data-n="8" data-page="tabpfn">
+<div class="bar pad"><a class="logo" href="../../index.html" aria-label="Unit home"><img src="../../images/bca-logo.png" width="440" height="435" alt="Biostatistics Collaboration of Australia"></a><button class="menu" id="menu"><i></i>Modules</button><nav aria-label="Sections in this module"><a href="index.html">Overview</a><a href="neurons.html">8.1 Neurons and layers</a><a href="training.html">8.2 Training</a><a href="networks-in-r.html">8.3 In R</a><a href="deep-learning.html">8.4 Images and sequences</a><a href="llm.html">8.5 LLMs: how they work</a><a href="llm-research.html">8.6 LLMs in research</a><a href="tabpfn.html" class="on" aria-current="page">8.7 TabPFN</a><a href="exercises.html">8.8 Exercises</a></nav><div class="seg" id="lang" role="group" aria-label="R framework shown in the code"><button data-k="caret" aria-pressed="true">caret</button><button data-k="tidymodels" aria-pressed="false">tidymodels</button></div></div>
+<dialog class="draw" id="dlg" aria-label="All modules"><header><strong>Machine Learning for Biostatistics</strong><button id="shut">Close</button></header><div class="find"><label for="find">Search the notes</label><input type="search" id="find" autocomplete="off"><div id="found" aria-live="polite"></div></div><ol id="mods"><li><a href="../../index.html"><b></b><span>Unit home</span></a></li><li><a href="../../modules/01-introduction/index.html"><b>1</b><span>Introduction to machine learning</span></a></li><li><a href="../../modules/02-regression-classification/index.html"><b>2</b><span>Regression and classification</span></a></li><li><a href="../../modules/03-resampling/index.html"><b>3</b><span>Resampling methods</span></a></li><li><a href="../../modules/04-regularisation/index.html"><b>4</b><span>Regularisation and model selection</span></a></li><li><a href="../../modules/05-beyond-linearity/index.html"><b>5</b><span>Beyond linearity</span></a></li><li><a href="../../modules/06-beyond-additivity/index.html"><b>6</b><span>Beyond additivity</span></a></li><li><a href="../../modules/07-unsupervised/index.html"><b>7</b><span>Unsupervised learning</span></a></li><li><a href="../../modules/08-neural-networks/index.html" class="on"><b>8</b><span>Neural networks and deep learning</span></a></li><li><a href="../../modules/09-elective/index.html"><b>9</b><span>Elective topic</span></a></li></ol></dialog>
+<dialog class="pop" id="zoom" aria-label="Enlarged figure"><header><strong>Figure</strong><button data-close>Close</button></header><div class="pb"></div></dialog>
+<main>
+<section class="s pad" id="tabpfn"><div class="crumb"><a href="index.html">Module 8: Neural networks and deep learning</a><div class="get"><a class="btn nx" href="index.pdf">Download the notes (PDF)</a></div></div><div class="sh"><h2><small>8.7</small>TabPFN: a foundation model for tables</h2><div class="key"><p>TabPFN is a transformer that was trained once, on millions of <strong>artificial</strong> datasets, to do one job: look at a table of training data and predict the outcome of new rows. With your data it does no training and no tuning. It just reads the table and answers.</p></div></div><div class="row blk solo"><div class="stackd"><div class="noteb"><p><strong>Reading (free):</strong> Hollmann et al., <a href="https://www.nature.com/articles/s41586-024-08328-6">Accurate predictions on small data with a tabular foundation model</a>, <em>Nature</em>, 2025. R package: <a href="https://tabpfn.tidymodels.org">tabpfn.tidymodels.org</a>.</p></div></div></div><div class="row r2"><div class="tx stackd0"><h3 id="a-different-way-to-learn">A different way to learn</h3><p>Every method in this unit starts from zero with each new dataset. TabPFN does not. The name means <em>tabular prior-data fitted network</em>, and this is how it was built:</p><ol type="1">
+<li>Create a very large number of artificial datasets, each with its own random mechanism: different numbers of variables, causal structures, curves, interactions, noise, categories, missing values.</li>
+<li>In each one, hide the outcome of some rows.</li>
+<li>Train a transformer to predict the hidden outcomes from the visible rows.</li>
+</ol><p>After millions of datasets, the network has not learned about any disease. It has learned <strong>how to learn from a table</strong>. When you give it your data, the training rows are the <em>context</em>, in the same way as the examples in a question to a language model (section 8.5), and the answer comes out in one pass.</p></div><div class="stackd"><div class="noteb"><b>The Bayesian view</b><p>The artificial datasets are a <em>prior</em>: they describe the kinds of relationship that we expect to find in the world. For a new dataset, TabPFN approximates the prediction of a Bayesian analysis, which averages over all the mechanisms that are compatible with the data. That is why it gives probabilities and, for a continuous outcome, an entire distribution.</p></div></div></div><div class="row"><div class="tx"><h3 id="how-it-works-inside">How it works inside</h3><p>It is a transformer, like a language model, but the tokens are the cells of the table. Attention goes in two directions: between the variables of the same person, and between the people for the same variable. The order of the rows and of the columns does not matter.</p></div></div><div class="row rt"><div class="tx stackd0"><h3 id="in-r">In R</h3><p>The package <code>tabpfn</code> is an interface to the Python version. You need to install it once:</p></div><div class="stackd"><div class="code"><header><span>R</span><button>Copy</button></header><pre class="" tabindex="0">install.packages("tabpfn")
+tabpfn::install_tabpfn()       <i> # creates a Python environment with the model</i></pre></div></div></div><div class="row rt"><div class="tx stackd0"><p>Recent versions of the model also ask you to accept a licence and to get a free token (<code>TABPFN_TOKEN</code>) from <a href="https://priorlabs.ai">Prior Labs</a>, the company behind it. The help page <code>?tab_pfn</code> has the details. Python and R can’t do this in the browser, so the results on this page were calculated when the site was built.</p></div><div class="stackd"><div class="code"><header><span>R</span><button>Copy</button></header><pre class="" tabindex="0">library(tabpfn)
+heart &lt;- read.csv("https://raw.githubusercontent.com/atpinto/MLB/main/data/SA_heart.csv")
+heart &lt;- heart[, names(heart) != "id"]
+heart$chd     &lt;- factor(ifelse(heart$chd == 1, "yes", "no"))     <i> # a factor: classification</i>
+heart$famhist &lt;- factor(heart$famhist)
+
+set.seed(1974)
+train &lt;- sample(nrow(heart), 0.75 * nrow(heart))
+fit  &lt;- tab_pfn(chd ~ ., data = heart[train, ])                  <i> # no tuning</i>
+pred &lt;- predict(fit, heart[-train, ])                            <i> # the work is done here</i>
+head(pred, 4)
+table(predicted = pred$.pred_class, observed = heart$chd[-train])</pre><pre class="out" tabindex="0"># A tibble: 4 × 3
+  .pred_no .pred_yes .pred_class
+     &lt;dbl&gt;     &lt;dbl&gt; &lt;fct&gt;      
+1    0.698   0.302   no         
+2    0.779   0.221   no         
+3    0.483   0.517   yes        
+4    0.994   0.00586 no         
+         observed
+predicted no yes
+      no  58  24
+      yes 12  22</pre></div></div></div><div class="row"><div class="tx"><p>“Fitting” takes no time, because there is nothing to fit: the function only stores the data. The calculations happen in <code>predict()</code>.</p></div></div><div class="row rt"><div class="tx stackd0"><h3 id="is-it-better-a-fair-comparison">Is it better? A fair comparison</h3><p>We compare TabPFN with penalised logistic regression and a random forest, by the AUC in the same 10 folds, in two datasets: coronary heart disease (<button class="chip" data-dlg="ds-SA-heart">SA_heart.csv</button>, 462 men) and hip fracture (<button class="chip" data-dlg="ds-bmd">bmd.csv</button>, 169 people).</p></div><div class="stackd"><div class="code"><header><span data-l="caret">caret</span><span data-l="tidymodels" hidden>tidymodels</span><button>Copy</button></header><div data-l="caret"><pre class="" tabindex="0">library(caret)
+library(tabpfn)
+auc &lt;- function(y, p) as.numeric(pROC::auc(y, p, levels = c("no", "yes"), direction = "&lt;"))
+
+compare &lt;- function(d) {
+  set.seed(1974)
+  folds &lt;- createFolds(d$y, k = 10)                      <i> # folds from caret</i>
+  res &lt;- sapply(folds, function(i) {
+    tr &lt;- d[-i, ]; te &lt;- d[i, ]
+    X  &lt;- model.matrix(y ~ ., tr)[, -1]; Xte &lt;- model.matrix(y ~ ., te)[, -1]
+    lasso &lt;- glmnet::cv.glmnet(X, tr$y, family = "binomial")
+    rf    &lt;- randomForest::randomForest(y ~ ., data = tr)
+    c(lasso  = auc(te$y, predict(lasso, Xte, s = "lambda.min")[, 1]),
+      forest = auc(te$y, predict(rf, te, type = "prob")[, "yes"]),
+      TabPFN = auc(te$y, predict(tab_pfn(y ~ ., data = tr), te)$.pred_yes))
+  })
+  c(mean = rowMeans(res), sd = apply(res, 1, sd))
+}
+
+heart &lt;- read.csv("https://raw.githubusercontent.com/atpinto/MLB/main/data/SA_heart.csv")
+heart$y &lt;- factor(ifelse(heart$chd == 1, "yes", "no"))
+heart$famhist &lt;- factor(heart$famhist)
+bmd &lt;- read.csv("https://raw.githubusercontent.com/atpinto/MLB/main/data/bmd.csv")
+bmd$y &lt;- factor(ifelse(bmd$fracture == "fracture", "yes", "no"))
+bmd$sex &lt;- factor(bmd$sex)
+
+rbind(heart = compare(subset(heart, select = -c(id, chd))),
+      hip   = compare(bmd[, c("y", "age", "sex", "weight_kg", "height_cm", "bmd")])) |&gt; round(2)</pre><pre class="out" tabindex="0">      mean.lasso mean.forest mean.TabPFN sd.lasso sd.forest sd.TabPFN
+heart       0.78        0.75        0.78     0.03      0.04      0.02
+hip         0.90        0.86        0.91     0.05      0.10      0.05</pre></div><div data-l="tidymodels" hidden><pre class="" tabindex="0">suppressPackageStartupMessages(library(tidymodels))
+library(tabpfn)
+
+compare &lt;- function(d) {
+  set.seed(1974)
+  folds &lt;- vfold_cv(d, v = 10, strata = y)               <i> # folds from tidymodels</i>
+  lasso &lt;- workflow(recipe(y ~ ., data = d) |&gt; step_dummy(all_nominal_predictors()) |&gt;
+                      step_normalize(all_predictors()),
+                    logistic_reg(penalty = 0.01, mixture = 1) |&gt; set_engine("glmnet"))
+  forest &lt;- workflow(y ~ ., rand_forest(trees = 500) |&gt; set_mode("classification"))
+  one_fold &lt;- function(split) {
+    tr &lt;- analysis(split); te &lt;- assessment(split)
+    auc &lt;- function(p) roc_auc_vec(te$y, p)              <i> # the first level is the event</i>
+    tibble(lasso  = auc(predict(fit(lasso, tr), te, type = "prob")$.pred_yes),
+           forest = auc(predict(fit(forest, tr), te, type = "prob")$.pred_yes),
+           TabPFN = auc(predict(tab_pfn(y ~ ., data = tr), te)$.pred_yes))
+  }
+  purrr::map_dfr(folds$splits, one_fold) |&gt;
+    pivot_longer(everything(), names_to = "method", values_to = "AUC") |&gt;
+    summarise(mean = mean(AUC), sd = sd(AUC), .by = method)
+}
+
+yes_no &lt;- function(x) factor(ifelse(x, "yes", "no"), levels = c("yes", "no"))
+heart &lt;- read.csv("https://raw.githubusercontent.com/atpinto/MLB/main/data/SA_heart.csv") |&gt;
+  mutate(y = yes_no(chd == 1), famhist = factor(famhist)) |&gt; select(-id, -chd)
+bmd &lt;- read.csv("https://raw.githubusercontent.com/atpinto/MLB/main/data/bmd.csv") |&gt;
+  mutate(y = yes_no(fracture == "fracture"), sex = factor(sex)) |&gt;
+  select(y, age, sex, weight_kg, height_cm, bmd)
+bind_rows(heart = compare(heart), hip = compare(bmd), .id = "data")</pre><pre class="out" tabindex="0"># A tibble: 6 × 4
+  data  method  mean     sd
+  &lt;chr&gt; &lt;chr&gt;  &lt;dbl&gt;  &lt;dbl&gt;
+1 heart lasso  0.778 0.0601
+2 heart forest 0.734 0.0491
+3 heart TabPFN 0.776 0.0528
+4 hip   lasso  0.896 0.105 
+5 hip   forest 0.871 0.134 
+6 hip   TabPFN 0.896 0.104</pre></div></div></div></div><div class="row"><div class="tx"><p>The means are close, and the differences are small next to the standard deviation between folds. In these two datasets TabPFN is as good as a well-chosen simple method, without any tuning. In published comparisons over many small and medium datasets it does better on average than tuned boosted trees, but an average over many datasets is no guarantee for yours.</p></div></div><div class="row r2"><div class="tx stackd0"><h3 id="how-large-can-the-table-be">How large can the table be?</h3><p>It depends on the version, and it changes quickly:</p></div><div class="stackd"><div class="scroll"><table>
+
+<thead>
+<tr>
+<th>Version</th>
+<th>Designed for tables up to about</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The one in the <em>Nature</em> paper (2025)</td>
+<td>10 000 rows and 500 predictors</td>
+</tr>
+<tr>
+<td>TabPFN-2.5 (November 2025)</td>
+<td>50 000 rows and 2 000 predictors</td>
+</tr>
+<tr>
+<td>TabPFN-3 (May 2026)</td>
+<td>1 000 000 rows and 200 predictors</td>
+</tr>
+</tbody>
+</table></div></div></div><div class="row"><div class="tx"><p>These are the figures given by its authors (<a href="https://arxiv.org/abs/2511.08667">TabPFN-2.5 report</a>, <a href="https://docs.priorlabs.ai/changelog/tabpfn-3">TabPFN-3 notes</a>). The R function keeps at most 10 000 training rows unless you change <code>training_set_limit</code>. A graphics card helps a lot with the larger tables.</p></div></div><div class="row r2"><div class="tx stackd0"><h3 id="should-i-use-it">Should I use it?</h3><p><strong>Good</strong></p><ul>
+<li>No tuning, and good results with small data, where tuning is most unstable.</li>
+<li>It takes categorical predictors and missing values as they are.</li>
+<li>It gives probabilities that are often well calibrated. Check it in your data.</li>
+</ul><p><strong>Not so good</strong></p><ul>
+<li>There are no coefficients. To explain it we need tools such as partial dependence, and they are slow.</li>
+<li>To make a prediction it needs the <strong>training data</strong> every time. You can’t publish the model as a formula, and sharing it means sharing the data of the patients.</li>
+<li>It needs Python and, for larger tables, a graphics card.</li>
+<li>The licence of the newer weights is not open source and has limits on commercial use. Read it first. The versions change, so report the one you used.</li>
+<li>It is a model for prediction. It does not give causal effects.</li>
+</ul></div><div class="stackd"><div class="say"><b>How to say it</b><p><b>Write</b><span>We used TabPFN [version] with its default settings, and compared it with penalised logistic regression in the same 10 folds.</span></p><p class=no><b>Not</b><span>We used a pre-trained model, so there was no need to validate it.</span></p></div></div></div><div class="qc" data-qs><h3>Quick check</h3><div class="qs"><div class="q" data-i="0"><p>What data was TabPFN trained with?</p><label data-ok="0" data-k="1"><input type="radio" name="q8-22" value="1"><span>Millions of medical records</span></label><label data-ok="1" data-k="2"><input type="radio" name="q8-22" value="2"><span>Millions of artificial datasets</span></label><label data-ok="0" data-k="3"><input type="radio" name="q8-22" value="3"><span>The text of the internet</span></label><template><span data-k="1">It has not seen any patient.</span><span data-k="2">They were created by a computer, with many different mechanisms.</span><span data-k="3">That is how language models are trained.</span></template><div class="why" aria-live="polite"></div></div><div class="q" data-i="1"><p>What happens when you call tab_pfn() with your training data?</p><label data-ok="0" data-k="1"><input type="radio" name="q8-23" value="1"><span>The weights of the network are updated</span></label><label data-ok="1" data-k="2"><input type="radio" name="q8-23" value="2"><span>The data are stored, to be used as context when predicting</span></label><template><span data-k="1">The weights stay fixed.</span><span data-k="2">All the calculation takes place in predict().</span></template><div class="why" aria-live="polite"></div></div><div class="q" data-i="2"><p>TabPFN needs no tuning. Do you still need cross-validation or a test set?</p><label data-ok="0" data-k="1"><input type="radio" name="q8-24" value="1"><span>No, the model is already validated</span></label><label data-ok="1" data-k="2"><input type="radio" name="q8-24" value="2"><span>Yes, to know how well it predicts in data like yours</span></label><template><span data-k="1">It was validated on other datasets, not on yours.</span><span data-k="2">No tuning does not mean no evaluation.</span></template><div class="why" aria-live="polite"></div></div></div></div><nav class="pager" aria-label="Previous and next page"><a class="pv" href="llm-research.html"><small>Previous</small>8.6 Large language models in health research</a><a class="nt" href="exercises.html"><small>Next</small>8.8 Exercises and homework</a></nav></section><dialog class="pop" id="ds-SA-heart"><header><strong>South African heart disease</strong><button data-close>Close</button></header><div class="pb"><p><strong>File:</strong> <code>SA_heart.csv</code><br/>
+<strong>Dimensions:</strong> 462 rows × 11 columns</p>
+<h3 class="anchored">Description</h3>
+<p>A sample of men from a region of the Western Cape, South Africa, with a high risk
+of coronary heart disease (CHD). There are roughly two controls for each case, so
+the proportion with CHD in the file is not the prevalence in the population.
+Some of the men with CHD had treatment for blood pressure or other risk factors
+before these measurements were made. From Rousseauw et al. (1983), <em>South
+African Medical Journal</em>; distributed with Hastie, Tibshirani and Friedman, <em>The
+Elements of Statistical Learning</em>.</p>
+<h3 class="anchored">Data dictionary</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Description</th>
+<th>Type / values</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>id</td>
+<td>Subject ID</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>sbp</td>
+<td>Systolic blood pressure (mmHg)</td>
+<td>numeric, 101–218</td>
+</tr>
+<tr>
+<td>tobacco</td>
+<td>Cumulative tobacco (kg)</td>
+<td>numeric, 0–31.2</td>
+</tr>
+<tr>
+<td>ldl</td>
+<td>Low density lipoprotein cholesterol (mmol/L)</td>
+<td>numeric, 0.98–15.33</td>
+</tr>
+<tr>
+<td>adiposity</td>
+<td>Adiposity index</td>
+<td>numeric, 6.7–42.5</td>
+</tr>
+<tr>
+<td>famhist</td>
+<td>Family history of heart disease</td>
+<td>Absent, Present</td>
+</tr>
+<tr>
+<td>typea</td>
+<td>Type-A behaviour score</td>
+<td>numeric, 13–78</td>
+</tr>
+<tr>
+<td>obesity</td>
+<td>Body mass index (kg/m²)</td>
+<td>numeric, 14.7–46.6</td>
+</tr>
+<tr>
+<td>alcohol</td>
+<td>Current alcohol consumption</td>
+<td>numeric, 0–147</td>
+</tr>
+<tr>
+<td>age</td>
+<td>Age (years)</td>
+<td>numeric, 15–64</td>
+</tr>
+<tr>
+<td>chd</td>
+<td>Coronary heart disease</td>
+<td>0 = no, 1 = yes</td>
+</tr>
+</tbody>
+</table></div></div></dialog><dialog class="pop" id="ds-bmd"><header><strong>Bone mineral density</strong><button data-close>Close</button></header><div class="pb"><p><strong>File:</strong> <code>bmd.csv</code><br/>
+<strong>Dimensions:</strong> 169 rows × 9 columns</p>
+<h3 class="anchored">Description</h3>
+<p>Bone mineral density (BMD) of the hip, measured by densitometry, in 169 men and
+women aged 35 to 89, with their age, weight, height, medication and whether they
+had a hip fracture. Used for linear regression, K nearest neighbours, the
+bootstrap and cross-validation.</p>
+<h3 class="anchored">Data dictionary</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Description</th>
+<th>Type / values</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>id</td>
+<td>Subject ID</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>age</td>
+<td>Age (years)</td>
+<td>numeric, 35.8–88.8</td>
+</tr>
+<tr>
+<td>sex</td>
+<td>Sex</td>
+<td>F, M</td>
+</tr>
+<tr>
+<td>fracture</td>
+<td>Hip fracture</td>
+<td>fracture, no fracture</td>
+</tr>
+<tr>
+<td>weight_kg</td>
+<td>Weight (kg)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>height_cm</td>
+<td>Height (cm)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>medication</td>
+<td>Medication that can affect bone</td>
+<td>Anticonvulsant, Glucocorticoids, No medication</td>
+</tr>
+<tr>
+<td>waiting_time</td>
+<td>Waiting time for the densitometry (minutes)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>bmd</td>
+<td>Bone mineral density of the hip (g/cm²)</td>
+<td>numeric</td>
+</tr>
+</tbody>
+</table></div></div></dialog>
+</main>
+<footer class="pad">Machine Learning for Biostatistics · <a href="https://profiles.sydney.edu.au/armando.teixeira-pinto">Teixeira-Pinto A</a></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script src="../../design/lib.js"></script><script src="../../design/app.js"></script>
+</body></html>

@@ -1,0 +1,138 @@
+<!-- Section 1.4. Included by exercises.qmd (web page) and index.qmd (PDF notes). -->
+
+::: {.key-idea}
+Start with the practice exercises, which run in your browser and check your answers. Then do the homework in R on your computer.
+:::
+
+### Practice in your browser {#practice-in-your-browser}
+
+Edit the code and press **Run Code**. Use the hints if you get stuck. The first run takes a few seconds while R loads.
+
+```{webr}
+#| setup: true
+#| exercise: [ex1, ex2, ex3]
+fev <- read.csv("https://raw.githubusercontent.com/atpinto/MLB/main/data/FEV.csv")
+set.seed(10)
+id <- sample(nrow(fev), 450)
+train <- fev[id, ]
+test  <- fev[-id, ]
+```
+
+The lung function data are loaded as `fev`, and split at random into `train` (450 children) and `test` (204 children).
+
+#### Exercise 1: training MSE
+
+Fit a linear regression of `fev` on `age` in the training data, and calculate the training MSE.
+
+```{webr}
+#| exercise: ex1
+fit <- lm(fev ~ age, data = train)
+mean((train$fev - ______)^2)
+```
+
+::: {.hint exercise="ex1"}
+You need the predictions for the training data: predict(fit, train)
+:::
+
+::: {.solution exercise="ex1"}
+```r
+fit <- lm(fev ~ age, data = train)
+mean((train$fev - predict(fit, train))^2)
+```
+:::
+
+```{webr}
+#| exercise: ex1
+#| check: true
+target <- mean(residuals(lm(fev ~ age, data = train))^2)
+if (is.numeric(.result) && length(.result) == 1 && abs(.result - target) < 1e-8) {
+  list(correct = TRUE, message = sprintf("Correct! The training MSE is %.3f, so the RMSE is %.2f L.", target, sqrt(target)))
+} else list(correct = FALSE, message = "Subtract the predictions for the training data.")
+```
+
+#### Exercise 2: test MSE
+
+Now get the MSE of the same model in the test data.
+
+```{webr}
+#| exercise: ex2
+fit <- lm(fev ~ age, data = train)
+mean((______ - predict(fit, newdata = ______))^2)
+```
+
+::: {.hint exercise="ex2"}
+The outcomes are in test$fev and the predictors are in test. Keep the model fitted to train.
+:::
+
+::: {.solution exercise="ex2"}
+```r
+fit <- lm(fev ~ age, data = train)
+mean((test$fev - predict(fit, newdata = test))^2)
+```
+:::
+
+```{webr}
+#| exercise: ex2
+#| check: true
+target <- mean((test$fev - predict(lm(fev ~ age, data = train), test))^2)
+if (is.numeric(.result) && length(.result) == 1 && abs(.result - target) < 1e-8) {
+  list(correct = TRUE, message = sprintf("Correct! The test MSE is %.3f.", target))
+} else list(correct = FALSE, message = "Both blanks use the test data.")
+```
+
+#### Exercise 3: how flexible?
+
+Calculate the test MSE for polynomials in `age` of degree 1 to 8, and return the eight values. Which degree is best?
+
+```{webr}
+#| exercise: ex3
+sapply(1:8, function(d) {
+  fit <- lm(fev ~ poly(age, ______), data = train)
+  mean((test$fev - predict(fit, newdata = test))^2)
+})
+```
+
+::: {.hint exercise="ex3"}
+d is the degree, from 1 to 8
+:::
+
+::: {.solution exercise="ex3"}
+```r
+sapply(1:8, function(d) {
+  fit <- lm(fev ~ poly(age, d), data = train)
+  mean((test$fev - predict(fit, newdata = test))^2)
+})
+```
+:::
+
+```{webr}
+#| exercise: ex3
+#| check: true
+target <- sapply(1:8, function(d) mean((test$fev - predict(lm(fev ~ poly(age, d), data = train), test))^2))
+if (is.numeric(.result) && length(.result) == 8 && max(abs(.result - target)) < 1e-6) {
+  list(correct = TRUE, message = sprintf("Correct! The lowest is degree %d (%.3f), but several degrees are very close. A different split could choose another.", which.min(target), min(target)))
+} else list(correct = FALSE, message = "Use d as the degree of poly().")
+```
+
+### Homework {#homework}
+
+1. For each of these, say whether it is supervised or unsupervised, regression or classification, and whether the main goal is prediction or inference:
+   a. A clinic wants to know which patients will miss their next appointment.
+   b. A researcher asks whether birth weight is lower in babies of mothers who smoke, and by how much.
+   c. A laboratory has the expression of 20,000 genes in 100 tumours, and looks for subtypes.
+   d. A city wants to forecast the number of emergency visits tomorrow.
+2. Draw, on the same plot and by hand, the typical curves of training error, test error, squared bias, variance and irreducible error as flexibility increases. Explain the shape of each one.
+3. With `r dataset("SBI")`, define a binary outcome that is 1 if the child has any serious bacterial infection (`sbi` is not `NotApplicable`). Describe the distribution of `age`, `wcc`, `crp` and `pct` in the two groups with a table and with plots. Which variable seems most useful to predict the infection?
+4. Repeat the simulation of section 1.2 with a training set of 400 people in place of 50. What happens to the gap between the training and test MSE, and to the best degree? Explain it with bias and variance.
+
+### Summary
+
+::: {.callout-tip}
+### This module's key concepts
+
+1. Supervised learning predicts a known outcome: a number (regression) or a category (classification). Unsupervised learning looks for structure without an outcome.
+2. The training error always improves with flexibility, so it can't be used to choose a model.
+3. The expected test error is squared bias + variance + irreducible error. Flexible models have low bias and high variance.
+4. Split the data, prepare, fit, tune, test. The test set is used once, at the end.
+5. caret and tidymodels give the same interface to many methods.
+:::

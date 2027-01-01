@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>8.6 Large language models in health research | MLB</title>
+<meta name="generator" content="Quarto, MLB design">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="../../images/favicon.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=IBM+Plex+Sans:wght@400;500;600&family=Spectral:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css"><link rel="stylesheet" href="../../design/style.css"></head>
+<body data-root="../../" data-n="8" data-page="llm-research">
+<div class="bar pad"><a class="logo" href="../../index.html" aria-label="Unit home"><img src="../../images/bca-logo.png" width="440" height="435" alt="Biostatistics Collaboration of Australia"></a><button class="menu" id="menu"><i></i>Modules</button><nav aria-label="Sections in this module"><a href="index.html">Overview</a><a href="neurons.html">8.1 Neurons and layers</a><a href="training.html">8.2 Training</a><a href="networks-in-r.html">8.3 In R</a><a href="deep-learning.html">8.4 Images and sequences</a><a href="llm.html">8.5 LLMs: how they work</a><a href="llm-research.html" class="on" aria-current="page">8.6 LLMs in research</a><a href="tabpfn.html">8.7 TabPFN</a><a href="exercises.html">8.8 Exercises</a></nav><div class="seg" id="lang" role="group" aria-label="R framework shown in the code"><button data-k="caret" aria-pressed="true">caret</button><button data-k="tidymodels" aria-pressed="false">tidymodels</button></div></div>
+<dialog class="draw" id="dlg" aria-label="All modules"><header><strong>Machine Learning for Biostatistics</strong><button id="shut">Close</button></header><div class="find"><label for="find">Search the notes</label><input type="search" id="find" autocomplete="off"><div id="found" aria-live="polite"></div></div><ol id="mods"><li><a href="../../index.html"><b></b><span>Unit home</span></a></li><li><a href="../../modules/01-introduction/index.html"><b>1</b><span>Introduction to machine learning</span></a></li><li><a href="../../modules/02-regression-classification/index.html"><b>2</b><span>Regression and classification</span></a></li><li><a href="../../modules/03-resampling/index.html"><b>3</b><span>Resampling methods</span></a></li><li><a href="../../modules/04-regularisation/index.html"><b>4</b><span>Regularisation and model selection</span></a></li><li><a href="../../modules/05-beyond-linearity/index.html"><b>5</b><span>Beyond linearity</span></a></li><li><a href="../../modules/06-beyond-additivity/index.html"><b>6</b><span>Beyond additivity</span></a></li><li><a href="../../modules/07-unsupervised/index.html"><b>7</b><span>Unsupervised learning</span></a></li><li><a href="../../modules/08-neural-networks/index.html" class="on"><b>8</b><span>Neural networks and deep learning</span></a></li><li><a href="../../modules/09-elective/index.html"><b>9</b><span>Elective topic</span></a></li></ol></dialog>
+<dialog class="pop" id="zoom" aria-label="Enlarged figure"><header><strong>Figure</strong><button data-close>Close</button></header><div class="pb"></div></dialog>
+<main>
+<section class="s pad" id="llm-research"><div class="crumb"><a href="index.html">Module 8: Neural networks and deep learning</a><div class="get"><a class="btn nx" href="index.pdf">Download the notes (PDF)</a></div></div><div class="sh"><h2><small>8.6</small>Large language models in health research</h2><div class="key"><p>In research, treat a language model like a new diagnostic test. Define the task, compare it with a human reference in your own data, report how often it is wrong, and protect the patients’ information.</p></div></div><div class="row r2"><div class="tx stackd0"><h3 id="what-is-it-good-for">What is it good for?</h3><div class="noteb"><p><strong>Reading (free):</strong> the reporting guideline <a href="https://www.nature.com/articles/s41591-024-03425-5">TRIPOD-LLM</a> (Gallifant et al., <em>Nature Medicine</em>, 2025), and the documentation of the R package <a href="https://ellmer.tidyverse.org">ellmer</a>.</p></div></div><div class="stackd"><div class="scroll"><table>
+
+<thead>
+<tr>
+<th>Task</th>
+<th>Risk</th>
+<th>How to check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Write or explain R code</td>
+<td>Code that runs but does the wrong thing</td>
+<td>Test it with data where you know the answer</td>
+</tr>
+<tr>
+<td>Extract data from clinical notes or papers</td>
+<td>Omissions and inventions</td>
+<td>Compare a random sample with two human readers</td>
+</tr>
+<tr>
+<td>Screen abstracts for a review</td>
+<td>Missed studies</td>
+<td>Measure the sensitivity against human screening</td>
+</tr>
+<tr>
+<td>Improve your writing</td>
+<td>Changes of meaning, lost caveats</td>
+<td>Read it again, word by word</td>
+</tr>
+<tr>
+<td>Find references</td>
+<td>References that don’t exist</td>
+<td>Look up each one</td>
+</tr>
+<tr>
+<td>Calculate</td>
+<td>Wrong numbers</td>
+<td>Ask for code, and run the code</td>
+</tr>
+<tr>
+<td>Diagnose or advise patients</td>
+<td>Harm</td>
+<td>Not without a proper clinical evaluation</td>
+</tr>
+</tbody>
+</table></div></div></div><div class="row rt"><div class="tx stackd0"><h3 id="extracting-data-from-text-in-r">Extracting data from text, in R</h3><p>The package <code>ellmer</code> talks to many models from R. The most useful feature for research is <em>structured</em> output: you describe the variables that you want, and the model fills them in. This code is not run here, because it needs an account with a provider or a model installed on your computer.</p></div><div class="stackd"><div class="code"><header><span>R</span><button>Copy</button></header><pre class="" tabindex="0">library(ellmer)
+
+<i># a model that runs on your own computer with Ollama: no data leave the machine.</i>
+<i># Replace the name by a model that you have installed.</i>
+chat &lt;- chat_ollama(
+  model = "name-of-your-model",
+  system_prompt = "You extract data from clinical notes. Use only the text. If something is not stated, leave it empty."
+)
+
+<i># the variables we want</i>
+patient &lt;- type_object(
+  age     = type_integer("Age in years", required = FALSE),
+  smoker  = type_enum(c("current", "former", "never", "not stated"), "Smoking status"),
+  drugs   = type_array(type_string(), "Names of the drugs the patient is taking now"),
+  quote   = type_string("The exact words that support the smoking status", required = FALSE)
+)
+
+note &lt;- "Mr A, 67, ex-smoker (quit 2010). On metformin. Aspirin stopped last month."
+chat$chat_structured(note, type = patient)</pre></div></div></div><div class="row"><div class="tx"><p>Three good habits are hidden in this small example. The prompt allows the model to say that something is <strong>not stated</strong>. We ask for the <strong>exact words</strong> that support the answer, which makes checking quick. And the note is a difficult one on purpose: the aspirin was <em>stopped</em>.</p></div></div><div class="row rt"><div class="tx stackd0"><h3 id="measure-the-error">Measure the error</h3><p>Take a random sample of notes, have them coded by people who don’t see the model’s answers, and compare. These are the tools of Module 2. Suppose that two clinicians agreed on the smoking status (current or not) in 200 notes:</p></div><div class="stackd"><div class="live"><div class="ex runme"><div class="code"><header><span>R</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="3" aria-label="R code: live example"># rows: the model; columns: the clinicians (invented numbers)
+tab &lt;- matrix(c(46, 4, 9, 141), 2, dimnames = list(model = c(&quot;smoker&quot;, &quot;not&quot;), human = c(&quot;smoker&quot;, &quot;not&quot;)))
+tab</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0">        human
+model    smoker not
+  smoker     46   9
+  not         4 141
+
+sens &lt;- binom.test(tab["smoker", "smoker"], sum(tab[, "smoker"]))
+spec &lt;- binom.test(tab["not", "not"], sum(tab[, "not"]))
+rbind(sensitivity = c(sens$estimate, sens$conf.int),
+      specificity = c(spec$estimate, spec$conf.int)) |&gt; round(2)
+            probability of success          
+sensitivity                   0.92 0.81 0.98
+specificity                   0.94 0.89 0.97
+
+<i># Cohen's kappa: agreement beyond chance</i>
+po &lt;- sum(diag(tab)) / sum(tab)
+pe &lt;- sum(rowSums(tab) * colSums(tab)) / sum(tab)^2
+(po - pe) / (1 - pe)
+[1] 0.8323</pre></div><template class="su"></template></div></div></div></div><div class="row r2 mid"><div class="tx stackd0"><p>Look at the errors one by one too. If they are more frequent in some patients, for example in notes written by one hospital or about people with a language barrier, the errors will bias your study.</p></div><div class="stackd"><div class="warn"><b>Watch out: write the prompt before you test it</b><p>If you improve the prompt by looking at the errors in the 200 notes, those notes are now training data. Use one set of notes to develop the prompt and another, untouched, to report the performance. A prompt is a tuning parameter.</p></div></div></div><div class="row r2"><div class="tx stackd0"><h3 id="before-you-use-one-in-a-study">Before you use one in a study</h3><ul>
+<li><strong>Privacy.</strong> Notes of patients must not go to a public service. Use a system approved by your institution, or a model that runs on your own computer, and make sure that the ethics approval covers it. Removing the names is not always enough to make a text anonymous.</li>
+<li><strong>Reproducibility.</strong> Online models change without notice. Record the name and version of the model, the date, the temperature, and the complete prompt. Save all the raw answers.</li>
+<li><strong>Contamination.</strong> The model may have seen your “test” data during its training, if they are public. A good result in a published exam or dataset may just be memory.</li>
+<li><strong>Bias.</strong> The models learned from human texts, with our prejudices. Test the performance in subgroups.</li>
+<li><strong>Reporting.</strong> Say which model you used and for what. TRIPOD-LLM has a checklist for studies that develop or evaluate language models in health. Journals, and this university, have their own rules on declaring the use of AI.</li>
+</ul></div><div class="stackd"><div class="say"><b>How to say it</b><p><b>Write</b><span>Smoking status was extracted with [model, version, date] and the prompt in Appendix 1. In 200 randomly selected notes coded by two clinicians, sensitivity was 92% (95% CI 81% to 98%) and specificity 94% (95% CI 89% to 97%).</span></p><p class=no><b>Not</b><span>Smoking status was extracted with artificial intelligence, which is highly accurate.</span></p></div><div class="noteb"><b>For your assignments</b><p>Check the rules in Canvas before you use a language model for an assignment. If it is allowed, say what you used it for. You must be able to explain each line of the code and each sentence that you hand in.</p></div></div></div><div class="qc" data-qs><h3>Quick check</h3><div class="qs"><div class="q" data-i="0"><p>You tried 15 prompts on the same 100 notes and kept the one with the highest accuracy, 96%. What should you report?</p><label data-ok="0" data-k="1"><input type="radio" name="q8-19" value="1"><span>96%</span></label><label data-ok="1" data-k="2"><input type="radio" name="q8-19" value="2"><span>The accuracy of that prompt in new notes, not used to choose it</span></label><template><span data-k="1">It is too optimistic, as in any tuning without a test set.</span><span data-k="2">The prompt was tuned with those 100 notes.</span></template><div class="why" aria-live="polite"></div></div><div class="q" data-i="1"><p>Which of these makes the work easier to reproduce?</p><label data-ok="0" data-k="1"><input type="radio" name="q8-20" value="1"><span>Saying that you used ‘a large language model’</span></label><label data-ok="1" data-k="2"><input type="radio" name="q8-20" value="2"><span>Reporting the model, the version, the date, the settings and the full prompt</span></label><label data-ok="0" data-k="3"><input type="radio" name="q8-20" value="3"><span>Using the newest model</span></label><template><span data-k="1">There are many, and they change.</span><span data-k="2">And keep the raw answers.</span><span data-k="3">The newest one will be replaced soon.</span></template><div class="why" aria-live="polite"></div></div><div class="q" data-i="2"><p>You want to extract data from identifiable hospital notes. What is the best first step?</p><label data-ok="0" data-k="1"><input type="radio" name="q8-21" value="1"><span>Delete the names and paste the notes in a public chatbot</span></label><label data-ok="1" data-k="2"><input type="radio" name="q8-21" value="2"><span>Find out which systems your institution and your ethics approval allow</span></label><template><span data-k="1">Dates, places and rare diseases can still identify a person.</span><span data-k="2">It may be an approved service, or a model on your own computer.</span></template><div class="why" aria-live="polite"></div></div></div></div><nav class="pager" aria-label="Previous and next page"><a class="pv" href="llm.html"><small>Previous</small>8.5 Large language models: how they work</a><a class="nt" href="tabpfn.html"><small>Next</small>8.7 TabPFN: a foundation model for tables</a></nav></section>
+</main>
+<footer class="pad">Machine Learning for Biostatistics · <a href="https://profiles.sydney.edu.au/armando.teixeira-pinto">Teixeira-Pinto A</a></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script>const RX={"packages": ["nnet"], "live": "", "ex": {}};</script>
+<script src="../../design/lib.js"></script><script src="../../design/rlive.js"></script><script src="../../design/app.js"></script>
+</body></html>

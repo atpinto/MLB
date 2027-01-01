@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>4.1 Best subset selection | MLB</title>
+<meta name="generator" content="Quarto, MLB design">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="../../images/favicon.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=IBM+Plex+Sans:wght@400;500;600&family=Spectral:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css"><link rel="stylesheet" href="../../design/style.css"></head>
+<body data-root="../../" data-n="4" data-page="best-subset">
+<div class="bar pad"><a class="logo" href="../../index.html" aria-label="Unit home"><img src="../../images/bca-logo.png" width="440" height="435" alt="Biostatistics Collaboration of Australia"></a><button class="menu" id="menu"><i></i>Modules</button><nav aria-label="Sections in this module"><a href="index.html">Overview</a><a href="best-subset.html" class="on" aria-current="page">4.1 Best subset</a><a href="stepwise.html">4.2 Stepwise</a><a href="ridge.html">4.3 Ridge</a><a href="lasso.html">4.4 Lasso</a><a href="logistic.html">4.5 Binary outcomes</a><a href="exercises.html">4.6 Exercises</a></nav><div class="seg" id="lang" role="group" aria-label="R framework shown in the code"><button data-k="caret" aria-pressed="true">caret</button><button data-k="tidymodels" aria-pressed="false">tidymodels</button></div></div>
+<dialog class="draw" id="dlg" aria-label="All modules"><header><strong>Machine Learning for Biostatistics</strong><button id="shut">Close</button></header><div class="find"><label for="find">Search the notes</label><input type="search" id="find" autocomplete="off"><div id="found" aria-live="polite"></div></div><ol id="mods"><li><a href="../../index.html"><b></b><span>Unit home</span></a></li><li><a href="../../modules/01-introduction/index.html"><b>1</b><span>Introduction to machine learning</span></a></li><li><a href="../../modules/02-regression-classification/index.html"><b>2</b><span>Regression and classification</span></a></li><li><a href="../../modules/03-resampling/index.html"><b>3</b><span>Resampling methods</span></a></li><li><a href="../../modules/04-regularisation/index.html" class="on"><b>4</b><span>Regularisation and model selection</span></a></li><li><a href="../../modules/05-beyond-linearity/index.html"><b>5</b><span>Beyond linearity</span></a></li><li><a href="../../modules/06-beyond-additivity/index.html"><b>6</b><span>Beyond additivity</span></a></li><li><a href="../../modules/07-unsupervised/index.html"><b>7</b><span>Unsupervised learning</span></a></li><li><a href="../../modules/08-neural-networks/index.html"><b>8</b><span>Neural networks and deep learning</span></a></li><li><a href="../../modules/09-elective/index.html"><b>9</b><span>Elective topic</span></a></li></ol></dialog>
+<dialog class="pop" id="zoom" aria-label="Enlarged figure"><header><strong>Figure</strong><button data-close>Close</button></header><div class="pb"></div></dialog>
+<main>
+<section class="s pad" id="best-subset"><div class="crumb"><a href="index.html">Module 4: Regularisation and model selection</a><div class="get"><a class="btn nx" href="index.pdf">Download the notes (PDF)</a></div></div><div class="sh"><h2><small>4.1</small>Best subset selection</h2><div class="key"><p>With <span class="math inline">\(p\)</span> predictors there are <span class="math inline">\(2^p\)</span> possible linear models. Best subset selection fits them all: for each size it keeps the one that fits best, and then it chooses the size by cross-validation or with a criterion such as BIC.</p></div></div><div class="row r2 mid"><div class="tx stackd0"><p>Why not simply use all the predictors? Each coefficient we estimate adds variance. If a predictor has little to do with the outcome, we pay the variance and get nothing back, so the predictions get worse. Shorter models are also easier to explain and cheaper to use: fewer things to measure in each patient.</p><div class="readb"><b>Reading</b><p>ISLR, sections 6.1.1 and 6.1.3.</p></div></div><div class="stackd"><figure class="vid"><iframe src="https://www.youtube.com/embed/htC1kiw-nD0" title="Best subset selection" loading="lazy" allow="fullscreen; encrypted-media; picture-in-picture" allowfullscreen></iframe><figcaption><strong>Best subset selection</strong><span>Lecture video</span></figcaption></figure></div></div><div class="row"><div class="tx"><h3 id="the-algorithm">The algorithm</h3><ol type="1">
+<li>For each size <span class="math inline">\(k = 1, \dots, p\)</span>, fit all the models with <span class="math inline">\(k\)</span> predictors. Keep the one with the smallest RSS and call it <span class="math inline">\(\mathcal M_k\)</span>.</li>
+<li>Choose one among <span class="math inline">\(\mathcal M_1, \dots, \mathcal M_p\)</span> with the cross-validated error, or with <span class="math inline">\(C_p\)</span>, BIC or adjusted <span class="math inline">\(R^2\)</span>.</li>
+</ol><p>In step 1 we compare models of the same size, so the RSS is a fair judge. In step 2 it is not: the RSS always falls when we add a predictor, and the largest model would always win.</p></div></div><div class="row rt"><div class="tx stackd0"><h3 id="example-prostate-cancer">Example: prostate cancer</h3><p>The data in <button class="chip" data-dlg="ds-prostate">prostate.csv</button> have 97 men about to have their prostate removed. The outcome is the log of the prostate specific antigen (<code>lpsa</code>), and there are 8 clinical predictors. That makes <span class="math inline">\(2^8 = 256\)</span> models. The package <code>leaps</code> finds the best ones without fitting them all one by one.</p></div><div class="stackd"><div class="live"><div class="ex runme"><div class="code"><header><span>R</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="5" aria-label="R code: live example">library(leaps)
+prostate &lt;- read.csv(&quot;https://raw.githubusercontent.com/atpinto/MLB/main/data/prostate.csv&quot;)
+fits &lt;- regsubsets(lpsa ~ ., data = prostate, nvmax = 8)
+s &lt;- summary(fits)
+s$outmat                                            # the best model of each size</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0">         lcavol lweight age lbph svi lcp gleason pgg45
+1  ( 1 ) "*"    " "     " " " "  " " " " " "     " "  
+2  ( 1 ) "*"    "*"     " " " "  " " " " " "     " "  
+3  ( 1 ) "*"    "*"     " " " "  "*" " " " "     " "  
+4  ( 1 ) "*"    "*"     " " "*"  "*" " " " "     " "  
+5  ( 1 ) "*"    "*"     "*" "*"  "*" " " " "     " "  
+6  ( 1 ) "*"    "*"     "*" "*"  "*" " " " "     "*"  
+7  ( 1 ) "*"    "*"     "*" "*"  "*" "*" " "     "*"  
+8  ( 1 ) "*"    "*"     "*" "*"  "*" "*" "*"     "*"
+
+data.frame(size = 1:8, adjR2 = s$adjr2, Cp = s$cp, BIC = s$bic) |&gt; round(3)
+  size adjR2     Cp    BIC
+1    1 0.535 24.395 -66.05
+2    2 0.577 14.541 -71.80
+3    3 0.614  6.217 -77.22
+4    4 0.621  5.626 -75.32
+5    5 0.625  5.715 -72.76
+6    6 0.626  6.402 -69.60
+7    7 0.627  7.082 -66.47
+8    8 0.623  9.000 -61.99</pre></div><template class="su"></template></div></div></div></div><div class="row rt"><div class="tx stackd0"><p>Each row of the first table is a model size, and the stars show the predictors in it. Now compare the sizes:</p><ul>
+<li><strong>Adjusted <span class="math inline">\(R^2\)</span></strong> (larger is better) adds a small penalty for each predictor.</li>
+<li><strong><span class="math inline">\(C_p\)</span></strong> (smaller is better) estimates the test error. For a linear model it leads to the same choice as the AIC.</li>
+<li><strong>BIC</strong> (smaller is better) has the strongest penalty, so it prefers shorter models.</li>
+</ul></div><div class="stackd"><div class="live"><div class="ex runme"><div class="code"><header><span>R</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="1" aria-label="R code: live example">which.min(s$bic)                                     # size chosen by BIC</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0">[1] 3
+
+coef(fits, id = which.min(s$bic))                   <i> # and its coefficients</i>
+(Intercept)      lcavol     lweight         svi 
+    -0.2681      0.5516      0.5085      0.6662
+
+which.max(s$adjr2)                                  <i> # size chosen by adjusted R-squared</i>
+[1] 7</pre></div><template class="su">library(leaps)
+prostate &lt;- read.csv(&quot;https://raw.githubusercontent.com/atpinto/MLB/main/data/prostate.csv&quot;)
+fits &lt;- regsubsets(lpsa ~ ., data = prostate, nvmax = 8)
+s &lt;- summary(fits)</template></div></div></div></div><div class="row"><div class="tx"><p>The criteria don’t agree, and that is normal. They answer slightly different questions.</p></div></div><div class="row rt"><div class="tx stackd0"><h3 id="choosing-the-size-by-cross-validation">Choosing the size by cross-validation</h3><p>The criteria above estimate the test error with a formula. Cross-validation measures it. The search for the best subset must be repeated in each fold (remember the information leaks of Module 3).</p></div><div class="stackd"><div class="live"><div class="ex runme" data-l="caret"><div class="code"><header><span>caret</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="7" aria-label="R code: live example">library(caret)
+set.seed(1974)
+fit &lt;- train(lpsa ~ ., data = prostate,
+             method = &quot;leapSeq&quot;,                     # a fast search of the best subsets
+             tuneGrid = data.frame(nvmax = 1:8),     # the number of predictors
+             trControl = trainControl(method = &quot;repeatedcv&quot;, number = 10, repeats = 10))
+fit$results[, c(&quot;nvmax&quot;, &quot;RMSE&quot;, &quot;RMSESD&quot;)]</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again. The first run downloads R and the packages, which can take a minute or two.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0">  nvmax   RMSE RMSESD
+1     1 0.7773 0.1535
+2     2 0.7838 0.1523
+3     3 0.7224 0.1531
+4     4 0.7320 0.1599
+5     5 0.7354 0.1647
+6     6 0.7329 0.1574
+7     7 0.7209 0.1608
+8     8 0.7278 0.1651
+
+fit$bestTune
+  nvmax
+7     7</pre></div><template class="su">prostate &lt;- read.csv(&quot;https://raw.githubusercontent.com/atpinto/MLB/main/data/prostate.csv&quot;)</template></div><div class="ex runme" data-l="tidymodels" hidden><div class="code"><header><span>tidymodels</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="16" aria-label="R code: live example"># tidymodels has no best subset model, so we use its folds and our own loop
+library(tidymodels)
+set.seed(1974)
+folds &lt;- vfold_cv(prostate, v = 10, repeats = 10)
+
+rmse_by_size &lt;- function(split) {
+  train  &lt;- analysis(split); hidden &lt;- assessment(split)
+  search &lt;- leaps::regsubsets(lpsa ~ ., data = train, nvmax = 8)   # search in this fold
+  tibble(size = 1:8, rmse = sapply(1:8, function(k) {
+    b &lt;- coef(search, k)
+    X &lt;- cbind(1, as.matrix(hidden[names(b)[-1]]))
+    sqrt(mean((hidden$lpsa - X %*% b)^2))
+  }))
+}
+purrr::map_dfr(folds$splits, rmse_by_size) |&gt;
+  group_by(size) |&gt; summarise(mean = mean(rmse), sd = sd(rmse))</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again. The first run downloads R and the packages, which can take a minute or two.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0"># A tibble: 8 × 3
+   size  mean    sd
+  &lt;int&gt; &lt;dbl&gt; &lt;dbl&gt;
+1     1 0.781 0.158
+2     2 0.779 0.141
+3     3 0.734 0.155
+4     4 0.731 0.156
+5     5 0.735 0.161
+6     6 0.732 0.162
+7     7 0.719 0.163
+8     8 0.722 0.164</pre></div><template class="su">prostate &lt;- read.csv(&quot;https://raw.githubusercontent.com/atpinto/MLB/main/data/prostate.csv&quot;)</template></div></div></div></div><div class="row"><div class="tx"><p>The error falls until about three predictors, and after that it changes very little. By the one standard error rule we could take a model with two or three predictors.</p></div></div><div class="row r2"><div class="tx stackd0"><h3 id="the-price-of-selection">The price of selection</h3><p>The other problem is time. With 10 predictors there are about a thousand models, with 20 about a million, and with 40 about a trillion (<span class="math inline">\(10^{12}\)</span>). Best subset selection is only practical with a few dozen predictors.</p></div><div class="stackd"><div class="warn"><b>Watch out: don’t trust the p-values of a selected model</b><p>After a search through 256 models, the winner looks better than it is. Its coefficients tend to be too large, its standard errors too small, and its p-values are not valid, because they ignore the search. Use selection to build a model that <em>predicts</em>. To study the effect of a particular exposure, choose the variables from what you know about the problem.</p></div></div></div><div class="qc" data-qs><h3>Quick check</h3><div class="qs"><div class="q" data-i="0"><p>How many models does best subset selection consider with 6 predictors, counting the model with none?</p><div class="num"><input type="text" inputmode="decimal" id="q4-1" aria-label="Your answer" data-a="64" data-t="0.5"><button class="btn">Check</button></div><template><span>2⁶ = 64.</span></template><div class="why" aria-live="polite"></div></div><div class="q" data-i="1"><p>You compare the best model with 3 predictors and the best with 7 using the RSS in the training data. What is wrong?</p><label data-ok="0" data-k="1"><input type="radio" name="q4-2" value="1"><span>Nothing</span></label><label data-ok="1" data-k="2"><input type="radio" name="q4-2" value="2"><span>The RSS never increases when predictors are added, so the larger model wins unfairly</span></label><label data-ok="0" data-k="3"><input type="radio" name="q4-2" value="3"><span>The RSS can’t be calculated for models of different sizes</span></label><template><span data-k="1">The comparison is not fair.</span><span data-k="2">Use the cross-validated error, or a criterion with a penalty for size.</span><span data-k="3">It can, but it is not a fair comparison.</span></template><div class="why" aria-live="polite"></div></div><div class="q" data-i="2"><p>Which criterion tends to choose the shortest model?</p><label data-ok="0" data-k="1"><input type="radio" name="q4-3" value="1"><span>Adjusted R²</span></label><label data-ok="0" data-k="2"><input type="radio" name="q4-3" value="2"><span>AIC or Cp</span></label><label data-ok="1" data-k="3"><input type="radio" name="q4-3" value="3"><span>BIC</span></label><template><span data-k="1">It has the weakest penalty.</span><span data-k="2">Its penalty is 2 per parameter.</span><span data-k="3">Its penalty is log(n) per parameter, more than 2 as soon as n is 8 or more.</span></template><div class="why" aria-live="polite"></div></div></div></div><nav class="pager" aria-label="Previous and next page"><a class="pv" href="index.html"><small>Previous</small>Module 4: Regularisation and model selection</a><a class="nt" href="stepwise.html"><small>Next</small>4.2 Stepwise selection</a></nav></section><dialog class="pop" id="ds-prostate"><header><strong>Prostate cancer and PSA</strong><button data-close>Close</button></header><div class="pb"><p><strong>File:</strong> <code>prostate.csv</code><br/>
+<strong>Dimensions:</strong> 97 rows × 9 columns</p>
+<h3 class="anchored">Description</h3>
+<p>Clinical measurements in 97 men about to have a radical prostatectomy, from
+Stamey et al. (1989), <em>Journal of Urology</em>. The aim is to predict the log of
+prostate specific antigen (<code>lpsa</code>) from the other measurements. The file is the
+version in the R package <code>faraway</code>.</p>
+<h3 class="anchored">Data dictionary</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Description</th>
+<th>Type / values</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>lcavol</td>
+<td>log(cancer volume)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>lweight</td>
+<td>log(prostate weight)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>age</td>
+<td>Age (years)</td>
+<td>numeric, 41–79</td>
+</tr>
+<tr>
+<td>lbph</td>
+<td>log(amount of benign prostatic hyperplasia)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>svi</td>
+<td>Seminal vesicle invasion</td>
+<td>0 = no, 1 = yes</td>
+</tr>
+<tr>
+<td>lcp</td>
+<td>log(capsular penetration)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>gleason</td>
+<td>Gleason score</td>
+<td>numeric, 6–9</td>
+</tr>
+<tr>
+<td>pgg45</td>
+<td>Percentage of Gleason scores 4 or 5</td>
+<td>numeric, 0–100</td>
+</tr>
+<tr>
+<td>lpsa</td>
+<td>log(prostate specific antigen)</td>
+<td>numeric</td>
+</tr>
+</tbody>
+</table></div></div></dialog>
+</main>
+<footer class="pad">Machine Learning for Biostatistics · <a href="https://profiles.sydney.edu.au/armando.teixeira-pinto">Teixeira-Pinto A</a></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script>const RX={"packages": ["glmnet"], "live": "", "ex": {}};</script>
+<script src="../../design/lib.js"></script><script src="../../design/rlive.js"></script><script src="../../design/app.js"></script>
+</body></html>

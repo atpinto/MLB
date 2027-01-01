@@ -1,0 +1,131 @@
+<!-- Section 4.2. Included by stepwise.qmd (web page) and index.qmd (PDF notes). -->
+
+::: {.key-idea}
+Stepwise selection takes a shortcut: it adds (or removes) one predictor at a time, always the best move at that moment. It is fast, but it may miss the best model.
+:::
+
+{{< video https://www.youtube.com/embed/jTkawm-Zi0c title="Stepwise selection" aspect-ratio="16x9" >}}
+
+::: {.column-margin}
+**Reading:** ISLR, sections 6.1.2 and 6.1.3.
+:::
+
+### Forward, backward, and both
+
+**Forward selection** starts with no predictors. At each step it adds the one that improves the model the most. **Backward selection** starts with all of them and removes the least useful one at each step. A **mixed** version can add and remove.
+
+Forward and backward selection look at only $1 + p(p+1)/2$ models. With 20 predictors that is 211, in place of more than a million.
+
+The shortcut has a cost. Suppose that the best single predictor is $X_1$, but the best pair is $X_2$ and $X_3$. Forward selection begins with $X_1$ and can never drop it, so it will not find that pair.
+
+Backward selection needs more people than predictors ($n > p$), because it starts by fitting the full model. Forward selection can start in any case.
+
+### In R
+
+The function `step()` uses the AIC to decide each move, and stops when no move lowers it. Set `k = log(n)` to use the BIC.
+
+```{r}
+#| label: step
+#| run-me: true
+prostate <- read.csv("https://raw.githubusercontent.com/atpinto/MLB/main/data/prostate.csv")
+full <- lm(lpsa ~ ., data = prostate)                 # all the predictors
+none <- lm(lpsa ~ 1, data = prostate)                 # only the intercept
+
+backward <- stats::step(full, direction = "backward", trace = 0)
+forward  <- stats::step(none, scope = formula(full), direction = "forward", trace = 0)
+bic      <- stats::step(full, direction = "backward", trace = 0, k = log(nrow(prostate)))
+
+formula(backward)
+formula(forward)
+formula(bic)
+```
+
+Set `trace = 1` and run it again to see each step of the search.
+
+### With a framework
+
+Here the number of predictors is a tuning parameter, chosen by cross-validation.
+
+::: {.panel-tabset group="framework"}
+## caret
+
+```{r}
+#| label: step-caret
+#| run-me: slow
+library(caret)
+ctrl <- trainControl(method = "repeatedcv", number = 10, repeats = 10)
+run <- function(method) {
+  set.seed(1974)
+  train(lpsa ~ ., data = prostate, method = method,
+        tuneGrid = data.frame(nvmax = 1:8), trControl = ctrl)
+}
+fwd <- run("leapForward")
+bwd <- run("leapBackward")
+data.frame(size = 1:8, forward = fwd$results$RMSE, backward = bwd$results$RMSE) |> round(3)
+coef(fwd$finalModel, fwd$bestTune$nvmax)
+```
+
+## tidymodels
+
+```{r}
+#| label: step-tidy
+#| run-me: slow
+# tidymodels leaves stepwise selection out on purpose: its authors prefer penalised
+# models (next sections). We can still use its folds to get an honest error.
+library(tidymodels)
+set.seed(1974)
+folds <- vfold_cv(prostate, v = 10, repeats = 5)
+
+one_fold <- function(split) {
+  train  <- analysis(split); hidden <- assessment(split)
+  full   <- lm(lpsa ~ ., data = train)
+  chosen <- stats::step(full, direction = "backward", trace = 0)    # selected in this fold
+  tibble(full      = sqrt(mean((hidden$lpsa - predict(full, hidden))^2)),
+         selected  = sqrt(mean((hidden$lpsa - predict(chosen, hidden))^2)),
+         variables = length(coef(chosen)) - 1)
+}
+purrr::map_dfr(folds$splits, one_fold) |> summarise(across(everything(), mean))
+```
+:::
+
+In these data no short model predicts clearly better than the model with the 8 predictors. Selection makes the model simpler, not necessarily more accurate.
+
+### How stable is the choice?
+
+Repeat the selection in bootstrap samples, and count how often each predictor is chosen.
+
+```{r}
+#| label: step-stable
+#| run-me: true
+set.seed(1974)
+vars   <- setdiff(names(prostate), "lpsa")
+chosen <- replicate(200, {
+  b   <- prostate[sample(nrow(prostate), replace = TRUE), ]
+  fit <- stats::step(lm(lpsa ~ ., data = b), direction = "backward", trace = 0)
+  vars %in% names(coef(fit))
+})
+round(100 * rowMeans(chosen)) |> setNames(vars) |> sort(decreasing = TRUE)   # percentages
+```
+
+`lcavol` is chosen nearly always. Several others come and go: with a slightly different group of men we would have published a different model. This instability is high variance, in another form.
+
+::: {.say-it}
+**Write:** We used backward selection with the AIC to build a prediction model, and estimated its error by cross-validation with the selection repeated in each fold.
+
+**Not:** Backward selection showed that age is not associated with PSA.
+:::
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| quiz: true
+ask_num("How many models does forward selection fit with 10 predictors, counting the one with none?", 56, 0.5, "1 + 10 × 11/2 = 56. Best subset selection would need 1024.")
+ask("You have 60 patients and 500 genes. Which method can't be used?",
+  c("Forward selection", answer = "Backward selection"),
+  c("It starts from the empty model, so it can begin.", "It starts with all 500 genes, and least squares can't fit more coefficients than patients."))
+ask("Does forward selection always find the best model with 3 predictors?",
+  c("Yes, it compares all of them", answer = "No, because it can't undo its first choices"),
+  c("It only compares the models that contain the earlier choices.", "The best model with three predictors may not contain the best single predictor."))
+```
+:::::

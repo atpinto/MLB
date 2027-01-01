@@ -1,0 +1,140 @@
+<!-- Section 7.2. Included by kmeans.qmd (web page) and index.qmd (PDF notes). -->
+
+::: {.key-idea}
+K-means divides the people into K groups, so that those in the same group are as similar as possible. You choose K. The method always finds K groups, whether they exist or not.
+:::
+
+**Clustering** looks for groups of people who are alike. Are there types of asthma, or of sepsis? K-means looks for the groups $C_1, \dots, C_K$ with the smallest variation within them:
+
+$$\underset{C_1,\dots,C_K}{\text{minimise}}\;\sum_{k=1}^{K}\sum_{i \in C_k}\sum_{j=1}^{p}\left(x_{ij} - \bar x_{kj}\right)^2,$$
+
+where $\bar x_{kj}$ is the mean of variable $j$ in cluster $k$. It is the sum of the squared distances from each person to the centre of their cluster.
+
+::: {.column-margin}
+**Reading:** ISLR, section 10.3.1.
+:::
+
+### The algorithm
+
+There are far too many ways to divide people into groups to try them all. K-means takes a simple route:
+
+1. Give each person a cluster number at random.
+2. Repeat until nothing changes:
+   a. Calculate the centre (the mean) of each cluster.
+   b. Move each person to the cluster with the closest centre.
+
+Each step lowers the sum of squares, so the algorithm always stops. But it may stop at a solution that is not the best, and which one depends on the random start. So run it many times with different starts and keep the best: `nstart = 25` or more.
+
+```{r}
+#| label: fig-kmsteps
+#| fig-cap: "K-means at work with K = 3. The crosses are the centres. After a few iterations nothing changes."
+#| fig-alt: "Four panels with the same points. The colours start mixed and become three separate groups."
+#| fig-width: 10
+#| fig-height: 3.4
+set.seed(11)
+z <- data.frame(x = c(rnorm(40, 0), rnorm(40, 4), rnorm(40, 2)), y = c(rnorm(40, 0), rnorm(40, 0.5), rnorm(40, 3.5)))
+cl <- sample(3, 120, TRUE); par(mfrow = c(1, 4), mar = c(2, 2, 2, 0.5)); cols <- c(mlb_blue, mlb_orange, mlb_green)
+for (it in 0:8) {
+  ce <- t(sapply(1:3, function(k) colMeans(z[cl == k, ])))
+  if (it %in% c(0, 1, 2, 8)) {
+    plot(z, col = adjustcolor(cols[cl], 0.6), pch = 16, main = if (it == 0) "Random start" else paste("Iteration", it), xlab = "", ylab = "")
+    points(ce, pch = 4, lwd = 4, cex = 2, col = cols)
+  }
+  cl <- apply(sapply(1:3, function(k) (z$x - ce[k, 1])^2 + (z$y - ce[k, 2])^2), 1, which.min)
+}
+```
+
+### Example: cell nuclei
+
+```{r}
+#| label: kmeans
+#| run-me: true
+bdiag <- read.csv("https://raw.githubusercontent.com/atpinto/MLB/main/data/bdiag.csv")
+X <- scale(bdiag[, 3:12])                          # the 10 mean features, standardised
+
+set.seed(1974)
+km <- kmeans(X, centers = 2, nstart = 25)
+km$size
+round(km$centers, 2)                               # mean of each feature in each cluster
+table(cluster = km$cluster, diagnosis = bdiag$diagnosis)
+```
+
+The centres help to describe the clusters: one has nuclei that are large and irregular, and the other small and regular. The last table uses the diagnosis, which the algorithm never saw, and the clusters agree with it in about 90% of the masses. The cluster numbers are only labels. With another seed they could be swapped.
+
+### How many clusters?
+
+The sum of squares always falls when K increases, so it can't choose K by itself. Two common aids:
+
+- **The elbow.** Plot the within-cluster sum of squares against K, and look for the point where it stops falling fast.
+- **The silhouette.** For each person compare the mean distance to their own cluster ($a$) with the mean distance to the closest other cluster ($b$): $s = (b - a)/\max(a, b)$. It is close to 1 when the person is clearly in the right cluster, and close to 0 on the border. Choose the K with the largest average.
+
+```{r}
+#| label: km-k
+#| run-me: true
+library(cluster)
+set.seed(1974)
+D <- dist(X)
+res <- t(sapply(2:8, function(k) {
+  km <- kmeans(X, centers = k, nstart = 25)
+  c(K = k, within_SS = km$tot.withinss, silhouette = mean(silhouette(km$cluster, D)[, 3]))
+}))
+round(res, 2)
+plot(res[, "K"], res[, "within_SS"], type = "b", pch = 16, col = "#C2581C",
+     xlab = "K", ylab = "Within-cluster sum of squares")
+```
+
+Here there is no sharp elbow, and the silhouette prefers two clusters.
+
+### With a framework
+
+caret has no functions for clustering, so the code above, with `kmeans()`, is what you would use next to it. In tidymodels, the package `tidyclust` gives clustering the same form as the other models.
+
+::: {.panel-tabset group="framework"}
+## caret
+
+```{r}
+#| label: km-caret
+#| run-me: slow
+# caret has no clustering, but its preProcess() can prepare the data for kmeans()
+library(caret)
+prep <- preProcess(bdiag[, 3:12], method = c("center", "scale"))
+Xs   <- predict(prep, bdiag[, 3:12])
+set.seed(1974)
+km <- kmeans(Xs, centers = 2, nstart = 25)
+km$size
+```
+
+## tidymodels
+
+```{r}
+#| label: km-tidy
+library(tidymodels)
+library(tidyclust)
+rec <- recipe(~ ., data = bdiag[, 3:12]) |> step_normalize(all_predictors())
+set.seed(1974)
+fit <- workflow(rec, k_means(num_clusters = 2) |> set_engine("stats", nstart = 25)) |>
+  fit(data = bdiag[, 3:12])
+extract_cluster_assignment(fit) |> count(.cluster)
+```
+:::
+
+::: {.callout-warning}
+## Clusters are not facts
+
+K-means finds K groups even in random noise. It prefers round groups of similar size, and outliers pull the centres. Before you believe the clusters, check that they come back in another sample, or in a random half of this one, and that they differ in something that was **not** used to create them, such as the response to a treatment.
+:::
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| quiz: true
+ask("Why do we run K-means with many random starts?",
+  c("To use more clusters", answer = "Because the algorithm can stop at a solution that is not the best", "To standardise the variables"),
+  c("The number of clusters does not change.", "We keep the start with the smallest within-cluster sum of squares.", "That is a separate step."))
+ask("The within-cluster sum of squares is 500 for K = 3 and 430 for K = 4. Is K = 4 better?",
+  c("Yes, the sum of squares is smaller", answer = "We can't tell: it always falls when K increases"),
+  c("By that rule the best K is the number of people.", "Look at how much it falls, or at the silhouette."))
+ask_num("For a person, the mean distance to their own cluster is 2 and to the closest other cluster is 5. What is the silhouette?", 0.6, 0.001, "(5 − 2)/5 = 0.6.")
+```
+:::::

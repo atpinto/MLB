@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>7.4 Exercises and homework | MLB</title>
+<meta name="generator" content="Quarto, MLB design">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="../../images/favicon.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=IBM+Plex+Sans:wght@400;500;600&family=Spectral:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css"><link rel="stylesheet" href="../../design/style.css"></head>
+<body data-root="../../" data-n="7" data-page="exercises">
+<div class="bar pad"><a class="logo" href="../../index.html" aria-label="Unit home"><img src="../../images/bca-logo.png" width="440" height="435" alt="Biostatistics Collaboration of Australia"></a><button class="menu" id="menu"><i></i>Modules</button><nav aria-label="Sections in this module"><a href="index.html">Overview</a><a href="pca.html">7.1 PCA</a><a href="kmeans.html">7.2 K-means</a><a href="hierarchical.html">7.3 Hierarchical</a><a href="exercises.html" class="on" aria-current="page">7.4 Exercises</a></nav><div class="seg" id="lang" role="group" aria-label="R framework shown in the code"><button data-k="caret" aria-pressed="true">caret</button><button data-k="tidymodels" aria-pressed="false">tidymodels</button></div></div>
+<dialog class="draw" id="dlg" aria-label="All modules"><header><strong>Machine Learning for Biostatistics</strong><button id="shut">Close</button></header><div class="find"><label for="find">Search the notes</label><input type="search" id="find" autocomplete="off"><div id="found" aria-live="polite"></div></div><ol id="mods"><li><a href="../../index.html"><b></b><span>Unit home</span></a></li><li><a href="../../modules/01-introduction/index.html"><b>1</b><span>Introduction to machine learning</span></a></li><li><a href="../../modules/02-regression-classification/index.html"><b>2</b><span>Regression and classification</span></a></li><li><a href="../../modules/03-resampling/index.html"><b>3</b><span>Resampling methods</span></a></li><li><a href="../../modules/04-regularisation/index.html"><b>4</b><span>Regularisation and model selection</span></a></li><li><a href="../../modules/05-beyond-linearity/index.html"><b>5</b><span>Beyond linearity</span></a></li><li><a href="../../modules/06-beyond-additivity/index.html"><b>6</b><span>Beyond additivity</span></a></li><li><a href="../../modules/07-unsupervised/index.html" class="on"><b>7</b><span>Unsupervised learning</span></a></li><li><a href="../../modules/08-neural-networks/index.html"><b>8</b><span>Neural networks and deep learning</span></a></li><li><a href="../../modules/09-elective/index.html"><b>9</b><span>Elective topic</span></a></li></ol></dialog>
+<dialog class="pop" id="zoom" aria-label="Enlarged figure"><header><strong>Figure</strong><button data-close>Close</button></header><div class="pb"></div></dialog>
+<main>
+<section class="s pad" id="exercises"><div class="crumb"><a href="index.html">Module 7: Unsupervised learning</a><div class="get"><a class="btn nx" href="index.pdf">Download the notes (PDF)</a></div></div><div class="sh"><h2><small>7.4</small>Exercises and homework</h2><div class="key"><p>There is no outcome to check your answer against. Describe what you find, test how stable it is, and be modest in the conclusions.</p></div></div><div class="row"><div class="tx"><h3 id="practice-in-your-browser">Practice in your browser</h3><p>The data loaded are <code>body</code>, with ten body circumferences (in cm) of 251 men.</p></div></div><div class="row r2"><div class="ex" data-ex="ex1"><h3>Variance explained</h3><p>What proportion of the variance of the ten standardised circumferences does the first principal component explain?</p><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="2" aria-label="R code: Variance explained">pc &lt;- prcomp(body, scale. = ______)
+pc$sdev[1]^2 / ______(pc$sdev^2)</textarea><div class="btns"><button data-r="run" class="go">Run Code</button><button data-r="h">Hint</button><button data-r="s">Solution</button><button data-r="x">Start over</button></div><div class="rout" aria-live="polite"></div><div class="res" aria-live="polite"></div><template class="h">The variance of a component is its sdev squared. Divide by the total.</template><template class="s"><pre class="sol">pc &lt;- prcomp(body, scale. = TRUE)
+pc$sdev[1]^2 / sum(pc$sdev^2)</pre></template></div><div class="ex" data-ex="ex2"><h3>K-means</h3><p>Divide the men into 3 clusters, with the standardised variables and 20 random starts. Give the size of the largest cluster.</p><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="3" aria-label="R code: K-means">set.seed(4)
+km &lt;- kmeans(scale(body), centers = ______, nstart = ______)
+max(km$______)</textarea><div class="btns"><button data-r="run" class="go">Run Code</button><button data-r="h">Hint</button><button data-r="s">Solution</button><button data-r="x">Start over</button></div><div class="rout" aria-live="polite"></div><div class="res" aria-live="polite"></div><template class="h">km$size has the number of people in each cluster.</template><template class="s"><pre class="sol">set.seed(4)
+km &lt;- kmeans(scale(body), centers = 3, nstart = 20)
+max(km$size)</pre></template></div><div class="ex" data-ex="ex3"><h3>Cut a tree</h3><p>Use hierarchical clustering with Ward’s linkage and cut the tree into 3 clusters. How many men are in the <strong>smallest</strong> cluster?</p><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="3" aria-label="R code: Cut a tree">hc &lt;- hclust(dist(scale(body)), method = &quot;ward.D2&quot;)
+cl &lt;- ______(hc, k = ______)
+min(table(cl))</textarea><div class="btns"><button data-r="run" class="go">Run Code</button><button data-r="h">Hint</button><button data-r="s">Solution</button><button data-r="x">Start over</button></div><div class="rout" aria-live="polite"></div><div class="res" aria-live="polite"></div><template class="h">The function that cuts a tree is cutree().</template><template class="s"><pre class="sol">hc &lt;- hclust(dist(scale(body)), method = "ward.D2")
+cl &lt;- cutree(hc, k = 3)
+min(table(cl))</pre></template></div></div><div class="row blk"><h3 id="homework">Homework</h3><div class="cols"><ol type="1">
+<li>With <button class="chip" data-dlg="ds-fat">fat.csv</button>, take the ten circumferences (<code>neck</code> to <code>wrist</code>).
+<ol type="a">
+<li>How many principal components do you need to explain 90% of the variance?</li>
+<li>Interpret the loadings of the first two.</li>
+<li>Predict <code>brozek</code> with the first 1, 2, 3, … components, and choose how many by cross-validation. Compare the error with the lasso on the original variables.</li>
+</ol></li>
+<li>With <button class="chip" data-dlg="ds-SBI">SBI.csv</button>, cluster the children by <code>age</code>, <code>fever_hours</code>, <code>wcc</code>, <code>pct</code> and <code>crp</code>.
+<ol type="a">
+<li>Use K-means on the original values, and then on <code>log(x + 1)</code> of the last three, always standardised. What changes?</li>
+<li>Choose K with the silhouette.</li>
+<li>Compare the clusters with the diagnosis in <code>sbi</code>. Would they be useful to a doctor?</li>
+</ol></li>
+<li>Create 200 people with 5 independent variables from a standard normal distribution, so there are no clusters at all. Use K-means with K = 3, and plot the first two principal components coloured by cluster. Would the picture convince a careless reader?</li>
+</ol></div></div><div class="row hd"><h3 id="summary">Summary</h3></div><div class="row"><div class="keys"><h3>This module’s key concepts</h3><ol type="1">
+<li>Unsupervised learning looks for structure without an outcome, so there is no test error to check the answer.</li>
+<li>Principal components are uncorrelated weighted sums of the variables, in order of variance. Loadings describe the component and scores describe the people.</li>
+<li>K-means needs K in advance, and many random starts.</li>
+<li>Hierarchical clustering gives a tree that can be cut at any height. The linkage matters.</li>
+<li>Standardise, unless you have a good reason not to.</li>
+<li>An algorithm will always find clusters. Check that they are stable and useful.</li>
+</ol></div></div><nav class="pager" aria-label="Previous and next page"><a class="pv" href="hierarchical.html"><small>Previous</small>7.3 Hierarchical clustering</a><a class="nt" href="../08-neural-networks/index.html"><small>Next</small>Module 8: Neural networks and deep learning</a></nav></section><dialog class="pop" id="ds-fat"><header><strong>Body fat percentage (Johnson 1996)</strong><button data-close>Close</button></header><div class="pb"><p><strong>Files:</strong> <code>fat.csv</code><br/>
+<strong>Dimensions:</strong> 252 rows × 19 columns</p>
+<h3 class="anchored">Description</h3>
+<p>The well-known "Fat" dataset by Roger Johnson (1996, <em>Journal of Statistics
+Education</em>), giving body density and estimated percentage body fat
+(Siri and Brozek equations) alongside age, weight, height and 10 body
+circumference measurements for 252 men. A staple teaching dataset for
+multiple linear regression, variable selection, and multicollinearity
+(circumference measures are highly correlated with one another).</p>
+<h3 class="anchored">Data dictionary</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Description</th>
+<th>Type / values</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>id</td>
+<td>Subject ID</td>
+<td>numeric, 1–252</td>
+</tr>
+<tr>
+<td>brozek</td>
+<td>% body fat (Brozek equation)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>siri</td>
+<td>% body fat (Siri equation)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>density</td>
+<td>Body density (g/cm³)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>age</td>
+<td>Age (years)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>weight</td>
+<td>Weight (lbs)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>height</td>
+<td>Height (inches)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>adipos</td>
+<td>Adiposity index (BMI)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>free</td>
+<td>Fat-free weight (lbs)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>neck</td>
+<td>Neck circumference (cm)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>chest</td>
+<td>Chest circumference (cm)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>abdom</td>
+<td>Abdomen circumference (cm)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>hip</td>
+<td>Hip circumference (cm)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>thigh</td>
+<td>Thigh circumference (cm)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>knee</td>
+<td>Knee circumference (cm)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>ankle</td>
+<td>Ankle circumference (cm)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>biceps</td>
+<td>Biceps circumference (cm)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>forearm</td>
+<td>Forearm circumference (cm)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>wrist</td>
+<td>Wrist circumference (cm)</td>
+<td>numeric</td>
+</tr>
+</tbody>
+</table></div></div></dialog><dialog class="pop" id="ds-SBI"><header><strong>Serious bacterial infection in febrile children</strong><button data-close>Close</button></header><div class="pb"><p><strong>File:</strong> <code>SBI.csv</code><br/>
+<strong>Dimensions:</strong> 2348 rows × 9 columns</p>
+<h3 class="anchored">Description</h3>
+<p>Paediatric diagnostic dataset of young children (0–5 years) presenting with
+fever, with duration of fever, white cell count, CRP and procalcitonin (PCT)
+biomarkers, prior antibiotic use, and the final classification of serious
+bacterial infection (SBI). Used to teach logistic/multinomial regression and
+diagnostic-test evaluation (e.g. ROC curves for PCT/CRP as predictors of SBI).</p>
+<h3 class="anchored">Data dictionary</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Description</th>
+<th>Type / values</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>id</td>
+<td>Subject ID</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>fever_hours</td>
+<td>Duration of fever (hours)</td>
+<td>numeric, 0–3360</td>
+</tr>
+<tr>
+<td>age</td>
+<td>Age (years)</td>
+<td>numeric, 0.01–5.0</td>
+</tr>
+<tr>
+<td>sex</td>
+<td>Sex</td>
+<td>M, F</td>
+</tr>
+<tr>
+<td>wcc</td>
+<td>White cell count</td>
+<td>numeric, 0.24–58.7</td>
+</tr>
+<tr>
+<td>prevAB</td>
+<td>Prior antibiotic use</td>
+<td>No, Yes</td>
+</tr>
+<tr>
+<td>sbi</td>
+<td>Serious bacterial infection type</td>
+<td>UTI, Pneu(monia), Bact(eraemia), NotApplicable (no SBI)</td>
+</tr>
+<tr>
+<td>pct</td>
+<td>Procalcitonin</td>
+<td>numeric, 0.01–156.5</td>
+</tr>
+<tr>
+<td>crp</td>
+<td>C-reactive protein</td>
+<td>numeric, 0–429.9</td>
+</tr>
+</tbody>
+</table></div></div></dialog>
+</main>
+<footer class="pad">Machine Learning for Biostatistics · <a href="https://profiles.sydney.edu.au/armando.teixeira-pinto">Teixeira-Pinto A</a></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script>const RX={"packages": [], "live": "", "ex": {"ex1": {"setup": "fat <- read.csv(\"https://raw.githubusercontent.com/atpinto/MLB/main/data/fat.csv\")\nbody <- fat[fat$height > 40, c(\"neck\", \"chest\", \"abdom\", \"hip\", \"thigh\", \"knee\", \"ankle\", \"biceps\", \"forearm\", \"wrist\")]", "check": "p <- prcomp(body, scale. = TRUE); target <- p$sdev[1]^2 / sum(p$sdev^2)\nif (is.numeric(.result) && length(.result) == 1 && abs(.result - target) < 1e-8) {\n  list(correct = TRUE, message = sprintf(\"Correct! It explains %.0f%%. The circumferences go up and down together, so this component is the overall size.\", 100 * target))\n} else list(correct = FALSE, message = \"Standardise the variables, and divide by the sum of the variances.\")"}, "ex2": {"setup": "fat <- read.csv(\"https://raw.githubusercontent.com/atpinto/MLB/main/data/fat.csv\")\nbody <- fat[fat$height > 40, c(\"neck\", \"chest\", \"abdom\", \"hip\", \"thigh\", \"knee\", \"ankle\", \"biceps\", \"forearm\", \"wrist\")]", "check": "set.seed(4)\ntarget <- max(kmeans(scale(body), centers = 3, nstart = 20)$size)\nif (is.numeric(.result) && length(.result) == 1 && .result == target) {\n  list(correct = TRUE, message = sprintf(\"Correct! The largest cluster has %d men. Look at km$centers: the clusters are small, medium and large men.\", target))\n} else list(correct = FALSE, message = \"Use centers = 3, nstart = 20, and the size of each cluster.\")"}, "ex3": {"setup": "fat <- read.csv(\"https://raw.githubusercontent.com/atpinto/MLB/main/data/fat.csv\")\nbody <- fat[fat$height > 40, c(\"neck\", \"chest\", \"abdom\", \"hip\", \"thigh\", \"knee\", \"ankle\", \"biceps\", \"forearm\", \"wrist\")]", "check": "target <- min(table(cutree(hclust(dist(scale(body)), method = \"ward.D2\"), k = 3)))\nif (is.numeric(.result) && length(.result) == 1 && .result == target) {\n  list(correct = TRUE, message = sprintf(\"Correct! It has %d men.\", target))\n} else list(correct = FALSE, message = \"Use cutree() with k = 3.\")"}}};</script>
+<script src="../../design/lib.js"></script><script src="../../design/rlive.js"></script><script src="../../design/app.js"></script>
+</body></html>

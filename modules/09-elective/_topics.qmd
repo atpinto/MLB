@@ -1,0 +1,43 @@
+<!-- Section 9.1. Included by topics.qmd (web page) and index.qmd (PDF notes). -->
+
+::: {.key-idea}
+New methods appear every year, and after this unit you will have to learn them by yourself. Use this module to practise: pick one method that we did not cover in depth, understand it, and explain it to a colleague.
+:::
+
+### Some ideas
+
+| Topic | In one sentence | Where to start |
+|---|---|---|
+| **Support vector machines** | The widest margin, and boundaries that bend with kernels | Section 6.6; ISLR, chapter 9 |
+| **Boosting and AdaBoost** | Small trees added one after another. AdaBoost gives more weight to the people who were misclassified | Section 6.5; ISLR, section 8.2.3 |
+| **Kernel smoothing and local regression** | A weighted average of the neighbours, with weights that fall with the distance | Section 5.3; ISLR, section 7.6 |
+| **Independent component analysis** | Like PCA, but looks for *independent* sources, such as separate signals in an EEG | R package `fastICA` |
+| **Neural networks** | A network for images, signals or text in your own area | Module 8 |
+| **Regularised survival models** | The lasso and ridge for a time to an event, with the Cox model | `glmnet` with `family = "cox"` |
+| **Survival trees and forests** | Trees that split by differences in survival | R packages `rpart` and `randomForestSRC` |
+| **Super learner (stacking)** | Combine several methods with weights chosen by cross-validation | R packages `SuperLearner` and `stacks` |
+| **Explaining black boxes** | SHAP values and other tools that show what a model used for each prediction | The free book [Interpretable Machine Learning](https://christophm.github.io/interpretable-ml-book/) |
+
+You can also suggest another topic. Check the assignment in Canvas for the rules and the dates.
+
+::: {.column-margin}
+**Free references:** [The Elements of Statistical Learning](https://hastie.su.domains/ElemStatLearn/) is the more mathematical companion of ISLR, and covers nearly all of these topics.
+:::
+
+### How to learn a method by yourself
+
+1. **Start with the problem.** What can this method do that a regression can't?
+2. **Find one good explanation**, such as a chapter or a tutorial, before you read the original paper.
+3. **Write down the pieces.** What does it minimise? What does it assume? Which settings must be tuned, and in which direction does each one move the bias and the variance?
+4. **Run it on simulated data** where you know the truth. Does it find it? Break an assumption and see what happens.
+5. **Run it on real data**, next to a method that you know.
+6. **Explain it in one page**, without formulas, to someone from this unit. If you can't, go back to step 2.
+
+### Questions that a good answer covers
+
+- What is the idea, in two sentences?
+- For which kind of outcome and data is it made?
+- What are the tuning parameters, and how are they chosen?
+- What are its advantages and its limits, compared with the methods in the unit?
+- How well did it work in your example, with an honest estimate of the error?
+- When would you recommend it to a colleague, and when not?

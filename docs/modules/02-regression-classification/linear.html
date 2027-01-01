@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>2.1 Linear regression for prediction | MLB</title>
+<meta name="generator" content="Quarto, MLB design">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="../../images/favicon.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=IBM+Plex+Sans:wght@400;500;600&family=Spectral:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css"><link rel="stylesheet" href="../../design/style.css"></head>
+<body data-root="../../" data-n="2" data-page="linear">
+<div class="bar pad"><a class="logo" href="../../index.html" aria-label="Unit home"><img src="../../images/bca-logo.png" width="440" height="435" alt="Biostatistics Collaboration of Australia"></a><button class="menu" id="menu"><i></i>Modules</button><nav aria-label="Sections in this module"><a href="index.html">Overview</a><a href="linear.html" class="on" aria-current="page">2.1 Linear regression</a><a href="knn-regression.html">2.2 KNN regression</a><a href="logistic.html">2.3 Logistic regression</a><a href="roc.html">2.4 Confusion matrix, ROC</a><a href="lda.html">2.5 LDA and QDA</a><a href="knn-classification.html">2.6 KNN classification</a><a href="exercises.html">2.7 Exercises</a></nav><div class="seg" id="lang" role="group" aria-label="R framework shown in the code"><button data-k="caret" aria-pressed="true">caret</button><button data-k="tidymodels" aria-pressed="false">tidymodels</button></div></div>
+<dialog class="draw" id="dlg" aria-label="All modules"><header><strong>Machine Learning for Biostatistics</strong><button id="shut">Close</button></header><div class="find"><label for="find">Search the notes</label><input type="search" id="find" autocomplete="off"><div id="found" aria-live="polite"></div></div><ol id="mods"><li><a href="../../index.html"><b></b><span>Unit home</span></a></li><li><a href="../../modules/01-introduction/index.html"><b>1</b><span>Introduction to machine learning</span></a></li><li><a href="../../modules/02-regression-classification/index.html" class="on"><b>2</b><span>Regression and classification</span></a></li><li><a href="../../modules/03-resampling/index.html"><b>3</b><span>Resampling methods</span></a></li><li><a href="../../modules/04-regularisation/index.html"><b>4</b><span>Regularisation and model selection</span></a></li><li><a href="../../modules/05-beyond-linearity/index.html"><b>5</b><span>Beyond linearity</span></a></li><li><a href="../../modules/06-beyond-additivity/index.html"><b>6</b><span>Beyond additivity</span></a></li><li><a href="../../modules/07-unsupervised/index.html"><b>7</b><span>Unsupervised learning</span></a></li><li><a href="../../modules/08-neural-networks/index.html"><b>8</b><span>Neural networks and deep learning</span></a></li><li><a href="../../modules/09-elective/index.html"><b>9</b><span>Elective topic</span></a></li></ol></dialog>
+<dialog class="pop" id="zoom" aria-label="Enlarged figure"><header><strong>Figure</strong><button data-close>Close</button></header><div class="pb"></div></dialog>
+<main>
+<section class="s pad" id="linear"><div class="crumb"><a href="index.html">Module 2: Regression and classification</a><div class="get"><a class="btn nx" href="index.pdf">Download the notes (PDF)</a></div></div><div class="sh"><h2><small>2.1</small>Linear regression for prediction</h2><div class="key"><p>Linear regression is the simplest supervised method: the prediction is a weighted sum of the predictors. It is easy to interpret, needs little data, and is the yardstick that every more complex method should beat.</p></div></div><div class="row r2 mid"><div class="tx stackd0"><p>You know linear regression from earlier units, mostly as a tool for inference. Here we look at it again as a tool for <strong>prediction</strong>. The model is</p><p><span class="math display">\[Y = \beta_0 + \beta_1 X_1 + \dots + \beta_p X_p + \varepsilon,\]</span></p><p>and the coefficients are estimated by least squares: they are the values that make the residual sum of squares,</p><p><span class="math display">\[\text{RSS} = \sum_{i=1}^n \left(y_i - \hat\beta_0 - \hat\beta_1 x_{i1} - \dots - \hat\beta_p x_{ip}\right)^2,\]</span></p><p>as small as possible in the training data.</p><div class="readb"><b>Reading</b><p>ISLR, sections 3.1 to 3.3.</p></div></div><div class="stackd"><figure class="vid"><iframe src="https://www.youtube.com/embed/EHfJHZhM4Aw" title="Linear regression" loading="lazy" allow="fullscreen; encrypted-media; picture-in-picture" allowfullscreen></iframe><figcaption><strong>Linear regression</strong><span>Lecture video</span></figcaption></figure></div></div><div class="row rt"><div class="tx stackd0"><h3 id="example-bone-mineral-density">Example: bone mineral density</h3><p>The data in <button class="chip" data-dlg="ds-bmd">bmd.csv</button> have the bone mineral density (BMD) of the hip in 169 people. We want to predict BMD from age, sex and body size. First, age alone.</p></div><div class="stackd"><div class="live"><div class="ex runme"><div class="code"><header><span>R</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="5" aria-label="R code: live example">bmd &lt;- read.csv(&quot;https://raw.githubusercontent.com/atpinto/MLB/main/data/bmd.csv&quot;)
+bmd$bmi &lt;- bmd$weight_kg / (bmd$height_cm / 100)^2     # body mass index
+
+model1 &lt;- lm(bmd ~ age, data = bmd)
+summary(model1)</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0">
+Call:
+lm(formula = bmd ~ age, data = bmd)
+
+Residuals:
+    Min      1Q  Median      3Q     Max 
+-0.3443 -0.1091 -0.0115  0.1033  0.6045 
+
+Coefficients:
+             Estimate Std. Error t value Pr(&gt;|t|)    
+(Intercept)  1.046004   0.064336   16.26   &lt;2e-16 ***
+age         -0.004132   0.000993   -4.16    5e-05 ***
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+Residual standard error: 0.159 on 167 degrees of freedom
+Multiple R-squared:  0.094, Adjusted R-squared:  0.0886 
+F-statistic: 17.3 on 1 and 167 DF,  p-value: 5.04e-05</pre></div><template class="su"></template></div></div></div></div><div class="row r2 mid"><div class="tx stackd0"><div class="say"><b>How to say it</b><p><b>Write</b><span>On average, BMD was 0.041 g/cm² lower for each extra 10 years of age.</span></p><p class=no><b>Not</b><span>BMD falls by 0.041 g/cm² every 10 years in each person. The study measured each person once.</span></p></div></div><div class="stackd"><figure class="fig" id="fig-bmd"><div class="wh"><button class="zoom" aria-label="Enlarge figure"><img alt="Scatter plot with a line that falls as age increases." height="990" loading="lazy" src="linear_files/figure-html/fig-bmd-1.png" width="1540"/></button></div><figcaption><strong>Figure 2.1</strong> Bone mineral density against age in 169 people, with the least squares line.</figcaption><details class="src"><summary>Code for this figure</summary><pre tabindex="0">ggplot(bmd, aes(age, bmd)) + geom_point(colour = mlb_blue, alpha = 0.6) +
+  geom_smooth(method = "lm", formula = y ~ x, se = FALSE, colour = mlb_orange) +
+  labs(x = "Age (years)", y = "BMD (g/cm²)")</pre></details></figure></div></div><div class="row rt"><div class="tx stackd0"><h3 id="more-predictors-and-an-interaction">More predictors, and an interaction</h3><p>A categorical predictor such as sex enters as an indicator (0 or 1); <code>lm()</code> creates it for you. An <strong>interaction</strong> lets the slope of one predictor depend on another. Here the slope for age can differ between men and women.</p></div><div class="stackd"><div class="live"><div class="ex runme"><div class="code"><header><span>R</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="2" aria-label="R code: live example">model2 &lt;- lm(bmd ~ age * sex + bmi, data = bmd)
+summary(model2)$coefficients |&gt; round(4)</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0">            Estimate Std. Error t value Pr(&gt;|t|)
+(Intercept)   0.7350     0.1103  6.6651   0.0000
+age          -0.0063     0.0015 -4.2594   0.0000
+sexM         -0.1092     0.1174 -0.9301   0.3537
+bmi           0.0159     0.0024  6.5758   0.0000
+age:sexM      0.0032     0.0018  1.7677   0.0790
+
+<i># proportion of the variance explained by each model</i>
+c(age = summary(model1)$r.squared, all = summary(model2)$r.squared)
+    age     all 
+0.09399 0.33802</pre></div><template class="su">bmd &lt;- read.csv(&quot;https://raw.githubusercontent.com/atpinto/MLB/main/data/bmd.csv&quot;)
+bmd$bmi &lt;- bmd$weight_kg/(bmd$height_cm/100)^2
+model1 &lt;- lm(bmd ~ age, data = bmd)</template></div></div></div></div><div class="row rt"><div class="tx stackd0"><p>To predict, give <code>predict()</code> a data frame with the new people.</p></div><div class="stackd"><div class="live"><div class="ex runme"><div class="code"><header><span>R</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="2" aria-label="R code: live example">new &lt;- data.frame(age = 70, sex = c(&quot;F&quot;, &quot;M&quot;), bmi = 24)
+predict(model2, newdata = new, interval = &quot;prediction&quot;)</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0">     fit    lwr    upr
+1 0.6765 0.4034 0.9496
+2 0.7916 0.5189 1.0644</pre></div><template class="su">bmd &lt;- read.csv(&quot;https://raw.githubusercontent.com/atpinto/MLB/main/data/bmd.csv&quot;)
+bmd$bmi &lt;- bmd$weight_kg/(bmd$height_cm/100)^2
+model2 &lt;- lm(bmd ~ age * sex + bmi, data = bmd)</template></div></div></div></div><div class="row"><div class="tx"><p>The intervals are wide. The model describes the mean quite well, but two people with the same age, sex and BMI can have a very different BMD.</p></div></div><div class="row rt"><div class="tx stackd0"><h3 id="how-large-is-the-error">How large is the error?</h3><p>The residual standard error printed by <code>summary()</code> is close to the training RMSE. To estimate the error in new people we use cross-validation: the data are split into 10 parts, and each part is predicted by a model fitted to the other nine. Module 3 explains it in detail.</p><div class="warn"><b>Watch out: a linear model is as good as its form</b><p>Linear regression is biased if the true relationship is curved or if the effects are not additive. It is also sensitive to outliers with unusual predictors, and its coefficients become unstable when predictors are strongly correlated. Look at the residuals before you trust the predictions.</p></div></div><div class="stackd"><div class="live"><div class="ex runme" data-l="caret"><div class="code"><header><span>caret</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="6" aria-label="R code: live example">library(caret)
+set.seed(1974)
+fit &lt;- train(bmd ~ age * sex + bmi, data = bmd,
+             method = &quot;lm&quot;,
+             trControl = trainControl(method = &quot;cv&quot;, number = 10))
+fit$results</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again. The first run downloads R and the packages, which can take a minute or two.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0">  intercept   RMSE Rsquared   MAE  RMSESD RsquaredSD   MAESD
+1      TRUE 0.1353   0.3444 0.104 0.02658      0.181 0.01663
+
+summary(fit$finalModel)$r.squared     <i> # R-squared in the training data</i>
+[1] 0.338</pre></div><template class="su">bmd &lt;- read.csv(&quot;https://raw.githubusercontent.com/atpinto/MLB/main/data/bmd.csv&quot;)
+bmd$bmi &lt;- bmd$weight_kg/(bmd$height_cm/100)^2</template></div><div class="ex runme" data-l="tidymodels" hidden><div class="code"><header><span>tidymodels</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="8" aria-label="R code: live example">library(tidymodels)
+set.seed(1974)
+folds &lt;- vfold_cv(bmd, v = 10)
+wf &lt;- workflow() |&gt;
+  add_formula(bmd ~ age * sex + bmi) |&gt;
+  add_model(linear_reg())
+
+fit_resamples(wf, folds) |&gt; collect_metrics()</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again. The first run downloads R and the packages, which can take a minute or two.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0"># A tibble: 2 × 6
+  .metric .estimator  mean     n std_err .config        
+  &lt;chr&gt;   &lt;chr&gt;      &lt;dbl&gt; &lt;int&gt;   &lt;dbl&gt; &lt;chr&gt;          
+1 rmse    standard   0.137    10  0.0109 pre0_mod0_post0
+2 rsq     standard   0.371    10  0.0623 pre0_mod0_post0
+
+<i># R-squared in the training data</i>
+fit(wf, data = bmd) |&gt; extract_fit_engine() |&gt; glance() |&gt; select(r.squared)
+# A tibble: 1 × 1
+  r.squared
+      &lt;dbl&gt;
+1     0.338</pre></div><template class="su">bmd &lt;- read.csv(&quot;https://raw.githubusercontent.com/atpinto/MLB/main/data/bmd.csv&quot;)
+bmd$bmi &lt;- bmd$weight_kg/(bmd$height_cm/100)^2
+library(caret)
+set.seed(1974)
+fit &lt;- train(bmd ~ age * sex + bmi, data = bmd, method = &quot;lm&quot;, trControl = trainControl(method = &quot;cv&quot;, 
+    number = 10))</template></div></div></div></div><div class="qc" data-qs><h3>Quick check</h3><div class="qs"><div class="q" data-i="0"><p>A model for BMD is 1.10 − 0.005 × age + 0.10 × male (male = 1 for men, 0 for women). What BMD does it predict for a man of 60?</p><div class="num"><input type="text" inputmode="decimal" id="q2-1" aria-label="Your answer" data-a="0.9" data-t="0.001"><button class="btn">Check</button></div><template><span>1.10 − 0.005 × 60 + 0.10 × 1 = 0.90 g/cm².</span></template><div class="why" aria-live="polite"></div></div><div class="q" data-i="1"><p>The model has the term age × sex. What does it add?</p><label data-ok="0" data-k="1"><input type="radio" name="q2-2" value="1"><span>Men and women can have a different mean BMD</span></label><label data-ok="1" data-k="2"><input type="radio" name="q2-2" value="2"><span>The change in BMD with age can differ between men and women</span></label><label data-ok="0" data-k="3"><input type="radio" name="q2-2" value="3"><span>Age and sex are correlated</span></label><template><span data-k="1">That is what the term for sex alone does.</span><span data-k="2">An interaction lets one slope depend on another variable.</span><span data-k="3">An interaction is about the effect on the outcome, not about the correlation between predictors.</span></template><div class="why" aria-live="polite"></div></div><div class="q" data-i="2"><p>You add a variable of random numbers to a linear regression. What happens to the R² in the training data?</p><label data-ok="0" data-k="1"><input type="radio" name="q2-3" value="1"><span>It goes down</span></label><label data-ok="1" data-k="2"><input type="radio" name="q2-3" value="2"><span>It stays the same or goes up a little</span></label><label data-ok="0" data-k="3"><input type="radio" name="q2-3" value="3"><span>It can go either way</span></label><template><span data-k="1">Least squares can always give the new variable a coefficient of zero, so the fit can’t get worse.</span><span data-k="2">The training fit never gets worse. The cross-validated R² can fall.</span><span data-k="3">In the training data it can’t go down.</span></template><div class="why" aria-live="polite"></div></div></div></div><nav class="pager" aria-label="Previous and next page"><a class="pv" href="index.html"><small>Previous</small>Module 2: Regression and classification</a><a class="nt" href="knn-regression.html"><small>Next</small>2.2 K nearest neighbours regression</a></nav></section><dialog class="pop" id="ds-bmd"><header><strong>Bone mineral density</strong><button data-close>Close</button></header><div class="pb"><p><strong>File:</strong> <code>bmd.csv</code><br/>
+<strong>Dimensions:</strong> 169 rows × 9 columns</p>
+<h3 class="anchored">Description</h3>
+<p>Bone mineral density (BMD) of the hip, measured by densitometry, in 169 men and
+women aged 35 to 89, with their age, weight, height, medication and whether they
+had a hip fracture. Used for linear regression, K nearest neighbours, the
+bootstrap and cross-validation.</p>
+<h3 class="anchored">Data dictionary</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Description</th>
+<th>Type / values</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>id</td>
+<td>Subject ID</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>age</td>
+<td>Age (years)</td>
+<td>numeric, 35.8–88.8</td>
+</tr>
+<tr>
+<td>sex</td>
+<td>Sex</td>
+<td>F, M</td>
+</tr>
+<tr>
+<td>fracture</td>
+<td>Hip fracture</td>
+<td>fracture, no fracture</td>
+</tr>
+<tr>
+<td>weight_kg</td>
+<td>Weight (kg)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>height_cm</td>
+<td>Height (cm)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>medication</td>
+<td>Medication that can affect bone</td>
+<td>Anticonvulsant, Glucocorticoids, No medication</td>
+</tr>
+<tr>
+<td>waiting_time</td>
+<td>Waiting time for the densitometry (minutes)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>bmd</td>
+<td>Bone mineral density of the hip (g/cm²)</td>
+<td>numeric</td>
+</tr>
+</tbody>
+</table></div></div></dialog>
+</main>
+<footer class="pad">Machine Learning for Biostatistics · <a href="https://profiles.sydney.edu.au/armando.teixeira-pinto">Teixeira-Pinto A</a></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script>const RX={"packages": [], "live": "", "ex": {}};</script>
+<script src="../../design/lib.js"></script><script src="../../design/rlive.js"></script><script src="../../design/app.js"></script>
+</body></html>

@@ -1,0 +1,188 @@
+<!-- Section 8.7. Included by tabpfn.qmd (web page) and index.qmd (PDF notes). -->
+
+::: {.key-idea}
+TabPFN is a transformer that was trained once, on millions of **artificial** datasets, to do one job: look at a table of training data and predict the outcome of new rows. With your data it does no training and no tuning. It just reads the table and answers.
+:::
+
+::: {.column-margin}
+**Reading (free):** Hollmann et al., [Accurate predictions on small data with a tabular foundation model](https://www.nature.com/articles/s41586-024-08328-6), *Nature*, 2025. R package: [tabpfn.tidymodels.org](https://tabpfn.tidymodels.org).
+:::
+
+### A different way to learn
+
+Every method in this unit starts from zero with each new dataset. TabPFN does not. The name means *tabular prior-data fitted network*, and this is how it was built:
+
+1. Create a very large number of artificial datasets, each with its own random mechanism: different numbers of variables, causal structures, curves, interactions, noise, categories, missing values.
+2. In each one, hide the outcome of some rows.
+3. Train a transformer to predict the hidden outcomes from the visible rows.
+
+After millions of datasets, the network has not learned about any disease. It has learned **how to learn from a table**. When you give it your data, the training rows are the *context*, in the same way as the examples in a question to a language model (section 8.5), and the answer comes out in one pass.
+
+::: {.callout-note}
+## The Bayesian view
+
+The artificial datasets are a *prior*: they describe the kinds of relationship that we expect to find in the world. For a new dataset, TabPFN approximates the prediction of a Bayesian analysis, which averages over all the mechanisms that are compatible with the data. That is why it gives probabilities and, for a continuous outcome, an entire distribution.
+:::
+
+### How it works inside
+
+It is a transformer, like a language model, but the tokens are the cells of the table. Attention goes in two directions: between the variables of the same person, and between the people for the same variable. The order of the rows and of the columns does not matter.
+
+### In R
+
+The package `tabpfn` is an interface to the Python version. You need to install it once:
+
+```{r}
+#| label: tabpfn-install
+#| eval: false
+install.packages("tabpfn")
+tabpfn::install_tabpfn()        # creates a Python environment with the model
+```
+
+Recent versions of the model also ask you to accept a licence and to get a free token (`TABPFN_TOKEN`) from [Prior Labs](https://priorlabs.ai), the company behind it. The help page `?tab_pfn` has the details. Python and R can't do this in the browser, so the results on this page were calculated when the site was built.
+
+```{rfresh}
+#| label: tabpfn-first
+library(tabpfn)
+heart <- read.csv("https://raw.githubusercontent.com/atpinto/MLB/main/data/SA_heart.csv")
+heart <- heart[, names(heart) != "id"]
+heart$chd     <- factor(ifelse(heart$chd == 1, "yes", "no"))      # a factor: classification
+heart$famhist <- factor(heart$famhist)
+
+set.seed(1974)
+train <- sample(nrow(heart), 0.75 * nrow(heart))
+fit  <- tab_pfn(chd ~ ., data = heart[train, ])                   # no tuning
+pred <- predict(fit, heart[-train, ])                             # the work is done here
+head(pred, 4)
+table(predicted = pred$.pred_class, observed = heart$chd[-train])
+```
+
+"Fitting" takes no time, because there is nothing to fit: the function only stores the data. The calculations happen in `predict()`.
+
+### Is it better? A fair comparison
+
+We compare TabPFN with penalised logistic regression and a random forest, by the AUC in the same 10 folds, in two datasets: coronary heart disease (`r dataset("SA_heart")`, 462 men) and hip fracture (`r dataset("bmd")`, 169 people).
+
+::: {.panel-tabset group="framework"}
+## caret
+
+```{rfresh}
+#| label: tabpfn-caret
+library(caret)
+library(tabpfn)
+auc <- function(y, p) as.numeric(pROC::auc(y, p, levels = c("no", "yes"), direction = "<"))
+
+compare <- function(d) {
+  set.seed(1974)
+  folds <- createFolds(d$y, k = 10)                       # folds from caret
+  res <- sapply(folds, function(i) {
+    tr <- d[-i, ]; te <- d[i, ]
+    X  <- model.matrix(y ~ ., tr)[, -1]; Xte <- model.matrix(y ~ ., te)[, -1]
+    lasso <- glmnet::cv.glmnet(X, tr$y, family = "binomial")
+    rf    <- randomForest::randomForest(y ~ ., data = tr)
+    c(lasso  = auc(te$y, predict(lasso, Xte, s = "lambda.min")[, 1]),
+      forest = auc(te$y, predict(rf, te, type = "prob")[, "yes"]),
+      TabPFN = auc(te$y, predict(tab_pfn(y ~ ., data = tr), te)$.pred_yes))
+  })
+  c(mean = rowMeans(res), sd = apply(res, 1, sd))
+}
+
+heart <- read.csv("https://raw.githubusercontent.com/atpinto/MLB/main/data/SA_heart.csv")
+heart$y <- factor(ifelse(heart$chd == 1, "yes", "no"))
+heart$famhist <- factor(heart$famhist)
+bmd <- read.csv("https://raw.githubusercontent.com/atpinto/MLB/main/data/bmd.csv")
+bmd$y <- factor(ifelse(bmd$fracture == "fracture", "yes", "no"))
+bmd$sex <- factor(bmd$sex)
+
+rbind(heart = compare(subset(heart, select = -c(id, chd))),
+      hip   = compare(bmd[, c("y", "age", "sex", "weight_kg", "height_cm", "bmd")])) |> round(2)
+```
+
+## tidymodels
+
+```{rfresh}
+#| label: tabpfn-tidy
+suppressPackageStartupMessages(library(tidymodels))
+library(tabpfn)
+
+compare <- function(d) {
+  set.seed(1974)
+  folds <- vfold_cv(d, v = 10, strata = y)                # folds from tidymodels
+  lasso <- workflow(recipe(y ~ ., data = d) |> step_dummy(all_nominal_predictors()) |>
+                      step_normalize(all_predictors()),
+                    logistic_reg(penalty = 0.01, mixture = 1) |> set_engine("glmnet"))
+  forest <- workflow(y ~ ., rand_forest(trees = 500) |> set_mode("classification"))
+  one_fold <- function(split) {
+    tr <- analysis(split); te <- assessment(split)
+    auc <- function(p) roc_auc_vec(te$y, p)               # the first level is the event
+    tibble(lasso  = auc(predict(fit(lasso, tr), te, type = "prob")$.pred_yes),
+           forest = auc(predict(fit(forest, tr), te, type = "prob")$.pred_yes),
+           TabPFN = auc(predict(tab_pfn(y ~ ., data = tr), te)$.pred_yes))
+  }
+  purrr::map_dfr(folds$splits, one_fold) |>
+    pivot_longer(everything(), names_to = "method", values_to = "AUC") |>
+    summarise(mean = mean(AUC), sd = sd(AUC), .by = method)
+}
+
+yes_no <- function(x) factor(ifelse(x, "yes", "no"), levels = c("yes", "no"))
+heart <- read.csv("https://raw.githubusercontent.com/atpinto/MLB/main/data/SA_heart.csv") |>
+  mutate(y = yes_no(chd == 1), famhist = factor(famhist)) |> select(-id, -chd)
+bmd <- read.csv("https://raw.githubusercontent.com/atpinto/MLB/main/data/bmd.csv") |>
+  mutate(y = yes_no(fracture == "fracture"), sex = factor(sex)) |>
+  select(y, age, sex, weight_kg, height_cm, bmd)
+bind_rows(heart = compare(heart), hip = compare(bmd), .id = "data")
+```
+:::
+
+The means are close, and the differences are small next to the standard deviation between folds. In these two datasets TabPFN is as good as a well-chosen simple method, without any tuning. In published comparisons over many small and medium datasets it does better on average than tuned boosted trees, but an average over many datasets is no guarantee for yours.
+
+### How large can the table be?
+
+It depends on the version, and it changes quickly:
+
+| Version | Designed for tables up to about |
+|---|---|
+| The one in the *Nature* paper (2025) | 10 000 rows and 500 predictors |
+| TabPFN-2.5 (November 2025) | 50 000 rows and 2 000 predictors |
+| TabPFN-3 (May 2026) | 1 000 000 rows and 200 predictors |
+
+These are the figures given by its authors ([TabPFN-2.5 report](https://arxiv.org/abs/2511.08667), [TabPFN-3 notes](https://docs.priorlabs.ai/changelog/tabpfn-3)). The R function keeps at most 10 000 training rows unless you change `training_set_limit`. A graphics card helps a lot with the larger tables.
+
+### Should I use it?
+
+**Good**
+
+- No tuning, and good results with small data, where tuning is most unstable.
+- It takes categorical predictors and missing values as they are.
+- It gives probabilities that are often well calibrated. Check it in your data.
+
+**Not so good**
+
+- There are no coefficients. To explain it we need tools such as partial dependence, and they are slow.
+- To make a prediction it needs the **training data** every time. You can't publish the model as a formula, and sharing it means sharing the data of the patients.
+- It needs Python and, for larger tables, a graphics card.
+- The licence of the newer weights is not open source and has limits on commercial use. Read it first. The versions change, so report the one you used.
+- It is a model for prediction. It does not give causal effects.
+
+::: {.say-it}
+**Write:** We used TabPFN [version] with its default settings, and compared it with penalised logistic regression in the same 10 folds.
+
+**Not:** We used a pre-trained model, so there was no need to validate it.
+:::
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| quiz: true
+ask("What data was TabPFN trained with?",
+  c("Millions of medical records", answer = "Millions of artificial datasets", "The text of the internet"),
+  c("It has not seen any patient.", "They were created by a computer, with many different mechanisms.", "That is how language models are trained."))
+ask("What happens when you call tab_pfn() with your training data?",
+  c("The weights of the network are updated", answer = "The data are stored, to be used as context when predicting"),
+  c("The weights stay fixed.", "All the calculation takes place in predict()."))
+ask("TabPFN needs no tuning. Do you still need cross-validation or a test set?",
+  c("No, the model is already validated", answer = "Yes, to know how well it predicts in data like yours"),
+  c("It was validated on other datasets, not on yours.", "No tuning does not mean no evaluation."))
+```
+:::::

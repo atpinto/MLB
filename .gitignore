@@ -7,3 +7,10 @@
 /.quarto/
 /_site/
 **/*.quarto_ipynb
+
+# The exercise solutions stay on the computer of the unit coordinator: this repository is public.
+# To release a module, delete its line below (and "draft: true" in the file).
+modules/*/solutions.qmd
+_freeze/modules/*/solutions/
+.DS_Store
+.Rhistory

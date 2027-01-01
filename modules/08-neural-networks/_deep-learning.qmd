@@ -1,0 +1,156 @@
+<!-- Section 8.4. Included by deep-learning.qmd (web page) and index.qmd (PDF notes). -->
+
+::: {.key-idea}
+Images, signals and text have an order: neighbouring pixels and words belong together. Special networks use it. **Convolutional** networks slide small filters over an image. **Transformers** let each word look at all the others and decide which ones matter.
+:::
+
+::: {.column-margin}
+**Reading (free):** *An Introduction to Statistical Learning*, **2nd edition**, sections 10.3 to 10.5, at [statlearning.com](https://www.statlearning.com). For transformers, [The Illustrated Transformer](https://jalammar.github.io/illustrated-transformer/) by Jay Alammar.
+:::
+
+### Images: convolutional networks
+
+An X-ray of 1000 × 1000 pixels has a million inputs. A hidden layer with 100 neurons would need 100 million weights, and it would have to learn what an edge is again in each corner of the image.
+
+A **convolution** uses one small **filter**, for example of 3 × 3 weights, and slides it over the whole image. At each position it calculates a weighted sum of the 9 pixels below it. The result is a new image that is bright where the pattern of the filter appears. Nine weights serve for the whole image.
+
+```{r}
+#| label: conv
+#| run-me: true
+# a 20 x 20 image with a bright disc
+img <- outer(1:20, 1:20, function(i, j) as.numeric((i - 10)^2 + (j - 11)^2 < 36))
+
+convolve2 <- function(img, filter) {
+  n <- nrow(img) - 2
+  out <- matrix(0, n, n)
+  for (i in 1:n) for (j in 1:n)
+    out[i, j] <- sum(img[i:(i + 2), j:(j + 2)] * filter)     # weighted sum of 9 pixels
+  out
+}
+vertical <- rbind(c(-1, 0, 1), c(-1, 0, 1), c(-1, 0, 1))     # finds vertical edges
+edges    <- convolve2(img, vertical)
+
+par(mfrow = c(1, 3), mar = c(1, 1, 2, 1))
+show <- function(m, title) image(t(m)[, nrow(m):1], col = grey.colors(50), axes = FALSE, asp = 1, main = title)
+show(img, "Image"); show(vertical, "Filter"); show(edges, "Result")
+```
+
+In a **convolutional neural network (CNN)** nobody designs the filters. They are weights, and the network learns them. A typical CNN repeats two steps: convolutions with many filters, followed by ReLU; and **pooling**, which shrinks the image by keeping, for example, the largest value in each 2 × 2 square. The first layers find edges, the next ones corners and textures, and the last ones entire objects. At the end, ordinary layers turn those features into a prediction.
+
+Here is a small CNN that tells round from irregular lesions, in images that we simulate. It was run when the site was built.
+
+```{r}
+#| label: cnn
+library(torch)
+library(luz)
+torch_manual_seed(1974); set.seed(1974); torch_set_num_threads(2)
+
+# a noisy 24 x 24 image of a lesion; the edge of an irregular one goes in and out
+lesion <- function(irregular) {
+  i <- matrix(1:24, 24, 24); j <- t(i)
+  ci <- runif(1, 10, 15); cj <- runif(1, 10, 15); r <- runif(1, 5, 7.5)
+  angle <- atan2(i - ci, j - cj)
+  edge  <- r * (1 + irregular * 0.28 * sin(5 * angle + runif(1, 0, 6)))
+  1 * (sqrt((i - ci)^2 + (j - cj)^2) < edge) + rnorm(576, sd = 0.4)
+}
+n <- 1000
+y <- rep(0:1, each = n / 2)
+x <- array(0, c(n, 1, 24, 24))                            # images, channels, rows, columns
+for (k in 1:n) x[k, 1, , ] <- lesion(y[k])
+train <- sample(n, 700)
+data  <- function(i) tensor_dataset(torch_tensor(x[i, , , , drop = FALSE], dtype = torch_float()),
+                                    torch_tensor(matrix(y[i]), dtype = torch_float()))
+cnn <- nn_module(
+  initialize = function() {
+    self$layers <- nn_sequential(
+      nn_conv2d(1, 8, kernel_size = 3),  nn_relu(), nn_max_pool2d(2),   # 8 filters
+      nn_conv2d(8, 16, kernel_size = 3), nn_relu(), nn_max_pool2d(2),   # 16 filters
+      nn_flatten(), nn_linear(16 * 4 * 4, 32), nn_relu(), nn_linear(32, 1))
+  },
+  forward = function(x) self$layers(x)
+)
+fitted <- cnn |>
+  setup(loss = nn_bce_with_logits_loss(), optimizer = optim_adam,
+        metrics = list(luz_metric_binary_accuracy_with_logits())) |>
+  set_opt_hparams(lr = 0.003) |>
+  fit(dataloader(data(train), batch_size = 32, shuffle = TRUE), epochs = 12,
+      accelerator = accelerator(cpu = TRUE), verbose = FALSE)
+evaluate(fitted, dataloader(data(setdiff(1:n, train)), batch_size = 300)) |> get_metrics()
+```
+
+```{r}
+#| label: fig-lesions
+#| fig-cap: "Four of the simulated images: two round lesions and two irregular ones."
+#| fig-alt: "Four noisy grey images with a bright blob in the centre."
+#| fig-width: 9
+#| fig-height: 2.5
+par(mfrow = c(1, 4), mar = c(0.5, 0.5, 2, 0.5))
+for (k in c(1, 2, 501, 502)) image(x[k, 1, , ], col = grey.colors(60), axes = FALSE, asp = 1, main = c("round", "irregular")[y[k] + 1])
+```
+
+::: {.callout-tip}
+## Transfer learning
+
+Few hospitals have a million labelled images. In practice we take a network that was already trained with millions of ordinary photographs, keep its first layers, which know about edges and textures, and train only the last ones with our few hundred or few thousand X-rays.
+:::
+
+### Sequences: attention
+
+In a sentence, the meaning of a word depends on others that may be far away. In *the patient refused the surgery because it was risky*, the word *it* refers to the surgery. In *the nurse called the surgeon because she was worried*, we need the context to know who was worried.
+
+**Attention** deals with this. Each word is represented by a list of numbers, called an **embedding**, so that words with similar meanings have similar lists. To update a word, the network
+
+1. compares it with each other word, and gets a score for each;
+2. turns the scores into weights that add up to 1, with the softmax;
+3. replaces the word by the weighted average of all the words.
+
+If $X$ has the embeddings in its rows, each row gets three new versions, with matrices of weights learned from the data: a *query* ($Q$, what am I looking for?), a *key* ($K$, what do I offer?) and a *value* ($V$, what do I pass on?). Then
+
+$$\text{Attention}(Q, K, V) = \text{softmax}\left(\frac{QK^T}{\sqrt{d}}\right)V,$$
+
+where $d$ is the length of the keys.
+
+```{r}
+#| label: attention
+#| run-me: true
+softmax <- function(z) exp(z) / sum(exp(z))
+words <- c("surgery", "was", "risky", "it")
+# toy embeddings with three numbers for each word (invented)
+X <- rbind(surgery = c(2.0, 0.1, 0.3),
+           was     = c(0.1, 0.2, 0.1),
+           risky   = c(0.4, 1.8, 0.2),
+           it      = c(1.6, 0.3, 0.2))
+
+# to keep it simple, query = key = value = embedding
+scores  <- X %*% t(X) / sqrt(ncol(X))
+weights <- t(apply(scores, 1, softmax))
+dimnames(weights) <- list(words, words)
+round(weights, 2)                         # each row adds up to 1
+
+weights["it", ] %*% X                     # the new version of "it"
+```
+
+Read the row of *it*: it gives most of its attention to *surgery* and to itself. In a real network the numbers are learned, there are many attention "heads" that look for different things, and there are dozens of layers.
+
+A network built with layers of attention and ordinary layers is a **transformer**. It was proposed in 2017, for translation. It now reads images, proteins and medical records, and it is the engine of the large language models in the next section.
+
+::: {.callout-note}
+## Attention and KNN
+
+Attention is a weighted average of the other words, with more weight for the most similar. That is close to what KNN and the kernels of Module 6 do with people. What is new is that the network *learns* what "similar" means.
+:::
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| quiz: true
+ask_num("How many weights, without the bias, does one 5 × 5 filter have for a grey image of 200 × 200 pixels?", 25, 0.1, "5 × 5 = 25, for an image of any size. That is the advantage of a convolution.")
+ask("What is transfer learning?",
+  c("Moving data from one hospital to another", answer = "Starting from a network trained for another task and adapting it to ours", "Training the same network twice"),
+  c("It is the learning that is transferred, not the data.", "The first layers are useful for many kinds of image.", "The second task is usually different from the first."))
+ask("In the matrix of attention weights, what does one row show?",
+  c(answer = "How much one word looks at each of the words", "How common each word is", "The probability of the next word"),
+  c("The weights in a row add up to 1.", "Attention does not count words.", "The prediction comes at the end of the network."))
+```
+:::::

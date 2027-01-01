@@ -1,0 +1,160 @@
+<!-- Section 3.4. Included by exercises.qmd (web page) and index.qmd (PDF notes). -->
+
+::: {.key-idea}
+Write the bootstrap and cross-validation loops yourself at least once. After that, let the packages do it.
+:::
+
+### Practice in your browser {#practice-in-your-browser}
+
+```{webr}
+#| setup: true
+#| exercise: [ex1, ex2, ex3]
+fev <- read.csv("https://raw.githubusercontent.com/atpinto/MLB/main/data/FEV.csv")
+set.seed(10)
+fold <- sample(rep(1:5, length.out = nrow(fev)))
+```
+
+The lung function data are loaded as `fev` (654 children), and `fold` has a fold from 1 to 5 for each child.
+
+#### Exercise 1: a bootstrap sample
+
+Complete the code to get the bootstrap standard error of the **median** FEV, with 1000 samples.
+
+```{webr}
+#| exercise: ex1
+set.seed(1)
+meds <- replicate(1000, median(sample(fev$fev, replace = ______)))
+______(meds)
+```
+
+::: {.hint exercise="ex1"}
+Draw with replacement. The standard error is the standard deviation of the 1000 medians.
+:::
+
+::: {.solution exercise="ex1"}
+```r
+set.seed(1)
+meds <- replicate(1000, median(sample(fev$fev, replace = TRUE)))
+sd(meds)
+```
+:::
+
+```{webr}
+#| exercise: ex1
+#| check: true
+set.seed(1)
+target <- sd(replicate(1000, median(sample(fev$fev, replace = TRUE))))
+if (is.numeric(.result) && length(.result) == 1 && abs(.result - target) < 1e-8) {
+  list(correct = TRUE, message = sprintf("Correct! The standard error is %.3f litres.", target))
+} else if (is.numeric(.result) && length(.result) == 1 && abs(.result) < 1e-12) {
+  list(correct = FALSE, message = "Without replacement every sample has the same children, so the median never changes.")
+} else list(correct = FALSE, message = "Sample with replacement, and take the standard deviation of the medians.")
+```
+
+#### Exercise 2: cross-validation by hand
+
+Complete the loop to get the 5-fold cross-validated MSE of a linear regression of `fev` on `age` and `height`.
+
+```{webr}
+#| exercise: ex2
+mse <- numeric(5)
+for (k in 1:5) {
+  fit    <- lm(fev ~ age + height, data = fev[fold ______ k, ])
+  hidden <- fev[fold ______ k, ]
+  mse[k] <- mean((hidden$fev - predict(fit, hidden))^2)
+}
+mean(mse)
+```
+
+::: {.hint exercise="ex2"}
+Fit with the children who are not in fold k (!=) and predict the ones who are (==).
+:::
+
+::: {.solution exercise="ex2"}
+```r
+mse <- numeric(5)
+for (k in 1:5) {
+  fit    <- lm(fev ~ age + height, data = fev[fold != k, ])
+  hidden <- fev[fold == k, ]
+  mse[k] <- mean((hidden$fev - predict(fit, hidden))^2)
+}
+mean(mse)
+```
+:::
+
+```{webr}
+#| exercise: ex2
+#| check: true
+target <- mean(sapply(1:5, function(k) {
+  f <- lm(fev ~ age + height, data = fev[fold != k, ]); h <- fev[fold == k, ]
+  mean((h$fev - predict(f, h))^2) }))
+if (is.numeric(.result) && length(.result) == 1 && abs(.result - target) < 1e-8) {
+  list(correct = TRUE, message = sprintf("Correct! The cross-validated MSE is %.3f.", target))
+} else list(correct = FALSE, message = "Check which children fit the model and which ones are predicted.")
+```
+
+#### Exercise 3: choose the degree of a polynomial
+
+The function `cv_mse(d)` gives the cross-validated MSE of a polynomial of degree `d` in height. Which degree from 1 to 6 has the lowest error?
+
+```{webr}
+#| exercise: ex3
+cv_mse <- function(d) mean(sapply(1:5, function(k) {
+  fit <- lm(fev ~ poly(height, d), data = fev[fold != k, ])
+  mean((fev$fev[fold == k] - predict(fit, fev[fold == k, ]))^2)
+}))
+errors <- sapply(1:6, cv_mse)
+round(errors, 4)
+______(errors)
+```
+
+::: {.hint exercise="ex3"}
+which.min() gives the position of the smallest value.
+:::
+
+::: {.solution exercise="ex3"}
+```r
+cv_mse <- function(d) mean(sapply(1:5, function(k) {
+  fit <- lm(fev ~ poly(height, d), data = fev[fold != k, ])
+  mean((fev$fev[fold == k] - predict(fit, fev[fold == k, ]))^2)
+}))
+errors <- sapply(1:6, cv_mse)
+round(errors, 4)
+which.min(errors)
+```
+:::
+
+```{webr}
+#| exercise: ex3
+#| check: true
+cv0 <- function(d) mean(sapply(1:5, function(k) {
+  fit <- lm(fev ~ poly(height, d), data = fev[fold != k, ])
+  mean((fev$fev[fold == k] - predict(fit, fev[fold == k, ]))^2) }))
+e0 <- sapply(1:6, cv0)
+if (is.numeric(.result) && length(.result) == 1 && .result == which.min(e0)) {
+  list(correct = TRUE, message = sprintf("Correct! Degree %d has the lowest error. Look at the others too: after degree 2 they are practically the same, so the simplest of them is a good choice.", which.min(e0)))
+} else list(correct = FALSE, message = "Find the position of the smallest error.")
+```
+
+### Homework {#homework}
+
+1. With `r dataset("FEV")`, use the bootstrap to get a 95% confidence interval for the ratio of the median FEV of smokers to the median FEV of non-smokers. Comment on the result, remembering who the smokers are.
+2. With `r dataset("lowbwt")`, predict `bwt` from the mother's variables (without `low`, which is calculated from `bwt`).
+   a. Estimate the RMSE of a linear regression with a validation set of half the data. Repeat it with five different seeds.
+   b. Estimate it with 10-fold cross-validation, also with five seeds.
+   c. Which of the two varies more, and why?
+3. With `r dataset("SA_heart")`, choose K for a KNN classifier of `chd` by repeated 10-fold cross-validation, using the AUC. Then compare it with logistic regression in the same folds.
+4. Run the simulation of section 3.3 (information leaks) with 200 patients in place of 50, and with 5000 biomarkers in place of 1000. When is the leak worse?
+
+### Summary
+
+::: {.callout-tip}
+### This module's key concepts
+
+1. The bootstrap draws people from the sample with replacement. The standard deviation of the estimates is the standard error.
+2. A bootstrap sample leaves out about 37% of the people.
+3. Cross-validation estimates the test error. Everyone is predicted once by a model that has not seen them.
+4. Five or ten folds are a good compromise between bias, variance and time.
+5. Choose tuning parameters by cross-validation. Keep the test set for the end.
+6. Every step that learns from the data goes inside the folds. Otherwise the error is too optimistic.
+:::

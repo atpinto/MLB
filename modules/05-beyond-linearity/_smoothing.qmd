@@ -1,0 +1,139 @@
+<!-- Section 5.3. Included by smoothing.qmd (web page) and index.qmd (PDF notes). -->
+
+::: {.key-idea}
+A smoothing spline does not ask for knots. It looks for the curve that is close to the data **and** not too wiggly, and a single number, λ, decides how much wiggling costs.
+:::
+
+{{< video https://www.youtube.com/embed/Zgg3GlXsIKQ title="Smoothing splines" aspect-ratio="16x9" >}}
+
+Among all the smooth functions $g$, choose the one that minimises
+
+$$\underbrace{\sum_{i=1}^{n}\big(y_i - g(x_i)\big)^2}_{\text{close to the data}} + \lambda\underbrace{\int g''(t)^2\,dt}_{\text{not wiggly}}.$$
+
+The second derivative $g''$ measures how fast the slope changes, so the integral is large for a wiggly curve and zero for a straight line. This is the same idea as in Module 4: fit plus a penalty.
+
+- With $\lambda = 0$ the curve goes through every point.
+- With $\lambda$ very large it becomes the least squares line.
+
+::: {.column-margin}
+**Reading:** ISLR, sections 7.5 and 7.6.
+:::
+
+Surprisingly, the solution is always a natural cubic spline with a knot at **every** different value of $x$. It does not overfit because the penalty holds the coefficients back.
+
+### Effective degrees of freedom
+
+With a knot at each value, counting parameters says little. The **effective degrees of freedom** measure the real flexibility of the curve: 2 for a straight line, and more as λ gets smaller. It is easier to think in these terms than in values of λ.
+
+```{r}
+#| label: smooth
+#| run-me: true
+tri <- read.csv("https://raw.githubusercontent.com/atpinto/MLB/main/data/triceps.csv")
+
+s5  <- smooth.spline(tri$age, tri$logthick, df = 5)
+s12 <- smooth.spline(tri$age, tri$logthick, df = 12)
+s60 <- smooth.spline(tri$age, tri$logthick, df = 60)
+
+plot(tri$age, tri$logthick, col = "grey75", pch = 16, cex = 0.6,
+     xlab = "Age (years)", ylab = "log(triceps skinfold)")
+lines(s5,  col = "#4F5B2E", lwd = 2)
+lines(s60, col = "#2F6F8F", lwd = 1.5)
+lines(s12, col = "#C2581C", lwd = 3)
+legend("bottomright", c("5 df", "12 df", "60 df"), lwd = 2,
+       col = c("#4F5B2E", "#C2581C", "#2F6F8F"))
+```
+
+### Choosing λ
+
+For smoothing splines, leave-one-out cross-validation needs no loop: there is a formula that gives it from a single fit. **Generalised cross-validation (GCV)** is a close relative of that formula.
+
+```{r}
+#| label: smooth-gcv
+#| run-me: true
+auto <- smooth.spline(tri$age, tri$logthick)               # GCV is the default
+c(df = auto$df, lambda = auto$lambda)
+length(unique(tri$age))                                    # different ages in 892 people
+
+# the same with the mgcv package, which we use in the next section
+library(mgcv)
+fit <- gam(logthick ~ s(age, k = 40), data = tri, method = "REML")
+sum(fit$edf)                                               # effective degrees of freedom
+```
+
+::: {.callout-warning}
+## The automatic choice can go wrong
+
+Here `smooth.spline()` chose about 46 degrees of freedom, far more than the curve needs: it wiggles with the noise. One reason is that several people have the same age, and the function merges them before it starts. Its help page warns that leave-one-out cross-validation (`cv = TRUE`) is also doubtful with repeated values. The other method, REML, gives about 11, and 10-fold cross-validation (below) also prefers about 10. Always plot the curve. If it has bumps that make no sense, choose fewer degrees of freedom.
+:::
+
+The function `gam()` in `mgcv` uses a similar penalised spline, with at most `k` basis functions, and its default choices for the smoothness are good. It is what most people use today.
+
+### With a framework
+
+::: {.panel-tabset group="framework"}
+## caret
+
+```{r}
+#| label: smooth-caret
+#| run-me: slow
+library(caret)
+# caret makes the folds, and smooth.spline() fits the curves
+set.seed(1974)
+folds <- createFolds(tri$logthick, k = 10)
+cv_rmse <- function(df) {
+  mse <- sapply(folds, function(id) {
+    fit <- smooth.spline(tri$age[-id], tri$logthick[-id], df = df)
+    mean((tri$logthick[id] - predict(fit, tri$age[id])$y)^2)
+  })
+  sqrt(mean(mse))
+}
+df <- c(2, 4, 6, 8, 10, 12, 16, 20, 40)
+data.frame(df, RMSE = sapply(df, cv_rmse)) |> round(4)
+```
+
+## tidymodels
+
+```{r}
+#| label: smooth-tidy
+#| run-me: slow
+library(tidymodels)
+set.seed(1974)
+folds <- vfold_cv(tri, v = 10)
+spec <- gen_additive_mod(adjust_deg_free = tune()) |>      # larger = smoother
+  set_engine("mgcv") |> set_mode("regression")
+wf <- workflow() |>
+  add_recipe(recipe(logthick ~ age, data = tri)) |>
+  add_model(spec, formula = logthick ~ s(age, k = 40))
+res <- tune_grid(wf, folds, grid = tibble(adjust_deg_free = c(0.5, 1, 2, 4, 8)),
+                 metrics = metric_set(rmse))
+collect_metrics(res) |> select(adjust_deg_free, mean, std_err)
+```
+:::
+
+### Local regression
+
+Another way to draw a smooth curve is **local regression**, known as LOESS: to predict at $x_0$, fit a line with the nearest people only, and give more weight to the closest. The **span** is the proportion of people used. A small span gives a flexible curve. It is a mix of KNN and linear regression, and it is what `geom_smooth()` draws in small samples.
+
+```{r}
+#| label: loess
+#| run-me: true
+lo <- loess(logthick ~ age, data = tri, span = 0.25, degree = 1)
+predict(lo, data.frame(age = c(5, 15, 30)))
+```
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| quiz: true
+ask("The penalty λ of a smoothing spline is made extremely large. What is the curve?",
+  c("It goes through every point", answer = "The least squares straight line", "A horizontal line at the mean"),
+  c("That happens when λ is zero.", "A straight line has no second derivative, so it pays no penalty.", "The penalty is on the curvature, not on the slope."))
+ask("Where does a smoothing spline have its knots?",
+  c("At the quartiles", answer = "At every different value of x", "At positions that you choose"),
+  c("That is a common choice for a regression spline.", "The penalty, and not the number of knots, controls the flexibility.", "That is a regression spline."))
+ask("Which has more effective degrees of freedom?",
+  c(answer = "A curve with a small λ", "A curve with a large λ"),
+  c("Less penalty, more flexibility.", "More penalty gives a smoother curve, with fewer effective degrees of freedom."))
+```
+:::::

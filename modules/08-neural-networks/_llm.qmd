@@ -1,0 +1,97 @@
+<!-- Section 8.5. Included by llm.qmd (web page) and index.qmd (PDF notes). -->
+
+::: {.key-idea}
+A large language model (LLM) does one thing: given a text, it gives a probability to each possible next piece of text. It picks one, adds it, and starts again. Everything else, from answering questions to writing code, comes from doing this very well.
+:::
+
+::: {.column-margin}
+**Reading (free):** [What are large language models?](https://www.3blue1brown.com/topics/neural-networks), in the same video series as section 8.1, and chapters on language models in [Speech and Language Processing](https://web.stanford.edu/~jurafsky/slp3/) by Jurafsky and Martin.
+:::
+
+### It is a classification problem
+
+The outcome is the next **token**: a word or a piece of a word. The vocabulary of a model has tens or hundreds of thousands of tokens, so this is a classification with that many categories. The predictors are all the tokens that came before, the **context**.
+
+We can build a tiny language model by counting. It looks only at the previous word, and estimates
+
+$$P(\text{next} \mid \text{previous}) = \frac{\text{count of the pair}}{\text{count of previous}}.$$
+
+```{r}
+#| label: bigram
+#| run-me: true
+text <- "the patient was admitted with chest pain . the patient was treated with aspirin .
+the patient was discharged after two days . the doctor was worried about the chest pain .
+the nurse called the doctor . the doctor examined the patient . the pain was severe .
+the patient was treated with morphine . the patient was admitted with severe pain .
+the doctor treated the patient with aspirin . the patient was worried about the pain ."
+words <- strsplit(text, "\\s+")[[1]]
+
+pairs <- table(previous = head(words, -1), nxt = tail(words, -1))
+P     <- prop.table(pairs, 1)                         # each row adds up to 1
+sort(P["was", P["was", ] > 0], decreasing = TRUE) |> round(2)
+
+# write a text, one word at a time
+set.seed(5)
+out <- "the"
+for (i in 1:20) out <- c(out, sample(colnames(P), 1, prob = P[tail(out, 1), ]))
+paste(out, collapse = " ")
+```
+
+It sounds almost like a clinical note, and it knows nothing about medicine. It has no idea what a patient is. It only knows which words tend to follow which.
+
+A large language model differs in three ways. It looks at thousands of previous tokens and not at one. It uses a transformer (section 8.4) in place of a table of counts, so it can deal with sentences that it has never seen. And it learned from a good part of the public internet, books and code, with billions of weights.
+
+### Choosing the next word: temperature
+
+The network gives a score $z_k$ to each token. The softmax turns the scores into probabilities, with a setting called **temperature**, $T$:
+
+$$p_k = \frac{e^{z_k/T}}{\sum_l e^{z_l/T}}.$$
+
+::: {.interactive widget="temp" title="Change the temperature"}
+:::
+
+With a low temperature the model nearly always picks the most likely word, and the text is predictable. With a high temperature it takes more risks. So the same question can get different answers, and a temperature close to zero makes the answers more stable, though not always identical.
+
+### How a model is trained
+
+1. **Pre-training.** The model reads an enormous amount of text and learns to predict the next token. The labels are free: the next word is in the text. This is called *self-supervised* learning. The result continues texts, but it is not an assistant. Given a question, it may answer with more questions.
+2. **Instruction tuning.** The model is trained further with examples of good answers to requests, many of them written by people.
+3. **Learning from feedback.** People, or other models, compare answers. The model is adjusted to give the ones that they prefer. For tasks with an answer that can be checked, such as mathematics or code, it can be rewarded for being right.
+
+After training, the weights are fixed. When you talk to the model it does not learn from you. It uses what you write as part of the context. Giving it examples or documents in the question is known as *in-context learning*, and keep that idea in mind for section 8.7.
+
+### Why it makes things up
+
+The model was trained to write *likely* text, not *true* text. Often the two are the same. When they are not, it can write a reference that does not exist, with real authors, a credible title and a well-formed DOI. This is called a **hallucination**, or *confabulation*. The sentence sounds equally confident in both cases, so the tone tells you nothing.
+
+What helps:
+
+- **Give it the source.** Put the article or the guideline in the context, and ask for answers from that text only. Systems that search for documents and add them to the question use *retrieval-augmented generation* (RAG).
+- **Give it tools.** A model that can search, or run R code, can check facts and calculate, in place of guessing.
+- **Check.** Whatever the system, you are responsible for what you use.
+
+None of these removes the problem completely.
+
+::: {.callout-note}
+## The context window
+
+A model can only take into account a limited number of tokens at a time: the *context window*. Anything beyond it does not exist for the model. Even within the window, it may miss a detail in the middle of a very long document.
+:::
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| quiz: true
+ask("What is a language model trained to predict, in the first stage?",
+  c("Whether a sentence is true", answer = "The next token", "The answer that a person would prefer"),
+  c("Truth is not part of the objective.", "That is the outcome, and the previous tokens are the predictors.", "That comes in a later stage."))
+ask("You want answers that vary as little as possible. What do you do with the temperature?",
+  c(answer = "Lower it", "Raise it"),
+  c("The most likely token is then chosen nearly always.", "That spreads the probability over more words."))
+ask_num("In a bigram model, 'severe' appears 8 times, and 6 of those are followed by 'pain'. What is P(pain | severe)?", 0.75, 0.001, "6/8 = 0.75.")
+ask("A model gives you a reference in a confident tone. What does the tone tell you about it?",
+  c("That it is probably correct", answer = "Nothing: look it up"),
+  c("A false reference is written in the same tone.", "Check every reference in PubMed or at the publisher."))
+```
+:::::

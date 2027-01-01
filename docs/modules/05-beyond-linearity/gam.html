@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>5.4 Generalised additive models | MLB</title>
+<meta name="generator" content="Quarto, MLB design">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="../../images/favicon.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=IBM+Plex+Sans:wght@400;500;600&family=Spectral:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css"><link rel="stylesheet" href="../../design/style.css"></head>
+<body data-root="../../" data-n="5" data-page="gam">
+<div class="bar pad"><a class="logo" href="../../index.html" aria-label="Unit home"><img src="../../images/bca-logo.png" width="440" height="435" alt="Biostatistics Collaboration of Australia"></a><button class="menu" id="menu"><i></i>Modules</button><nav aria-label="Sections in this module"><a href="index.html">Overview</a><a href="polynomial.html">5.1 Polynomials</a><a href="splines.html">5.2 Splines</a><a href="smoothing.html">5.3 Smoothing splines</a><a href="gam.html" class="on" aria-current="page">5.4 GAMs</a><a href="exercises.html">5.5 Exercises</a></nav><div class="seg" id="lang" role="group" aria-label="R framework shown in the code"><button data-k="caret" aria-pressed="true">caret</button><button data-k="tidymodels" aria-pressed="false">tidymodels</button></div></div>
+<dialog class="draw" id="dlg" aria-label="All modules"><header><strong>Machine Learning for Biostatistics</strong><button id="shut">Close</button></header><div class="find"><label for="find">Search the notes</label><input type="search" id="find" autocomplete="off"><div id="found" aria-live="polite"></div></div><ol id="mods"><li><a href="../../index.html"><b></b><span>Unit home</span></a></li><li><a href="../../modules/01-introduction/index.html"><b>1</b><span>Introduction to machine learning</span></a></li><li><a href="../../modules/02-regression-classification/index.html"><b>2</b><span>Regression and classification</span></a></li><li><a href="../../modules/03-resampling/index.html"><b>3</b><span>Resampling methods</span></a></li><li><a href="../../modules/04-regularisation/index.html"><b>4</b><span>Regularisation and model selection</span></a></li><li><a href="../../modules/05-beyond-linearity/index.html" class="on"><b>5</b><span>Beyond linearity</span></a></li><li><a href="../../modules/06-beyond-additivity/index.html"><b>6</b><span>Beyond additivity</span></a></li><li><a href="../../modules/07-unsupervised/index.html"><b>7</b><span>Unsupervised learning</span></a></li><li><a href="../../modules/08-neural-networks/index.html"><b>8</b><span>Neural networks and deep learning</span></a></li><li><a href="../../modules/09-elective/index.html"><b>9</b><span>Elective topic</span></a></li></ol></dialog>
+<dialog class="pop" id="zoom" aria-label="Enlarged figure"><header><strong>Figure</strong><button data-close>Close</button></header><div class="pb"></div></dialog>
+<main>
+<section class="s pad" id="gam"><div class="crumb"><a href="index.html">Module 5: Beyond linearity</a><div class="get"><a class="btn nx" href="index.pdf">Download the notes (PDF)</a></div></div><div class="sh"><h2><small>5.4</small>Generalised additive models</h2><div class="key"><p>A generalised additive model (GAM) gives each predictor its own curve and adds the curves up. It is as easy to read as a regression, one predictor at a time, and it does not force any effect to be a straight line.</p></div></div><div class="row r2 mid"><div class="tx stackd0"><p>In a linear model each predictor contributes <span class="math inline">\(\beta_j x_j\)</span>. In a GAM it contributes a smooth function:</p><p><span class="math display">\[Y = \beta_0 + f_1(X_1) + f_2(X_2) + \dots + f_p(X_p) + \varepsilon.\]</span></p><p>For a binary outcome, the curves are added on the log-odds scale:</p><p><span class="math display">\[\log\left(\frac{p(X)}{1 - p(X)}\right) = \beta_0 + f_1(X_1) + \dots + f_p(X_p).\]</span></p><p>The functions can be smoothing splines, natural splines, or plain lines. A categorical predictor enters as usual.</p></div><div class="stackd"><div class="readb"><b>Reading</b><p>ISLR, section 7.7.</p></div></div></div><div class="row rt"><div class="tx stackd0"><h3 id="a-continuous-outcome">A continuous outcome</h3><p>Bone mineral density again (<button class="chip" data-dlg="ds-bmd">bmd.csv</button>), with a curve for age and a curve for BMI.</p></div><div class="stackd"><div class="live"><div class="ex runme"><div class="code"><header><span>R</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="6" aria-label="R code: live example">library(mgcv)
+bmd &lt;- read.csv(&quot;https://raw.githubusercontent.com/atpinto/MLB/main/data/bmd.csv&quot;)
+bmd$bmi &lt;- bmd$weight_kg / (bmd$height_cm / 100)^2
+
+fit &lt;- gam(bmd ~ s(age) + s(bmi) + sex, data = bmd, method = &quot;REML&quot;)
+summary(fit)</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0">
+Family: gaussian 
+Link function: identity 
+
+Formula:
+bmd ~ s(age) + s(bmi) + sex
+
+Parametric coefficients:
+            Estimate Std. Error t value Pr(&gt;|t|)    
+(Intercept)   0.7404     0.0147   50.52  &lt; 2e-16 ***
+sexM          0.0840     0.0207    4.05  7.9e-05 ***
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+Approximate significance of smooth terms:
+        edf Ref.df    F p-value    
+s(age) 1.08   1.16 17.1 2.4e-05 ***
+s(bmi) 3.17   3.97 14.9 &lt; 2e-16 ***
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+R-sq.(adj) =   0.37   Deviance explained = 38.9%
+-REML = -88.09  Scale est. = 0.017478  n = 169
+
+plot(fit, pages = 1, shade = TRUE, residuals = TRUE, pch = 16, cex = 0.5)</pre><div class="wh"><img alt="" height="990" loading="lazy" src="gam_files/figure-html/gam-bmd-1.png" width="1540"/></div></div><template class="su"></template></div></div></div></div><div class="row"><div class="tx"><p>How to read it:</p><ul>
+<li>Each panel shows the contribution of one predictor, with the others fixed. The curve is centred: zero is the average.</li>
+<li><code>edf</code> in the table is the effective degrees of freedom of each curve. A value of 1 means that a straight line is enough.</li>
+<li>The p-value of a curve tests whether the predictor has any effect at all. It is approximate.</li>
+</ul></div></div><div class="row rt"><div class="tx stackd0"><h3 id="a-binary-outcome">A binary outcome</h3><p>Coronary heart disease in <button class="chip" data-dlg="ds-SA-heart">SA_heart.csv</button>, 462 men from South Africa. Does the risk increase in a straight line with each factor?</p><div class="noteb"><b>Read the confidence bands too</b><p>A curve that bends where there are few people may be noise. The small ticks at the bottom of each panel show where the people are, and the bands get wider where there are few.</p></div></div><div class="stackd"><div class="live"><div class="ex runme"><div class="code"><header><span>R</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="6" aria-label="R code: live example">heart &lt;- read.csv(&quot;https://raw.githubusercontent.com/atpinto/MLB/main/data/SA_heart.csv&quot;)
+glin &lt;- glm(chd ~ sbp + tobacco + ldl + obesity + age + famhist,
+            family = binomial, data = heart)
+gsm  &lt;- gam(chd ~ s(sbp) + s(tobacco) + s(ldl) + s(obesity) + s(age) + famhist,
+            family = binomial, data = heart, method = &quot;REML&quot;)
+round(summary(gsm)$s.table, 3)</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0">             edf Ref.df Chi.sq p-value
+s(sbp)     1.790  2.259  2.631   0.309
+s(tobacco) 1.000  1.000  9.543   0.002
+s(ldl)     1.000  1.000 10.959   0.001
+s(obesity) 2.120  2.727  4.464   0.187
+s(age)     2.151  2.698 18.765   0.000
+
+AIC(glin, gsm)
+        df   AIC
+glin  7.00 497.2
+gsm  11.69 497.7
+
+plot(gsm, pages = 1, shade = TRUE, scale = 0)</pre><div class="wh"><img alt="" height="990" loading="lazy" src="gam_files/figure-html/gam-heart-1.png" width="1540"/></div></div><template class="su">library(mgcv)</template></div></div></div></div><div class="row blk"><h3 id="with-a-framework">With a framework</h3><div class="stackd"><div class="live"><div class="ex runme" data-l="caret"><div class="code"><header><span>caret</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="11" aria-label="R code: live example">library(caret)
+heart$y &lt;- factor(ifelse(heart$chd == 1, &quot;yes&quot;, &quot;no&quot;), levels = c(&quot;yes&quot;, &quot;no&quot;))
+ctrl &lt;- trainControl(method = &quot;cv&quot;, number = 10, classProbs = TRUE,
+                     summaryFunction = twoClassSummary)
+f &lt;- y ~ sbp + tobacco + ldl + obesity + age + famhist
+set.seed(1974)
+linear &lt;- train(f, data = heart, method = &quot;glm&quot;, metric = &quot;ROC&quot;, trControl = ctrl)
+set.seed(1974)
+smooth &lt;- train(f, data = heart, method = &quot;gam&quot;, metric = &quot;ROC&quot;, trControl = ctrl,
+                tuneGrid = data.frame(method = &quot;REML&quot;, select = FALSE))
+c(linear = linear$results$ROC, GAM = smooth$results$ROC)</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again. The first run downloads R and the packages, which can take a minute or two.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0">linear    GAM 
+0.7693 0.7639</pre></div><template class="su">heart &lt;- read.csv(&quot;https://raw.githubusercontent.com/atpinto/MLB/main/data/SA_heart.csv&quot;)</template></div><div class="ex runme" data-l="tidymodels" hidden><div class="code"><header><span>tidymodels</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="14" aria-label="R code: live example">library(tidymodels)
+heart$y &lt;- factor(ifelse(heart$chd == 1, &quot;yes&quot;, &quot;no&quot;), levels = c(&quot;yes&quot;, &quot;no&quot;))
+set.seed(1974)
+folds &lt;- vfold_cv(heart, v = 10, strata = y)
+auc &lt;- function(wf) fit_resamples(wf, folds, metrics = metric_set(roc_auc)) |&gt; collect_metrics()
+
+linear &lt;- workflow(y ~ sbp + tobacco + ldl + obesity + age + famhist, logistic_reg())
+smooth &lt;- workflow() |&gt;
+  add_variables(outcomes = y, predictors = c(sbp, tobacco, ldl, obesity, age, famhist)) |&gt;
+  add_model(gen_additive_mod() |&gt; set_engine(&quot;mgcv&quot;, method = &quot;REML&quot;) |&gt;
+              set_mode(&quot;classification&quot;),
+            formula = y ~ s(sbp) + s(tobacco) + s(ldl) + s(obesity) + s(age) + famhist)
+bind_rows(linear = auc(linear), GAM = auc(smooth), .id = &quot;model&quot;) |&gt;
+  select(model, mean, std_err)</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again. The first run downloads R and the packages, which can take a minute or two.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0"># A tibble: 2 × 3
+  model   mean std_err
+  &lt;chr&gt;  &lt;dbl&gt;   &lt;dbl&gt;
+1 linear 0.769  0.0199
+2 GAM    0.769  0.0193</pre></div><template class="su">library(mgcv)
+heart &lt;- read.csv(&quot;https://raw.githubusercontent.com/atpinto/MLB/main/data/SA_heart.csv&quot;)
+heart$y &lt;- factor(ifelse(heart$chd == 1, &quot;yes&quot;, &quot;no&quot;), levels = c(&quot;yes&quot;, &quot;no&quot;))</template></div></div></div></div><div class="row"><div class="tx"><p>The curves are interesting to look at, but in these data they don’t predict better than straight lines.</p></div></div><div class="row"><div class="tx"><h3 id="good-and-bad">Good and bad</h3><p><strong>Good:</strong> it finds curves that we would not have guessed; each effect can be shown in a plot; it is flexible without the curse of dimensionality, because it learns one curve at a time.</p><p><strong>Bad:</strong> it is additive. If the effect of one predictor depends on another, a GAM misses it, unless we add the interaction ourselves, for example with <code>s(age, by = group)</code> or <code>te(x1, x2)</code>. The next module has methods that find interactions on their own.</p></div></div><div class="qc" data-qs><h3>Quick check</h3><div class="qs"><div class="q" data-i="0"><p>In the output of a GAM, the curve for age has an edf of 1.0. What does it mean?</p><label data-ok="0" data-k="1"><input type="radio" name="q5-10" value="1"><span>Age has no effect</span></label><label data-ok="1" data-k="2"><input type="radio" name="q5-10" value="2"><span>The effect of age is a straight line</span></label><label data-ok="0" data-k="3"><input type="radio" name="q5-10" value="3"><span>Age was removed from the model</span></label><template><span data-k="1">Its slope may be far from zero. Look at the p-value.</span><span data-k="2">The penalty removed all the curvature.</span><span data-k="3">It is still there.</span></template><div class="why" aria-live="polite"></div></div><div class="q" data-i="1"><p>What is the main limitation of a GAM?</p><label data-ok="0" data-k="1"><input type="radio" name="q5-11" value="1"><span>It can’t be used for a binary outcome</span></label><label data-ok="1" data-k="2"><input type="radio" name="q5-11" value="2"><span>It adds up the effects, so it misses interactions that you don’t specify</span></label><label data-ok="0" data-k="3"><input type="radio" name="q5-11" value="3"><span>You must choose the knots by hand</span></label><template><span data-k="1">It can, on the log-odds scale.</span><span data-k="2">That is what ‘additive’ means.</span><span data-k="3">The penalty takes care of the smoothness.</span></template><div class="why" aria-live="polite"></div></div></div></div><nav class="pager" aria-label="Previous and next page"><a class="pv" href="smoothing.html"><small>Previous</small>5.3 Smoothing splines</a><a class="nt" href="exercises.html"><small>Next</small>5.5 Exercises and homework</a></nav></section><dialog class="pop" id="ds-bmd"><header><strong>Bone mineral density</strong><button data-close>Close</button></header><div class="pb"><p><strong>File:</strong> <code>bmd.csv</code><br/>
+<strong>Dimensions:</strong> 169 rows × 9 columns</p>
+<h3 class="anchored">Description</h3>
+<p>Bone mineral density (BMD) of the hip, measured by densitometry, in 169 men and
+women aged 35 to 89, with their age, weight, height, medication and whether they
+had a hip fracture. Used for linear regression, K nearest neighbours, the
+bootstrap and cross-validation.</p>
+<h3 class="anchored">Data dictionary</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Description</th>
+<th>Type / values</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>id</td>
+<td>Subject ID</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>age</td>
+<td>Age (years)</td>
+<td>numeric, 35.8–88.8</td>
+</tr>
+<tr>
+<td>sex</td>
+<td>Sex</td>
+<td>F, M</td>
+</tr>
+<tr>
+<td>fracture</td>
+<td>Hip fracture</td>
+<td>fracture, no fracture</td>
+</tr>
+<tr>
+<td>weight_kg</td>
+<td>Weight (kg)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>height_cm</td>
+<td>Height (cm)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>medication</td>
+<td>Medication that can affect bone</td>
+<td>Anticonvulsant, Glucocorticoids, No medication</td>
+</tr>
+<tr>
+<td>waiting_time</td>
+<td>Waiting time for the densitometry (minutes)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>bmd</td>
+<td>Bone mineral density of the hip (g/cm²)</td>
+<td>numeric</td>
+</tr>
+</tbody>
+</table></div></div></dialog><dialog class="pop" id="ds-SA-heart"><header><strong>South African heart disease</strong><button data-close>Close</button></header><div class="pb"><p><strong>File:</strong> <code>SA_heart.csv</code><br/>
+<strong>Dimensions:</strong> 462 rows × 11 columns</p>
+<h3 class="anchored">Description</h3>
+<p>A sample of men from a region of the Western Cape, South Africa, with a high risk
+of coronary heart disease (CHD). There are roughly two controls for each case, so
+the proportion with CHD in the file is not the prevalence in the population.
+Some of the men with CHD had treatment for blood pressure or other risk factors
+before these measurements were made. From Rousseauw et al. (1983), <em>South
+African Medical Journal</em>; distributed with Hastie, Tibshirani and Friedman, <em>The
+Elements of Statistical Learning</em>.</p>
+<h3 class="anchored">Data dictionary</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Description</th>
+<th>Type / values</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>id</td>
+<td>Subject ID</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>sbp</td>
+<td>Systolic blood pressure (mmHg)</td>
+<td>numeric, 101–218</td>
+</tr>
+<tr>
+<td>tobacco</td>
+<td>Cumulative tobacco (kg)</td>
+<td>numeric, 0–31.2</td>
+</tr>
+<tr>
+<td>ldl</td>
+<td>Low density lipoprotein cholesterol (mmol/L)</td>
+<td>numeric, 0.98–15.33</td>
+</tr>
+<tr>
+<td>adiposity</td>
+<td>Adiposity index</td>
+<td>numeric, 6.7–42.5</td>
+</tr>
+<tr>
+<td>famhist</td>
+<td>Family history of heart disease</td>
+<td>Absent, Present</td>
+</tr>
+<tr>
+<td>typea</td>
+<td>Type-A behaviour score</td>
+<td>numeric, 13–78</td>
+</tr>
+<tr>
+<td>obesity</td>
+<td>Body mass index (kg/m²)</td>
+<td>numeric, 14.7–46.6</td>
+</tr>
+<tr>
+<td>alcohol</td>
+<td>Current alcohol consumption</td>
+<td>numeric, 0–147</td>
+</tr>
+<tr>
+<td>age</td>
+<td>Age (years)</td>
+<td>numeric, 15–64</td>
+</tr>
+<tr>
+<td>chd</td>
+<td>Coronary heart disease</td>
+<td>0 = no, 1 = yes</td>
+</tr>
+</tbody>
+</table></div></div></dialog>
+</main>
+<footer class="pad">Machine Learning for Biostatistics · <a href="https://profiles.sydney.edu.au/armando.teixeira-pinto">Teixeira-Pinto A</a></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script>const RX={"packages": ["mgcv"], "live": "", "ex": {}};</script>
+<script src="../../design/lib.js"></script><script src="../../design/rlive.js"></script><script src="../../design/app.js"></script>
+</body></html>

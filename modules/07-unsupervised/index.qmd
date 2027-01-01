@@ -1,0 +1,102 @@
+---
+title: "Module 7: Unsupervised learning"
+engine: knitr
+webr:
+  packages: []
+format:
+  live-html:
+    toc: false
+    fig-cap-location: margin
+  # Printable notes (index.pdf), linked from the page
+  typst:
+    papersize: a4
+    margin: {x: 2cm, y: 2cm}
+    fontsize: 10.5pt
+    toc: true
+    toc-depth: 2
+    fig-cap-location: bottom
+    filters: [../../_pdf/mlb-pdf.lua]
+---
+
+{{< include ../../_extensions/r-wasm/live/_knitr.qmd >}}
+
+```{r}
+#| label: setup
+#| include: false
+source(file.path(Sys.getenv("QUARTO_PROJECT_DIR", "../.."), "_setup.R"))
+```
+
+<!-- The interactive picture at the top of the web page. The drawing is START[7] in design/widgets.js. -->
+::: {.opening-picture alt="Points coloured by the cluster that K-means gives them, with the cluster centres."}
+There is no outcome here, only patients and two measurements. K-means looks for groups. Move right to ask for more [**clusters**]{.co2}. It will always find as many as you ask for.
+:::
+
+::::: {.week-plan}
+
+:::: {.plan-objectives}
+## Learning objectives
+
+By the end of this module you should be able to:
+
+1. Explain how unsupervised learning differs from prediction
+2. Calculate principal components, and read loadings, scores and the variance explained
+3. Group observations with K-means, and choose the number of clusters
+4. Group observations with hierarchical clustering, and read a dendrogram
+5. Judge clusters critically: scaling, stability and usefulness
+
+::::
+
+:::: {.plan-activities}
+## Activities
+
+| | Activity | Where | Objectives |
+|-|----------|-------|:----------:|
+| ☐ | Summarise many variables with a few | [7.1](pca.qmd) | 2 |
+| ☐ | Find K groups | [7.2](kmeans.qmd) | 3 |
+| ☐ | Build a tree of groups | [7.3](hierarchical.qmd) | 4 |
+| ☐ | Practice and homework on unsupervised learning | [7.4](exercises.qmd) | All |
+
+::::
+
+:::::
+
+::: {.column-margin}
+**Readings.** *An Introduction to Statistical Learning* (1st edition): 10.1–10.2, and 6.3.1 for 7.1; 10.3.1 for 7.2; 10.3.2–10.3.3 for 7.3. The book is [free online](https://www.statlearning.com/s/ISLRSeventhPrinting.pdf).
+:::
+
+::: {.content-visible when-format="html"}
+## The notes for this module {.unnumbered}
+
+::: {.subpage-list}
+1. [**7.1** Principal components analysis](pca.qmd)
+2. [**7.2** K-means clustering](kmeans.qmd)
+3. [**7.3** Hierarchical clustering](hierarchical.qmd)
+4. [**7.4** Exercises and homework](exercises.qmd)
+:::
+:::
+
+<!-- The PDF (index.pdf) is the whole module in one document: -->
+::: {.content-visible when-format="typst"}
+## 7.1 Principal components analysis {#pca}
+
+{{< include _pca.qmd >}}
+
+## 7.2 K-means clustering {#kmeans}
+
+{{< include _kmeans.qmd >}}
+
+## 7.3 Hierarchical clustering {#hierarchical}
+
+{{< include _hierarchical.qmd >}}
+
+## 7.4 Exercises and homework {#exercises}
+
+{{< include _exercises.qmd >}}
+
+```{r}
+#| echo: false
+#| results: asis
+# PDF appendix: quick-check answers and the data dictionaries
+dataset_modals()
+```
+:::

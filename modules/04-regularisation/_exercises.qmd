@@ -1,0 +1,140 @@
+<!-- Section 4.6. Included by exercises.qmd (web page) and index.qmd (PDF notes). -->
+
+::: {.key-idea}
+Select or shrink, choose the amount by cross-validation, and compare with plain least squares. Sometimes least squares wins.
+:::
+
+### Practice in your browser {#practice-in-your-browser}
+
+```{webr}
+#| setup: true
+#| exercise: [ex1, ex2, ex3]
+library(glmnet)
+prostate <- read.csv("https://raw.githubusercontent.com/atpinto/MLB/main/data/prostate.csv")
+X <- as.matrix(prostate[, names(prostate) != "lpsa"])
+y <- prostate$lpsa
+```
+
+The prostate data are loaded: the 8 predictors are in the matrix `X` and the outcome, `lpsa`, in `y`.
+
+#### Exercise 1: count the survivors
+
+Fit the lasso and count the predictors with a coefficient different from zero when λ = 0.1.
+
+```{webr}
+#| exercise: ex1
+fit <- glmnet(X, y, alpha = ______)
+b <- coef(fit, s = 0.1)[-1]        # without the intercept
+sum(b != ______)
+```
+
+::: {.hint exercise="ex1"}
+alpha = 1 is the lasso and alpha = 0 is ridge.
+:::
+
+::: {.solution exercise="ex1"}
+```r
+fit <- glmnet(X, y, alpha = 1)
+b <- coef(fit, s = 0.1)[-1]
+sum(b != 0)
+```
+:::
+
+```{webr}
+#| exercise: ex1
+#| check: true
+target <- sum(coef(glmnet(X, y, alpha = 1), s = 0.1)[-1] != 0)
+if (is.numeric(.result) && length(.result) == 1 && .result == target) {
+  list(correct = TRUE, message = sprintf("Correct! %d of the 8 predictors stay in the model.", target))
+} else if (is.numeric(.result) && length(.result) == 1 && .result == 8) {
+  list(correct = FALSE, message = "All 8 are different from zero, so you probably fitted ridge.")
+} else list(correct = FALSE, message = "Use alpha = 1 and count the coefficients that are not 0.")
+```
+
+#### Exercise 2: soft thresholding
+
+Write a function that takes a least squares estimate `b` and returns the lasso estimate when the lasso subtracts `t` from its size, and never goes past zero.
+
+```{webr}
+#| exercise: ex2
+soft <- function(b, t) sign(b) * pmax(abs(b) - ______, ______)
+soft(c(-2, -0.3, 0.1, 1.5), t = 0.5)
+```
+
+::: {.hint exercise="ex2"}
+pmax(a, 0) gives a when it is positive and 0 when it is not.
+:::
+
+::: {.solution exercise="ex2"}
+```r
+soft <- function(b, t) sign(b) * pmax(abs(b) - t, 0)
+soft(c(-2, -0.3, 0.1, 1.5), t = 0.5)
+```
+:::
+
+```{webr}
+#| exercise: ex2
+#| check: true
+if (is.numeric(.result) && length(.result) == 4 && all(abs(.result - c(-1.5, 0, 0, 1)) < 1e-8)) {
+  list(correct = TRUE, message = "Correct! The two small estimates became exactly zero.")
+} else list(correct = FALSE, message = "The answer should be -1.5, 0, 0 and 1.")
+```
+
+#### Exercise 3: choose λ
+
+Use 10-fold cross-validation to choose the penalty of a **ridge** regression, and give the λ with the lowest error.
+
+```{webr}
+#| exercise: ex3
+set.seed(7)
+cv <- cv.glmnet(X, y, alpha = ______)
+cv$______
+```
+
+::: {.hint exercise="ex3"}
+The two choices of λ are called lambda.min and lambda.1se.
+:::
+
+::: {.solution exercise="ex3"}
+```r
+set.seed(7)
+cv <- cv.glmnet(X, y, alpha = 0)
+cv$lambda.min
+```
+:::
+
+```{webr}
+#| exercise: ex3
+#| check: true
+set.seed(7)
+target <- cv.glmnet(X, y, alpha = 0)$lambda.min
+if (is.numeric(.result) && length(.result) == 1 && abs(.result - target) < 1e-8) {
+  list(correct = TRUE, message = sprintf("Correct! The best λ is %.3f.", target))
+} else list(correct = FALSE, message = "Ridge is alpha = 0, and you want lambda.min.")
+```
+
+### Homework {#homework}
+
+1. With `r dataset("prostate")`, compare best subset selection, ridge, the lasso and least squares by repeated 10-fold cross-validation, with the same folds. Is any of them clearly better?
+2. With `r dataset("lowbwt")`, predict `low` from the mother's variables, without `bwt`. `race` is coded 1, 2, 3: treat it as a categorical variable.
+   a. Fit a logistic lasso and choose λ with the AUC.
+   b. Which variables are left with `lambda.1se`? And with `lambda.min`?
+   c. Repeat with five different seeds. Do the same variables stay?
+3. Simulate 100 people and 200 predictors from a standard normal distribution. Let the outcome depend on the first 5 predictors, with coefficients of 1, plus noise with standard deviation 2.
+   a. What happens if you try least squares?
+   b. Fit ridge and the lasso, and compare their errors in 1000 new people.
+   c. How many of the 5 true predictors does the lasso find, and how many false ones?
+   d. Repeat with all 200 coefficients equal to 0.15. Which method is better now?
+
+### Summary
+
+::: {.callout-tip}
+### This module's key concepts
+
+1. Best subset selection compares all the models. Stepwise selection is a faster search that can miss the best one.
+2. Compare models of different sizes with the cross-validated error or a criterion with a penalty, never with the training RSS or R².
+3. Ridge and lasso shrink the coefficients: a little more bias, less variance.
+4. The lasso sets some coefficients to zero. Ridge keeps them all.
+5. Standardise the predictors, and choose λ by cross-validation.
+6. The usual p-values are not valid after selecting variables with the same data.
+:::

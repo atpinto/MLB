@@ -1,0 +1,141 @@
+<!-- Section 2.4. Included by roc.qmd (web page) and index.qmd (PDF notes). -->
+
+::: {.key-idea}
+A classifier makes two kinds of mistake. **Sensitivity** and **specificity** measure them separately, and the cut-off trades one for the other. The **ROC curve** shows every possible trade, and the area under it (AUC) summarises how well the model separates the two groups.
+:::
+
+### The confusion matrix
+
+Compare the predicted and the observed category of each person:
+
+| | Event | No event |
+|---|---|---|
+| **Predicted event** | true positives (TP) | false positives (FP) |
+| **Predicted no event** | false negatives (FN) | true negatives (TN) |
+
+From the four numbers we calculate:
+
+| Measure | Formula | The question it answers |
+|---|---|---|
+| Accuracy | (TP + TN) / total | What proportion is right? |
+| Sensitivity, recall | TP / (TP + FN) | Of those **with** the event, how many do we find? |
+| Specificity | TN / (TN + FP) | Of those **without** the event, how many do we clear? |
+| Positive predictive value, precision | TP / (TP + FP) | Of those predicted to have it, how many do? |
+| Negative predictive value | TN / (TN + FN) | Of those predicted not to have it, how many don't? |
+
+::: {.column-margin}
+**Reading:** ISLR, section 4.4.3. The book introduces these ideas with discriminant analysis, but they apply to any classifier.
+:::
+
+### Example
+
+We use the model for serious bacterial infection from the previous section, with a cut-off of 0.5. To judge it honestly we fit it in 70% of the children in `r dataset("SBI")`, and classify the other 30%.
+
+```{r}
+#| label: conf-hand
+#| run-me: true
+sbi <- read.csv("https://raw.githubusercontent.com/atpinto/MLB/main/data/SBI.csv")
+sbi$y <- ifelse(sbi$sbi == "NotApplicable", 0, 1)
+
+set.seed(1974)
+id    <- sample(nrow(sbi), 0.7 * nrow(sbi))
+train <- sbi[id, ]
+test  <- sbi[-id, ]
+model <- glm(y ~ age + wcc + crp + pct, family = binomial, data = train)
+test$p <- predict(model, newdata = test, type = "response")
+
+measures <- function(cutoff) {
+  pred <- test$p > cutoff
+  c(cutoff      = cutoff,
+    accuracy    = mean(pred == (test$y == 1)),
+    sensitivity = mean(pred[test$y == 1]),
+    specificity = mean(!pred[test$y == 0]),
+    PPV         = mean(test$y[pred] == 1),
+    NPV         = mean(test$y[!pred] == 0))
+}
+round(t(sapply(c(0.5, 0.3, 0.2, 0.1), measures)), 2)
+```
+
+The accuracy is highest with the cut-off of 0.5, yet with it the model misses most of the infections. Accuracy is a poor guide when one category is much more common. In these data a rule that says "no infection" to everyone has an accuracy of `r num(100 * mean(sbi$y == 0), 0)`%, and is useless.
+
+::: {.callout-warning}
+## The cut-off is a clinical decision
+
+It should depend on the consequences of each mistake. If missing an infection is far worse than an unnecessary blood test, use a low cut-off. Statistics can show the options, but it can't choose between them.
+:::
+
+### The ROC curve
+
+Move the cut-off from 1 to 0 and plot the sensitivity against 1 − specificity. The result is the **receiver operating characteristic (ROC) curve**.
+
+```{r}
+#| label: roc-curve
+#| run-me: true
+library(pROC)
+roc_test <- roc(test$y, test$p, quiet = TRUE)
+plot(roc_test, print.thres = c(0.1, 0.2, 0.5), print.auc = TRUE, legacy.axes = TRUE)
+ci.auc(roc_test)
+```
+
+A useless model follows the diagonal. A perfect one goes straight up the left side and along the top. The **area under the curve (AUC)** is 0.5 for the first and 1 for the second. It has a neat interpretation: take one child with an infection and one without, at random. The AUC is the probability that the model gives the higher risk to the child with the infection.
+
+The AUC does not depend on the cut-off or on how common the event is. That makes it useful to compare models, but it also means that it says nothing about two things that matter in practice: whether the cut-off in use is sensible, and whether the probabilities are right. A model can rank patients perfectly and still give probabilities that are all too high. That second property is **calibration**.
+
+### With a framework
+
+::: {.panel-tabset group="framework"}
+## caret
+
+```{r}
+#| label: roc-caret
+#| run-me: slow
+library(caret)
+lev <- c("SBI", "no SBI")                     # the first level is the event
+observed  <- factor(ifelse(test$y == 1, "SBI", "no SBI"), levels = lev)
+predicted <- factor(ifelse(test$p > 0.2, "SBI", "no SBI"), levels = lev)
+confusionMatrix(predicted, observed)
+```
+
+## tidymodels
+
+```{r}
+#| label: roc-tidy
+#| run-me: slow
+library(tidymodels)
+lev <- c("SBI", "no SBI")                     # the first level is the event
+results <- tibble(
+  observed  = factor(ifelse(test$y == 1, "SBI", "no SBI"), levels = lev),
+  p_SBI     = test$p,
+  predicted = factor(ifelse(p_SBI > 0.2, "SBI", "no SBI"), levels = lev))
+
+conf_mat(results, truth = observed, estimate = predicted)
+several <- metric_set(accuracy, sens, spec, ppv, npv, kap)
+several(results, truth = observed, estimate = predicted)
+roc_auc(results, truth = observed, p_SBI)
+```
+:::
+
+::: {.callout-note collapse="true"}
+## Choosing a cut-off from the data
+
+Some programs report the cut-off that maximises sensitivity + specificity − 1 (the Youden index), or the point closest to the top left corner. Both assume that the two mistakes are equally bad. If you choose a cut-off this way, do it in the training data. Choosing it in the test data and then reporting its sensitivity in the same data is optimistic.
+:::
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| quiz: true
+ask_num("A test finds 40 of 50 patients with a disease, and is negative in 180 of 200 without it. What is the sensitivity, as a percentage?", 80, 0.5,
+  "40/50 = 80%. The specificity is 180/200 = 90%.")
+ask_num("In the same data, what is the positive predictive value, as a percentage? Round to the nearest whole number.", 67, 0.6,
+  "There are 40 true positives and 20 false positives, so 40/60 = 67%.")
+ask("A disease affects 1% of people. A model that predicts 'healthy' for everyone has which accuracy and sensitivity?",
+  c("50% and 50%", answer = "99% and 0%", "99% and 100%"),
+  c("Its accuracy is the proportion of healthy people.", "It is right for the 99% who are healthy and misses everyone who is ill.",
+    "It never finds a case."))
+ask("Two models have the same AUC. What does that tell you?",
+  c("They have the same sensitivity at every cut-off", "Their probabilities are equally accurate", answer = "They are equally good, overall, at ranking patients with the event above those without"),
+  c("Two ROC curves with the same area can cross.", "The AUC does not measure calibration.", "That is exactly what the AUC measures."))
+```
+:::::

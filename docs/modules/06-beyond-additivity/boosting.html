@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>6.5 Boosting | MLB</title>
+<meta name="generator" content="Quarto, MLB design">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="../../images/favicon.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=IBM+Plex+Sans:wght@400;500;600&family=Spectral:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css"><link rel="stylesheet" href="../../design/style.css"></head>
+<body data-root="../../" data-n="6" data-page="boosting">
+<div class="bar pad"><a class="logo" href="../../index.html" aria-label="Unit home"><img src="../../images/bca-logo.png" width="440" height="435" alt="Biostatistics Collaboration of Australia"></a><button class="menu" id="menu"><i></i>Modules</button><nav aria-label="Sections in this module"><a href="index.html">Overview</a><a href="regression-trees.html">6.1 Regression trees</a><a href="classification-trees.html">6.2 Classification trees</a><a href="bagging.html">6.3 Bagging</a><a href="random-forests.html">6.4 Random forests</a><a href="boosting.html" class="on" aria-current="page">6.5 Boosting</a><a href="svm.html">6.6 SVM</a><a href="exercises.html">6.7 Exercises</a></nav><div class="seg" id="lang" role="group" aria-label="R framework shown in the code"><button data-k="caret" aria-pressed="true">caret</button><button data-k="tidymodels" aria-pressed="false">tidymodels</button></div></div>
+<dialog class="draw" id="dlg" aria-label="All modules"><header><strong>Machine Learning for Biostatistics</strong><button id="shut">Close</button></header><div class="find"><label for="find">Search the notes</label><input type="search" id="find" autocomplete="off"><div id="found" aria-live="polite"></div></div><ol id="mods"><li><a href="../../index.html"><b></b><span>Unit home</span></a></li><li><a href="../../modules/01-introduction/index.html"><b>1</b><span>Introduction to machine learning</span></a></li><li><a href="../../modules/02-regression-classification/index.html"><b>2</b><span>Regression and classification</span></a></li><li><a href="../../modules/03-resampling/index.html"><b>3</b><span>Resampling methods</span></a></li><li><a href="../../modules/04-regularisation/index.html"><b>4</b><span>Regularisation and model selection</span></a></li><li><a href="../../modules/05-beyond-linearity/index.html"><b>5</b><span>Beyond linearity</span></a></li><li><a href="../../modules/06-beyond-additivity/index.html" class="on"><b>6</b><span>Beyond additivity</span></a></li><li><a href="../../modules/07-unsupervised/index.html"><b>7</b><span>Unsupervised learning</span></a></li><li><a href="../../modules/08-neural-networks/index.html"><b>8</b><span>Neural networks and deep learning</span></a></li><li><a href="../../modules/09-elective/index.html"><b>9</b><span>Elective topic</span></a></li></ol></dialog>
+<dialog class="pop" id="zoom" aria-label="Enlarged figure"><header><strong>Figure</strong><button data-close>Close</button></header><div class="pb"></div></dialog>
+<main>
+<section class="s pad" id="boosting"><div class="crumb"><a href="index.html">Module 6: Beyond additivity</a><div class="get"><a class="btn nx" href="index.pdf">Download the notes (PDF)</a></div></div><div class="sh"><h2><small>6.5</small>Boosting</h2><div class="key"><p>A random forest grows its trees independently and averages them. <strong>Boosting</strong> grows them one after another: each small tree learns from the mistakes of the ones before, and adds only a little to the prediction. Learning slowly works very well, if you stop in time.</p></div></div><div class="row rt"><div class="tx stackd0"><h3 id="the-algorithm">The algorithm</h3><p>For a continuous outcome:</p><ol type="1">
+<li>Start with the prediction <span class="math inline">\(\hat f(x) = 0\)</span>, so that the residuals are the outcomes, <span class="math inline">\(r_i = y_i\)</span>.</li>
+<li>For <span class="math inline">\(b = 1, \dots, B\)</span>:
+<ol type="a">
+<li>Fit a small tree <span class="math inline">\(\hat f^b\)</span> with <span class="math inline">\(d\)</span> splits to the <strong>residuals</strong>, not to the outcome.</li>
+<li>Add a shrunken version of it: <span class="math inline">\(\hat f(x) \leftarrow \hat f(x) + \lambda \hat f^b(x)\)</span>.</li>
+<li>Update the residuals: <span class="math inline">\(r_i \leftarrow r_i - \lambda \hat f^b(x_i)\)</span>.</li>
+</ol></li>
+<li>The final model is <span class="math inline">\(\hat f(x) = \sum_{b=1}^{B}\lambda\hat f^b(x)\)</span>.</li>
+</ol><div class="readb"><b>Reading</b><p>ISLR, section 8.2.3.</p></div><p>It takes ten lines of R. Here we use one predictor, age, in <button class="chip" data-dlg="ds-triceps">triceps.csv</button>:</p></div><div class="stackd"><div class="live"><div class="ex runme"><div class="code"><header><span>R</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="18" aria-label="R code: live example">library(rpart)
+tri &lt;- read.csv(&quot;https://raw.githubusercontent.com/atpinto/MLB/main/data/triceps.csv&quot;)
+lambda &lt;- 0.1
+f &lt;- rep(0, nrow(tri))                                   # current prediction
+r &lt;- tri$logthick                                        # current residuals
+plot(tri$age, tri$logthick, col = &quot;grey75&quot;, pch = 16, cex = 0.6,
+     xlab = &quot;Age (years)&quot;, ylab = &quot;log(triceps skinfold)&quot;)
+for (b in 1:200) {
+  tree &lt;- rpart(r ~ age, data = tri, control = rpart.control(maxdepth = 1, cp = 0))
+  step &lt;- lambda * predict(tree)                         # a small step
+  f &lt;- f + step
+  r &lt;- r - step
+  if (b %in% c(10, 30, 200)) {
+    o &lt;- order(tri$age)
+    lines(tri$age[o], f[o], lwd = 2, col = c(&quot;#2F6F8F&quot;, &quot;#4F5B2E&quot;, &quot;#C2581C&quot;)[match(b, c(10, 30, 200))])
+  }
+}
+legend(&quot;bottomright&quot;, paste(c(10, 30, 200), &quot;trees&quot;), lwd = 2, col = c(&quot;#2F6F8F&quot;, &quot;#4F5B2E&quot;, &quot;#C2581C&quot;))</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><div class="wh"><img alt="" height="990" loading="lazy" src="boosting_files/figure-html/boost-hand-1.png" width="1540"/></div></div><template class="su"></template></div></div></div></div><div class="row"><div class="tx"><p>Each tree asks a single question, and 200 of them draw a detailed curve.</p></div></div><div class="row blk"><h3 id="three-tuning-parameters">Three tuning parameters</h3><div class="stackd"><div class="scroll"><table>
+
+<thead>
+<tr>
+<th></th>
+<th>What it does</th>
+<th>Usual values</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Number of trees, <span class="math inline">\(B\)</span></td>
+<td><strong>Too many trees overfit</strong>, unlike in a random forest</td>
+<td>Hundreds or thousands, chosen by cross-validation</td>
+</tr>
+<tr>
+<td>Learning rate, <span class="math inline">\(\lambda\)</span></td>
+<td>The size of each step. A smaller step needs more trees</td>
+<td>0.001 to 0.1</td>
+</tr>
+<tr>
+<td>Depth, <span class="math inline">\(d\)</span></td>
+<td><span class="math inline">\(d = 1\)</span> gives an additive model. <span class="math inline">\(d = 2\)</span> allows interactions between two predictors, and so on</td>
+<td>1 to 6</td>
+</tr>
+</tbody>
+</table></div></div></div><div class="row"><div class="tx"><p>For a binary outcome the idea is the same: the trees are fitted to the gradient of the log-likelihood, which has the role of the residuals, and are added up on the log-odds scale. This general version is called <strong>gradient boosting</strong>. Popular implementations are <code>gbm</code> and the faster <code>xgboost</code> and <code>lightgbm</code>, which add penalties, and use random samples of people and predictors. The first famous version, <strong>AdaBoost</strong>, gives more weight to the people who were misclassified.</p></div></div><div class="row blk solo"><h3 id="example-coronary-heart-disease">Example: coronary heart disease</h3><div class="stackd"><figure class="fig" id="fig-boost"><div class="wh"><button class="zoom" aria-label="Enlarge figure"><img alt="Two curves against the number of trees. One falls all the way, the other is U-shaped." height="880" loading="lazy" src="boosting_files/figure-html/fig-boost-1.png" width="1540"/></button></div><figcaption><strong>Figure 6.4</strong> Gradient boosting for coronary heart disease. The training error keeps falling. The cross-validated error reaches a minimum and then rises. The dashed line marks the best number of trees.</figcaption><details class="src"><summary>Code for this figure</summary><pre tabindex="0">heart &lt;- read.csv("https://raw.githubusercontent.com/atpinto/MLB/main/data/SA_heart.csv")
+heart &lt;- heart[, names(heart) != "id"]
+heart$famhist &lt;- factor(heart$famhist)
+set.seed(1974)
+g &lt;- gbm::gbm(chd ~ ., data = heart, distribution = "bernoulli", n.trees = 1500,
+              shrinkage = 0.01, interaction.depth = 3, cv.folds = 10, n.cores = 1)
+best &lt;- gbm::gbm.perf(g, method = "cv", plot.it = FALSE)
+d &lt;- data.frame(trees = rep(1:1500, 2), dev = c(g$train.error, g$cv.error),
+                type = rep(c("Training", "Cross-validation"), each = 1500))
+ggplot(d, aes(trees, dev, colour = type)) + geom_line(linewidth = 1) +
+  geom_vline(xintercept = best, linetype = 2) +
+  scale_colour_manual(values = c(mlb_orange, mlb_blue)) +
+  labs(x = "Number of trees", y = "Deviance per person", colour = NULL)</pre></details></figure></div></div><div class="row rt"><div class="tx stackd0"><h3 id="with-a-framework">With a framework</h3><p>Here there are several parameters to tune at the same time. We try a grid of combinations.</p></div><div class="stackd"><div class="code"><header><span data-l="caret">caret</span><span data-l="tidymodels" hidden>tidymodels</span><button>Copy</button></header><div data-l="caret"><pre class="" tabindex="0">library(caret)
+heart &lt;- read.csv("https://raw.githubusercontent.com/atpinto/MLB/main/data/SA_heart.csv")
+heart &lt;- heart[, names(heart) != "id"]
+heart$chd &lt;- factor(ifelse(heart$chd == 1, "yes", "no"), levels = c("yes", "no"))
+
+set.seed(1974)
+fit &lt;- train(chd ~ ., data = heart, method = "gbm", verbose = FALSE, metric = "ROC",
+             tuneGrid  = expand.grid(n.trees = c(50, 100, 200, 400, 800),
+                                     interaction.depth = c(1, 2, 4),
+                                     shrinkage = c(0.01, 0.05),
+                                     n.minobsinnode = 10),
+             trControl = trainControl(method = "repeatedcv", number = 10, repeats = 3,
+                                      classProbs = TRUE, summaryFunction = twoClassSummary))
+fit$bestTune</pre><pre class="out" tabindex="0">  n.trees interaction.depth shrinkage n.minobsinnode
+5     800                 1      0.01             10
+
+max(fit$results$ROC)</pre><pre class="out" tabindex="0">[1] 0.7617
+
+plot(fit)</pre><div class="wh"><img alt="" height="990" loading="lazy" src="boosting_files/figure-html/boost-caret-1.png" width="1540"/></div></div><div data-l="tidymodels" hidden><pre class="" tabindex="0">library(tidymodels)
+heart &lt;- read.csv("https://raw.githubusercontent.com/atpinto/MLB/main/data/SA_heart.csv")
+heart &lt;- heart[, names(heart) != "id"]
+heart$chd &lt;- factor(ifelse(heart$chd == 1, "yes", "no"), levels = c("yes", "no"))
+
+set.seed(1974)
+folds &lt;- vfold_cv(heart, v = 10, strata = chd)
+wf &lt;- workflow(
+  recipe(chd ~ ., data = heart) |&gt; step_dummy(all_nominal_predictors()),
+  boost_tree(trees = tune(), tree_depth = tune(), learn_rate = tune()) |&gt;
+    set_engine("xgboost") |&gt; set_mode("classification"))
+res &lt;- tune_grid(wf, folds, metrics = metric_set(roc_auc),
+                 grid = expand_grid(trees = c(50, 100, 200, 400, 800),
+                                    tree_depth = c(1, 2, 4),
+                                    learn_rate = c(0.01, 0.05)))
+show_best(res, metric = "roc_auc", n = 3) |&gt;
+  select(trees, tree_depth, learn_rate, mean, std_err)</pre><pre class="out" tabindex="0"># A tibble: 3 × 5
+  trees tree_depth learn_rate  mean std_err
+  &lt;dbl&gt;      &lt;dbl&gt;      &lt;dbl&gt; &lt;dbl&gt;   &lt;dbl&gt;
+1   800          1       0.01 0.770  0.0140
+2   400          2       0.01 0.769  0.0138
+3   100          1       0.05 0.768  0.0146
+
+autoplot(res)</pre><div class="wh"><img alt="" height="990" loading="lazy" src="boosting_files/figure-html/boost-tidy-1.png" width="1540"/></div></div></div></div></div><div class="row r2 mid"><div class="tx stackd0"><p>Compare the result with the logistic regression and the tree for the same data. Boosting beats one tree easily. Against logistic regression there is little or no gain: with 462 men and effects that are close to linear, there is not much for it to discover.</p></div><div class="stackd"><div class="noteb"><b>When to try boosting</b><p>Boosted trees are often among the best methods for data in a table, particularly with thousands of people, interactions and curved effects. They need more tuning than a random forest, which makes the forest a good first attempt.</p></div></div></div><div class="qc" data-qs><h3>Quick check</h3><div class="qs"><div class="q" data-i="0"><p>In boosting, what does the second tree try to predict?</p><label data-ok="0" data-k="1"><input type="radio" name="q6-13" value="1"><span>The outcome, in a new bootstrap sample</span></label><label data-ok="1" data-k="2"><input type="radio" name="q6-13" value="2"><span>What the first tree left unexplained</span></label><label data-ok="0" data-k="3"><input type="radio" name="q6-13" value="3"><span>The prediction of the first tree</span></label><template><span data-k="1">That is bagging.</span><span data-k="2">It is fitted to the residuals.</span><span data-k="3">It is fitted to the errors, not to the predictions.</span></template><div class="why" aria-live="polite"></div></div><div class="q" data-i="1"><p>You divide the learning rate by 10. What else should you change?</p><label data-ok="1" data-k="1"><input type="radio" name="q6-14" value="1"><span>Use more trees</span></label><label data-ok="0" data-k="2"><input type="radio" name="q6-14" value="2"><span>Use fewer trees</span></label><label data-ok="0" data-k="3"><input type="radio" name="q6-14" value="3"><span>Nothing</span></label><template><span data-k="1">With smaller steps you need more of them to get to the same place.</span><span data-k="2">The model would stop far from the solution.</span><span data-k="3">With the same number of trees it would underfit.</span></template><div class="why" aria-live="polite"></div></div><div class="q" data-i="2"><p>Does adding trees cause overfitting?</p><label data-ok="0" data-k="1"><input type="radio" name="q6-15" value="1"><span>Yes, in boosting and in random forests</span></label><label data-ok="1" data-k="2"><input type="radio" name="q6-15" value="2"><span>Yes in boosting, no in random forests</span></label><label data-ok="0" data-k="3"><input type="radio" name="q6-15" value="3"><span>No, in neither</span></label><template><span data-k="1">In a random forest more trees only make the average more stable.</span><span data-k="2">So choose the number of trees in boosting by cross-validation.</span><span data-k="3">In boosting, each new tree keeps fitting what is left, including noise.</span></template><div class="why" aria-live="polite"></div></div></div></div><nav class="pager" aria-label="Previous and next page"><a class="pv" href="random-forests.html"><small>Previous</small>6.4 Random forests</a><a class="nt" href="svm.html"><small>Next</small>6.6 Support vector machines</a></nav></section><dialog class="pop" id="ds-triceps"><header><strong>Triceps skinfold thickness vs age</strong><button data-close>Close</button></header><div class="pb"><p><strong>Files:</strong> <code>triceps.csv</code><br/>
+<strong>Dimensions:</strong> 892 rows × 3 columns</p>
+<h3 class="anchored">Description</h3>
+<p>Triceps skinfold thickness measured against age in a large sample spanning
+childhood to middle age (ages ~0.3–52 years). A classic nonlinear-growth
+dataset used to teach why a straight line is a poor fit over a wide age range,
+and to illustrate log-transformation, polynomial terms, and splines.</p>
+<h3 class="anchored">Data dictionary</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Description</th>
+<th>Type / values</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>age</td>
+<td>Age (years)</td>
+<td>numeric, 0.26–51.75</td>
+</tr>
+<tr>
+<td>thick</td>
+<td>Triceps skinfold thickness (mm)</td>
+<td>numeric, 3.2–36.8</td>
+</tr>
+<tr>
+<td>logthick</td>
+<td>log(thick)</td>
+<td>numeric</td>
+</tr>
+</tbody>
+</table></div></div></dialog>
+</main>
+<footer class="pad">Machine Learning for Biostatistics · <a href="https://profiles.sydney.edu.au/armando.teixeira-pinto">Teixeira-Pinto A</a></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script>const RX={"packages": ["rpart", "randomForest"], "live": "", "ex": {}};</script>
+<script src="../../design/lib.js"></script><script src="../../design/rlive.js"></script><script src="../../design/app.js"></script>
+</body></html>

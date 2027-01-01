@@ -1,0 +1,60 @@
+{
+ "_about": "Short names for the strip of links at the top of the page. A page that is not listed uses its title from _quarto.yml.",
+ "01-introduction": {
+  "what-is-ml": "The basics",
+  "accuracy": "Model accuracy",
+  "workflow": "First analysis"
+ },
+ "02-regression-classification": {
+  "linear": "Linear regression",
+  "knn-regression": "KNN regression",
+  "logistic": "Logistic regression",
+  "roc": "Confusion matrix, ROC",
+  "lda": "LDA and QDA",
+  "knn-classification": "KNN classification"
+ },
+ "03-resampling": {
+  "bootstrap": "The bootstrap",
+  "cross-validation": "Cross-validation",
+  "tuning": "Tuning"
+ },
+ "04-regularisation": {
+  "best-subset": "Best subset",
+  "stepwise": "Stepwise",
+  "ridge": "Ridge",
+  "lasso": "Lasso",
+  "logistic": "Binary outcomes"
+ },
+ "05-beyond-linearity": {
+  "polynomial": "Polynomials",
+  "splines": "Splines",
+  "smoothing": "Smoothing splines",
+  "gam": "GAMs"
+ },
+ "06-beyond-additivity": {
+  "regression-trees": "Regression trees",
+  "classification-trees": "Classification trees",
+  "bagging": "Bagging",
+  "random-forests": "Random forests",
+  "boosting": "Boosting",
+  "svm": "SVM"
+ },
+ "07-unsupervised": {
+  "pca": "PCA",
+  "kmeans": "K-means",
+  "hierarchical": "Hierarchical"
+ },
+ "08-neural-networks": {
+  "neurons": "Neurons and layers",
+  "training": "Training",
+  "networks-in-r": "In R",
+  "deep-learning": "Images and sequences",
+  "llm": "LLMs: how they work",
+  "llm-research": "LLMs in research",
+  "tabpfn": "TabPFN"
+ },
+ "09-elective": {
+  "topics": "Topics",
+  "comparison": "Fair comparison"
+ }
+}

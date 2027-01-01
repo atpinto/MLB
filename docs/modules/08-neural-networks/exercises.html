@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>8.8 Exercises and homework | MLB</title>
+<meta name="generator" content="Quarto, MLB design">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="../../images/favicon.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=IBM+Plex+Sans:wght@400;500;600&family=Spectral:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css"><link rel="stylesheet" href="../../design/style.css"></head>
+<body data-root="../../" data-n="8" data-page="exercises">
+<div class="bar pad"><a class="logo" href="../../index.html" aria-label="Unit home"><img src="../../images/bca-logo.png" width="440" height="435" alt="Biostatistics Collaboration of Australia"></a><button class="menu" id="menu"><i></i>Modules</button><nav aria-label="Sections in this module"><a href="index.html">Overview</a><a href="neurons.html">8.1 Neurons and layers</a><a href="training.html">8.2 Training</a><a href="networks-in-r.html">8.3 In R</a><a href="deep-learning.html">8.4 Images and sequences</a><a href="llm.html">8.5 LLMs: how they work</a><a href="llm-research.html">8.6 LLMs in research</a><a href="tabpfn.html">8.7 TabPFN</a><a href="exercises.html" class="on" aria-current="page">8.8 Exercises</a></nav><div class="seg" id="lang" role="group" aria-label="R framework shown in the code"><button data-k="caret" aria-pressed="true">caret</button><button data-k="tidymodels" aria-pressed="false">tidymodels</button></div></div>
+<dialog class="draw" id="dlg" aria-label="All modules"><header><strong>Machine Learning for Biostatistics</strong><button id="shut">Close</button></header><div class="find"><label for="find">Search the notes</label><input type="search" id="find" autocomplete="off"><div id="found" aria-live="polite"></div></div><ol id="mods"><li><a href="../../index.html"><b></b><span>Unit home</span></a></li><li><a href="../../modules/01-introduction/index.html"><b>1</b><span>Introduction to machine learning</span></a></li><li><a href="../../modules/02-regression-classification/index.html"><b>2</b><span>Regression and classification</span></a></li><li><a href="../../modules/03-resampling/index.html"><b>3</b><span>Resampling methods</span></a></li><li><a href="../../modules/04-regularisation/index.html"><b>4</b><span>Regularisation and model selection</span></a></li><li><a href="../../modules/05-beyond-linearity/index.html"><b>5</b><span>Beyond linearity</span></a></li><li><a href="../../modules/06-beyond-additivity/index.html"><b>6</b><span>Beyond additivity</span></a></li><li><a href="../../modules/07-unsupervised/index.html"><b>7</b><span>Unsupervised learning</span></a></li><li><a href="../../modules/08-neural-networks/index.html" class="on"><b>8</b><span>Neural networks and deep learning</span></a></li><li><a href="../../modules/09-elective/index.html"><b>9</b><span>Elective topic</span></a></li></ol></dialog>
+<dialog class="pop" id="zoom" aria-label="Enlarged figure"><header><strong>Figure</strong><button data-close>Close</button></header><div class="pb"></div></dialog>
+<main>
+<section class="s pad" id="exercises"><div class="crumb"><a href="index.html">Module 8: Neural networks and deep learning</a><div class="get"><a class="btn nx" href="index.pdf">Download the notes (PDF)</a></div></div><div class="sh"><h2><small>8.8</small>Exercises and homework</h2><div class="key"><p>Do the small calculations by hand once. They take the mystery out of networks, attention and language models.</p></div></div><div class="row hd"><h3 id="practice-in-your-browser">Practice in your browser</h3></div><div class="row r2"><div class="ex" data-ex="ex1"><h3>One neuron</h3><p>A neuron has a bias of −1, and weights 2 and 0.5. Its inputs are 1.5 and −1. What is its output with the ReLU activation?</p><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="2" aria-label="R code: One neuron">z &lt;- -1 + 2 * ______ + 0.5 * ______
+pmax(0, z)</textarea><div class="btns"><button data-r="run" class="go">Run Code</button><button data-r="h">Hint</button><button data-r="s">Solution</button><button data-r="x">Start over</button></div><div class="rout" aria-live="polite"></div><div class="res" aria-live="polite"></div><template class="h">Multiply each weight by its input, and add the bias.</template><template class="s"><pre class="sol">z &lt;- -1 + 2 * 1.5 + 0.5 * (-1)
+pmax(0, z)</pre></template></div><div class="ex" data-ex="ex2"><h3>Count the weights</h3><p>Fit a network with 3 hidden neurons to the training data, and count its parameters. The data have 10 inputs.</p><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="3" aria-label="R code: Count the weights">set.seed(1)
+net &lt;- nnet(y ~ ., data = d[train, ], size = ______, decay = 0.1, trace = FALSE)
+length(net$wts)</textarea><div class="btns"><button data-r="run" class="go">Run Code</button><button data-r="h">Hint</button><button data-r="s">Solution</button><button data-r="x">Start over</button></div><div class="rout" aria-live="polite"></div><div class="res" aria-live="polite"></div><template class="h">size is the number of hidden neurons. Check the result by hand: 3 × (10 + 1) + (3 + 1).</template><template class="s"><pre class="sol">set.seed(1)
+net &lt;- nnet(y ~ ., data = d[train, ], size = 3, decay = 0.1, trace = FALSE)
+length(net$wts)</pre></template></div><div class="ex" data-ex="ex3"><h3>Weight decay</h3><p>Calculate the accuracy in the test data (the people not in <code>train</code>) of a network with 10 hidden neurons and a weight decay of 1.</p><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="4" aria-label="R code: Weight decay">set.seed(1)
+net &lt;- nnet(y ~ ., data = d[train, ], size = 10, decay = ______, maxit = 300, trace = FALSE)
+p &lt;- predict(net, d[______, ])
+mean((p &gt; 0.5) == (d$y[-train] == &quot;M&quot;))</textarea><div class="btns"><button data-r="run" class="go">Run Code</button><button data-r="h">Hint</button><button data-r="s">Solution</button><button data-r="x">Start over</button></div><div class="rout" aria-live="polite"></div><div class="res" aria-live="polite"></div><template class="h">d[-train, ] has the people who were not used to train.</template><template class="s"><pre class="sol">set.seed(1)
+net &lt;- nnet(y ~ ., data = d[train, ], size = 10, decay = 1, maxit = 300, trace = FALSE)
+p &lt;- predict(net, d[-train, ])
+mean((p &gt; 0.5) == (d$y[-train] == "M"))</pre></template></div><div class="ex" data-ex="ex4"><h3>Temperature</h3><p>Three words have scores 2, 1 and 0. Write the softmax with a temperature, and calculate the three probabilities when the temperature is 0.5.</p><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="2" aria-label="R code: Temperature">softmax &lt;- function(z, temp) exp(z / ______) / sum(exp(z / ______))
+softmax(c(2, 1, 0), temp = 0.5)</textarea><div class="btns"><button data-r="run" class="go">Run Code</button><button data-r="h">Hint</button><button data-r="s">Solution</button><button data-r="x">Start over</button></div><div class="rout" aria-live="polite"></div><div class="res" aria-live="polite"></div><template class="h">Divide the scores by the temperature before taking the exponential.</template><template class="s"><pre class="sol">softmax &lt;- function(z, temp) exp(z / temp) / sum(exp(z / temp))
+softmax(c(2, 1, 0), temp = 0.5)</pre></template></div></div><div class="row blk"><h3 id="homework">Homework</h3><div class="cols"><ol type="1">
+<li>With <button class="chip" data-dlg="ds-SA-heart">SA_heart.csv</button>, predict <code>chd</code> from all the other variables.
+<ol type="a">
+<li>Tune <code>size</code> and <code>decay</code> of a network by repeated cross-validation.</li>
+<li>Compare its AUC with logistic regression in the same folds.</li>
+<li>Repeat with three different seeds for the starting weights. How much does the AUC change?</li>
+</ol></li>
+<li>With <button class="chip" data-dlg="ds-fat">fat.csv</button>, predict <code>brozek</code> with a network (without <code>siri</code>, <code>density</code> and <code>free</code>). Use <code>linout = TRUE</code> in <code>nnet</code> or caret, or <code>set_mode("regression")</code> in tidymodels. What happens if you forget to standardise the predictors?</li>
+<li>Extend the bigram model of section 8.5 to look at the <strong>two</strong> previous words. Use a longer text of your choice. Does it write better? What happens when it meets a pair of words that it has never seen?</li>
+<li>Ask a language model for five references on a topic that you know well. Look up each one. How many exist, and how many say what the model claims? Write half a page with your findings and the exact question, the name of the model and the date.</li>
+<li><em>If you can install it:</em> use TabPFN to predict <code>low</code> in <button class="chip" data-dlg="ds-lowbwt">lowbwt.csv</button> (without <code>bwt</code>), and compare it with the logistic lasso of Module 4.</li>
+</ol></div></div><div class="row hd"><h3 id="summary">Summary</h3></div><div class="row"><div class="keys"><h3>This module’s key concepts</h3><ol type="1">
+<li>A neuron is a weighted sum passed through an activation function. Logistic regression is a network with one neuron.</li>
+<li>Networks are trained by gradient descent. Weight decay, early stopping and dropout keep them from overfitting.</li>
+<li>For tables, compare a network with a penalised regression and a tree ensemble in the same folds.</li>
+<li>Convolutions share small filters across an image. Attention lets each word look at all the others.</li>
+<li>A large language model predicts the next token. It writes likely text, which is not always true.</li>
+<li>In research, evaluate a language model like a diagnostic test, in new data, and report the model, the version and the prompt.</li>
+<li>TabPFN learned from artificial datasets how to predict from a table. It needs no tuning, but it still needs to be evaluated.</li>
+</ol></div></div><nav class="pager" aria-label="Previous and next page"><a class="pv" href="tabpfn.html"><small>Previous</small>8.7 TabPFN: a foundation model for tables</a><a class="nt" href="../09-elective/index.html"><small>Next</small>Module 9: Elective topic</a></nav></section><dialog class="pop" id="ds-SA-heart"><header><strong>South African heart disease</strong><button data-close>Close</button></header><div class="pb"><p><strong>File:</strong> <code>SA_heart.csv</code><br/>
+<strong>Dimensions:</strong> 462 rows × 11 columns</p>
+<h3 class="anchored">Description</h3>
+<p>A sample of men from a region of the Western Cape, South Africa, with a high risk
+of coronary heart disease (CHD). There are roughly two controls for each case, so
+the proportion with CHD in the file is not the prevalence in the population.
+Some of the men with CHD had treatment for blood pressure or other risk factors
+before these measurements were made. From Rousseauw et al. (1983), <em>South
+African Medical Journal</em>; distributed with Hastie, Tibshirani and Friedman, <em>The
+Elements of Statistical Learning</em>.</p>
+<h3 class="anchored">Data dictionary</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Description</th>
+<th>Type / values</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>id</td>
+<td>Subject ID</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>sbp</td>
+<td>Systolic blood pressure (mmHg)</td>
+<td>numeric, 101–218</td>
+</tr>
+<tr>
+<td>tobacco</td>
+<td>Cumulative tobacco (kg)</td>
+<td>numeric, 0–31.2</td>
+</tr>
+<tr>
+<td>ldl</td>
+<td>Low density lipoprotein cholesterol (mmol/L)</td>
+<td>numeric, 0.98–15.33</td>
+</tr>
+<tr>
+<td>adiposity</td>
+<td>Adiposity index</td>
+<td>numeric, 6.7–42.5</td>
+</tr>
+<tr>
+<td>famhist</td>
+<td>Family history of heart disease</td>
+<td>Absent, Present</td>
+</tr>
+<tr>
+<td>typea</td>
+<td>Type-A behaviour score</td>
+<td>numeric, 13–78</td>
+</tr>
+<tr>
+<td>obesity</td>
+<td>Body mass index (kg/m²)</td>
+<td>numeric, 14.7–46.6</td>
+</tr>
+<tr>
+<td>alcohol</td>
+<td>Current alcohol consumption</td>
+<td>numeric, 0–147</td>
+</tr>
+<tr>
+<td>age</td>
+<td>Age (years)</td>
+<td>numeric, 15–64</td>
+</tr>
+<tr>
+<td>chd</td>
+<td>Coronary heart disease</td>
+<td>0 = no, 1 = yes</td>
+</tr>
+</tbody>
+</table></div></div></dialog><dialog class="pop" id="ds-fat"><header><strong>Body fat percentage (Johnson 1996)</strong><button data-close>Close</button></header><div class="pb"><p><strong>Files:</strong> <code>fat.csv</code><br/>
+<strong>Dimensions:</strong> 252 rows × 19 columns</p>
+<h3 class="anchored">Description</h3>
+<p>The well-known "Fat" dataset by Roger Johnson (1996, <em>Journal of Statistics
+Education</em>), giving body density and estimated percentage body fat
+(Siri and Brozek equations) alongside age, weight, height and 10 body
+circumference measurements for 252 men. A staple teaching dataset for
+multiple linear regression, variable selection, and multicollinearity
+(circumference measures are highly correlated with one another).</p>
+<h3 class="anchored">Data dictionary</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Description</th>
+<th>Type / values</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>id</td>
+<td>Subject ID</td>
+<td>numeric, 1–252</td>
+</tr>
+<tr>
+<td>brozek</td>
+<td>% body fat (Brozek equation)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>siri</td>
+<td>% body fat (Siri equation)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>density</td>
+<td>Body density (g/cm³)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>age</td>
+<td>Age (years)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>weight</td>
+<td>Weight (lbs)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>height</td>
+<td>Height (inches)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>adipos</td>
+<td>Adiposity index (BMI)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>free</td>
+<td>Fat-free weight (lbs)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>neck</td>
+<td>Neck circumference (cm)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>chest</td>
+<td>Chest circumference (cm)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>abdom</td>
+<td>Abdomen circumference (cm)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>hip</td>
+<td>Hip circumference (cm)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>thigh</td>
+<td>Thigh circumference (cm)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>knee</td>
+<td>Knee circumference (cm)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>ankle</td>
+<td>Ankle circumference (cm)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>biceps</td>
+<td>Biceps circumference (cm)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>forearm</td>
+<td>Forearm circumference (cm)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>wrist</td>
+<td>Wrist circumference (cm)</td>
+<td>numeric</td>
+</tr>
+</tbody>
+</table></div></div></dialog><dialog class="pop" id="ds-lowbwt"><header><strong>Low birth weight</strong><button data-close>Close</button></header><div class="pb"><p><strong>Files:</strong> <code>lowbwt.csv</code><br/>
+<strong>Dimensions:</strong> 189 rows × 11 columns</p>
+<h3 class="anchored">Description</h3>
+<p>Births at Baystate Medical Center, Springfield, Massachusetts, in 1986, from a
+study of risk factors for giving birth to a low birth weight baby (less than
+2500 g). Published in Hosmer, Lemeshow and Sturdivant, <em>Applied Logistic
+Regression</em>. Here it is used for trees, regularisation
+and for the prediction of low birth weight (<code>low</code>).</p>
+<h3 class="anchored">Data dictionary</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Description</th>
+<th>Type / values</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>id</td>
+<td>Identification code</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>low</td>
+<td>Low birth weight (bwt &lt; 2500 g)</td>
+<td>0 = no, 1 = yes</td>
+</tr>
+<tr>
+<td>age</td>
+<td>Mother's age (years)</td>
+<td>numeric, 14–45</td>
+</tr>
+<tr>
+<td>lwt</td>
+<td>Mother's weight at last menstrual period (pounds)</td>
+<td>numeric, 80–250</td>
+</tr>
+<tr>
+<td>race</td>
+<td>Mother's race</td>
+<td>1 = white, 2 = black, 3 = other</td>
+</tr>
+<tr>
+<td>smoke</td>
+<td>Smoked during pregnancy</td>
+<td>0 = no, 1 = yes</td>
+</tr>
+<tr>
+<td>ptl</td>
+<td>Number of previous premature labours</td>
+<td>numeric, 0–3</td>
+</tr>
+<tr>
+<td>ht</td>
+<td>History of hypertension</td>
+<td>0 = no, 1 = yes</td>
+</tr>
+<tr>
+<td>ui</td>
+<td>Uterine irritability</td>
+<td>0 = no, 1 = yes</td>
+</tr>
+<tr>
+<td>ftv</td>
+<td>Number of physician visits in the first trimester</td>
+<td>numeric, 0–6</td>
+</tr>
+<tr>
+<td>bwt</td>
+<td>Birth weight (grams)</td>
+<td>numeric, 709–4990</td>
+</tr>
+</tbody>
+</table></div></div></dialog>
+</main>
+<footer class="pad">Machine Learning for Biostatistics · <a href="https://profiles.sydney.edu.au/armando.teixeira-pinto">Teixeira-Pinto A</a></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script>const RX={"packages": ["nnet"], "live": "", "ex": {"ex1": {"setup": "library(nnet)\nbdiag <- read.csv(\"https://raw.githubusercontent.com/atpinto/MLB/main/data/bdiag.csv\")\nd <- data.frame(y = factor(bdiag$diagnosis, levels = c(\"B\", \"M\")), scale(bdiag[, 3:12]))\nset.seed(20)\ntrain <- sample(nrow(d), 400)", "check": "if (is.numeric(.result) && length(.result) == 1 && abs(.result - 1.5) < 1e-8) {\n  list(correct = TRUE, message = \"Correct! The sum is 1.5, and ReLU leaves positive numbers as they are.\")\n} else list(correct = FALSE, message = \"Calculate -1 + 2 times 1.5 + 0.5 times -1.\")"}, "ex2": {"setup": "library(nnet)\nbdiag <- read.csv(\"https://raw.githubusercontent.com/atpinto/MLB/main/data/bdiag.csv\")\nd <- data.frame(y = factor(bdiag$diagnosis, levels = c(\"B\", \"M\")), scale(bdiag[, 3:12]))\nset.seed(20)\ntrain <- sample(nrow(d), 400)", "check": "if (is.numeric(.result) && length(.result) == 1 && .result == 37) {\n  list(correct = TRUE, message = \"Correct! 3 x 11 + 4 = 37 parameters.\")\n} else list(correct = FALSE, message = \"Use size = 3.\")"}, "ex3": {"setup": "library(nnet)\nbdiag <- read.csv(\"https://raw.githubusercontent.com/atpinto/MLB/main/data/bdiag.csv\")\nd <- data.frame(y = factor(bdiag$diagnosis, levels = c(\"B\", \"M\")), scale(bdiag[, 3:12]))\nset.seed(20)\ntrain <- sample(nrow(d), 400)", "check": "set.seed(1)\nn0 <- nnet(y ~ ., data = d[train, ], size = 10, decay = 1, maxit = 300, trace = FALSE)\ntarget <- mean((predict(n0, d[-train, ]) > 0.5) == (d$y[-train] == \"M\"))\nif (is.numeric(.result) && length(.result) == 1 && abs(.result - target) < 1e-8) {\n  list(correct = TRUE, message = sprintf(\"Correct! The accuracy is %.1f%%. Try a decay of 0 and see what changes.\", 100 * target))\n} else list(correct = FALSE, message = \"Use decay = 1, and predict for d[-train, ].\")"}, "ex4": {"setup": "library(nnet)\nbdiag <- read.csv(\"https://raw.githubusercontent.com/atpinto/MLB/main/data/bdiag.csv\")\nd <- data.frame(y = factor(bdiag$diagnosis, levels = c(\"B\", \"M\")), scale(bdiag[, 3:12]))\nset.seed(20)\ntrain <- sample(nrow(d), 400)", "check": "target <- exp(c(4, 2, 0)) / sum(exp(c(4, 2, 0)))\nif (is.numeric(.result) && length(.result) == 3 && all(abs(.result - target) < 1e-8)) {\n  list(correct = TRUE, message = \"Correct! The first word gets 87%. With a temperature of 1 it would get 67%.\")\n} else list(correct = FALSE, message = \"Divide the scores by temp in both places.\")"}}};</script>
+<script src="../../design/lib.js"></script><script src="../../design/rlive.js"></script><script src="../../design/app.js"></script>
+</body></html>

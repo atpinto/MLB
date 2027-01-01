@@ -1,0 +1,124 @@
+<!-- Section 7.3. Included by hierarchical.qmd (web page) and index.qmd (PDF notes). -->
+
+::: {.key-idea}
+Hierarchical clustering starts with each person alone and joins the two closest groups, again and again, until everyone is together. The result is a tree, the **dendrogram**. Cut it at any height to get any number of clusters.
+:::
+
+### The algorithm
+
+1. Calculate the distance between each pair of people. Each person is a cluster.
+2. Join the two closest clusters. Record the distance at which they were joined.
+3. Calculate the distances from the new cluster to the others.
+4. Repeat 2 and 3 until only one cluster is left.
+
+Step 3 needs a definition of the distance between two *groups*. It is called the **linkage**:
+
+| Linkage | Distance between two clusters | Comment |
+|---|---|---|
+| Complete | Between the two people furthest apart | Compact clusters |
+| Average | Mean of all the pairs | A compromise, often used |
+| Single | Between the two closest people | Tends to form long chains |
+| Ward | The increase in the within-cluster sum of squares | Similar in spirit to K-means |
+
+::: {.column-margin}
+**Reading:** ISLR, sections 10.3.2 and 10.3.3.
+:::
+
+### Reading a dendrogram
+
+```{r}
+#| label: hclust
+#| run-me: true
+bdiag <- read.csv("https://raw.githubusercontent.com/atpinto/MLB/main/data/bdiag.csv")
+set.seed(5)
+some <- bdiag[sample(nrow(bdiag), 30), ]           # 30 masses, to be able to read the tree
+X30  <- scale(some[, 3:12])
+hc   <- hclust(dist(X30), method = "complete")
+
+plot(hc, labels = some$diagnosis, xlab = "", sub = "", main = "", ylab = "Height")
+rect.hclust(hc, k = 3, border = "#C2581C")         # cut into 3 clusters
+```
+
+Each leaf at the bottom is a mass, with its diagnosis as the label. The **height** at which two branches join is the distance between them: low means similar. Two leaves that are next to each other on the page are not necessarily similar. Only the height at which they join matters.
+
+### All the masses
+
+`cutree()` cuts the tree, either into `k` clusters or at a height `h`.
+
+```{r}
+#| label: hc-linkage
+#| run-me: true
+X <- scale(bdiag[, 3:12])
+D <- dist(X)                                       # Euclidean distances
+for (link in c("complete", "average", "single", "ward.D2")) {
+  cl <- cutree(hclust(D, method = link), k = 2)
+  cat("\n", link, "linkage\n")
+  print(table(cluster = cl, diagnosis = bdiag$diagnosis))
+}
+```
+
+The linkage matters a lot. Single linkage puts one unusual mass on one side and the other 568 on the other. Average linkage also separates just a few outliers. Ward gives two large groups that match the diagnosis quite well.
+
+### With a framework
+
+::: {.panel-tabset group="framework"}
+## caret
+
+```{r}
+#| label: hc-caret
+#| run-me: slow
+# caret has no clustering, but its preProcess() can prepare the data for hclust()
+library(caret)
+Xs <- predict(preProcess(bdiag[, 3:12], method = c("center", "scale")), bdiag[, 3:12])
+hc <- hclust(dist(Xs), method = "ward.D2")
+table(cutree(hc, k = 2))
+```
+
+## tidymodels
+
+```{r}
+#| label: hc-tidy
+library(tidymodels)
+library(tidyclust)
+rec <- recipe(~ ., data = bdiag[, 3:12]) |> step_normalize(all_predictors())
+fit <- workflow(rec, hier_clust(num_clusters = 2, linkage_method = "ward.D2") |>
+                       set_engine("stats")) |>
+  fit(data = bdiag[, 3:12])
+extract_cluster_assignment(fit) |> count(.cluster)
+```
+:::
+
+### Which distance?
+
+The Euclidean distance groups people with similar *values*. The **correlation distance**, one minus the correlation between two people across the variables, groups people with a similar *profile*, even if one has higher values in everything. It is common with gene expression. For categorical or mixed variables there is the Gower distance, `cluster::daisy(metric = "gower")`.
+
+### K-means or hierarchical?
+
+| | K-means | Hierarchical |
+|---|---|---|
+| Number of clusters | Chosen before | Chosen after, by looking at the tree |
+| Result | Depends on the random start | Always the same |
+| Large datasets | Fast | Slow: needs all the pairs of distances |
+| Shape | Round groups of similar size | Depends on the linkage |
+| Nested groups | No | Yes: once two people are together they stay together |
+
+::: {.callout-tip}
+## What to report
+
+Clustering involves many small decisions: the variables, the scaling, the distance, the linkage, the number of clusters. Each can change the answer. Report them all, try a few sensible alternatives, and say which conclusions hold in all of them.
+:::
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| quiz: true
+ask("In a dendrogram, how do you see that two people are similar?",
+  c("They are next to each other at the bottom", answer = "Their branches join at a low height", "They have the same label"),
+  c("The order at the bottom is partly arbitrary.", "The height is the distance at which they are joined.", "The label was not used to build the tree."))
+ask("Which linkage tends to form long chains of people?",
+  c("Complete", "Average", answer = "Single"),
+  c("It gives compact clusters.", "It is in between.", "One close pair is enough to join two groups."))
+ask_num("You cut a dendrogram of 50 people at a height below the first join. How many clusters do you get?", 50, 0.1, "Nobody has been joined yet, so each person is a cluster.")
+```
+:::::

@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>1.3 A first analysis with caret and tidymodels | MLB</title>
+<meta name="generator" content="Quarto, MLB design">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="../../images/favicon.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=IBM+Plex+Sans:wght@400;500;600&family=Spectral:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css"><link rel="stylesheet" href="../../design/style.css"></head>
+<body data-root="../../" data-n="1" data-page="workflow">
+<div class="bar pad"><a class="logo" href="../../index.html" aria-label="Unit home"><img src="../../images/bca-logo.png" width="440" height="435" alt="Biostatistics Collaboration of Australia"></a><button class="menu" id="menu"><i></i>Modules</button><nav aria-label="Sections in this module"><a href="index.html">Overview</a><a href="what-is-ml.html">1.1 The basics</a><a href="accuracy.html">1.2 Model accuracy</a><a href="workflow.html" class="on" aria-current="page">1.3 First analysis</a><a href="exercises.html">1.4 Exercises</a></nav><div class="seg" id="lang" role="group" aria-label="R framework shown in the code"><button data-k="caret" aria-pressed="true">caret</button><button data-k="tidymodels" aria-pressed="false">tidymodels</button></div></div>
+<dialog class="draw" id="dlg" aria-label="All modules"><header><strong>Machine Learning for Biostatistics</strong><button id="shut">Close</button></header><div class="find"><label for="find">Search the notes</label><input type="search" id="find" autocomplete="off"><div id="found" aria-live="polite"></div></div><ol id="mods"><li><a href="../../index.html"><b></b><span>Unit home</span></a></li><li><a href="../../modules/01-introduction/index.html" class="on"><b>1</b><span>Introduction to machine learning</span></a></li><li><a href="../../modules/02-regression-classification/index.html"><b>2</b><span>Regression and classification</span></a></li><li><a href="../../modules/03-resampling/index.html"><b>3</b><span>Resampling methods</span></a></li><li><a href="../../modules/04-regularisation/index.html"><b>4</b><span>Regularisation and model selection</span></a></li><li><a href="../../modules/05-beyond-linearity/index.html"><b>5</b><span>Beyond linearity</span></a></li><li><a href="../../modules/06-beyond-additivity/index.html"><b>6</b><span>Beyond additivity</span></a></li><li><a href="../../modules/07-unsupervised/index.html"><b>7</b><span>Unsupervised learning</span></a></li><li><a href="../../modules/08-neural-networks/index.html"><b>8</b><span>Neural networks and deep learning</span></a></li><li><a href="../../modules/09-elective/index.html"><b>9</b><span>Elective topic</span></a></li></ol></dialog>
+<dialog class="pop" id="zoom" aria-label="Enlarged figure"><header><strong>Figure</strong><button data-close>Close</button></header><div class="pb"></div></dialog>
+<main>
+<section class="s pad" id="workflow"><div class="crumb"><a href="index.html">Module 1: Introduction to machine learning</a><div class="get"><a class="btn nx" href="index.pdf">Download the notes (PDF)</a></div></div><div class="sh"><h2><small>1.3</small>A first analysis with caret and tidymodels</h2><div class="key"><p>Every analysis in this unit has the same steps: split the data, prepare the predictors, fit, tune, and test. R has many packages for the methods. <strong>caret</strong> and <strong>tidymodels</strong> put one common interface in front of them.</p></div></div><div class="row r2"><div class="tx stackd0"><h3 id="two-frameworks-for-the-same-job">Two frameworks for the same job</h3><p>Each machine learning method in R has its own package, written by different people, with its own way of calling functions and making predictions. Two frameworks hide those differences:</p><ul>
+<li><strong>caret</strong> (<em>Classification And REgression Training</em>) does nearly everything with one function, <code>train()</code>. It is older, compact and stable. Much published code uses it.</li>
+<li><strong>tidymodels</strong> is a family of packages by some of the same authors. It splits the analysis into small pieces that you combine: a <em>recipe</em> for the data, a <em>model</em>, a <em>workflow</em> that joins them. It takes more lines, but it makes each step visible and is where new development happens.</li>
+</ul><p>You don’t need to learn both. Choose one with the <strong>switch at the top of the page</strong> and the code in the whole site follows your choice. The results can differ a little between the two, because they split the data at random in different ways.</p></div><div class="stackd"><div class="noteb"><p><strong>More about the frameworks:</strong> the <a href="https://topepo.github.io/caret/">caret book</a> by Max Kuhn and <a href="https://www.tmwr.org/">Tidy Modeling with R</a> by Kuhn and Silge are both free online.</p></div></div></div><div class="row blk"><h3 id="the-steps">The steps</h3><div class="stackd"><div class="scroll"><table>
+
+<thead>
+<tr>
+<th>Step</th>
+<th>What for</th>
+<th>caret</th>
+<th>tidymodels</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1. Split</td>
+<td>Keep a test set</td>
+<td><code>createDataPartition()</code></td>
+<td><code>initial_split()</code></td>
+</tr>
+<tr>
+<td>2. Prepare</td>
+<td>Scale, code categories, fill in missing values</td>
+<td><code>preProcess =</code></td>
+<td><code>recipe()</code></td>
+</tr>
+<tr>
+<td>3. Choose a method</td>
+<td>Linear regression, trees…</td>
+<td><code>method =</code></td>
+<td><code>linear_reg()</code>, <code>rand_forest()</code>…</td>
+</tr>
+<tr>
+<td>4. Choose how to resample</td>
+<td>Estimate the error honestly</td>
+<td><code>trainControl()</code></td>
+<td><code>vfold_cv()</code></td>
+</tr>
+<tr>
+<td>5. Fit and tune</td>
+<td>Find the best settings</td>
+<td><code>train()</code></td>
+<td><code>fit()</code>, <code>tune_grid()</code></td>
+</tr>
+<tr>
+<td>6. Test</td>
+<td>Error in data not used so far</td>
+<td><code>predict()</code></td>
+<td><code>last_fit()</code>, <code>predict()</code></td>
+</tr>
+</tbody>
+</table></div></div></div><div class="row rt"><div class="tx stackd0"><h3 id="a-first-example">A first example</h3><p>We predict the forced expiratory volume (FEV) of children from age, height, sex and smoking, with linear regression. The data are in <button class="chip" data-dlg="ds-FEV">FEV.csv</button>.</p></div><div class="stackd"><div class="live"><div class="ex runme" data-l="caret"><div class="code"><header><span>caret</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="14" aria-label="R code: live example">library(caret)
+fev &lt;- read.csv(&quot;https://raw.githubusercontent.com/atpinto/MLB/main/data/FEV.csv&quot;)
+
+# 1. split: 75% to train, 25% to test
+set.seed(1974)
+in_train  &lt;- createDataPartition(fev$fev, p = 0.75, list = FALSE)
+fev_train &lt;- fev[in_train, ]
+fev_test  &lt;- fev[-in_train, ]
+
+# 3 to 5. fit a linear regression, with 10-fold cross-validation
+fit &lt;- train(fev ~ age + height + sex + smoke, data = fev_train,
+             method = &quot;lm&quot;,
+             trControl = trainControl(method = &quot;cv&quot;, number = 10))
+fit</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again. The first run downloads R and the packages, which can take a minute or two.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0">Linear Regression 
+
+492 samples
+  4 predictor
+
+No pre-processing
+Resampling: Cross-Validated (10 fold) 
+Summary of sample sizes: 444, 441, 442, 442, 444, 443, ... 
+Resampling results:
+
+  RMSE    Rsquared  MAE   
+  0.4162  0.779     0.3151
+
+Tuning parameter 'intercept' was held constant at a value of TRUE
+
+<i># 6. error in the test set</i>
+pred &lt;- predict(fit, newdata = fev_test)
+postResample(pred, fev_test$fev)
+    RMSE Rsquared      MAE 
+  0.3968   0.7885   0.3158</pre></div><template class="su"></template></div><div class="ex runme" data-l="tidymodels" hidden><div class="code"><header><span>tidymodels</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="15" aria-label="R code: live example">library(tidymodels)
+fev &lt;- read.csv(&quot;https://raw.githubusercontent.com/atpinto/MLB/main/data/FEV.csv&quot;)
+
+# 1. split: 75% to train, 25% to test
+set.seed(1974)
+fev_split &lt;- initial_split(fev, prop = 0.75)
+
+# 2 and 3. a recipe (the formula) and a model, joined in a workflow
+wf &lt;- workflow() |&gt;
+  add_formula(fev ~ age + height + sex + smoke) |&gt;
+  add_model(linear_reg())
+
+# 4 and 5. 10-fold cross-validation in the training data
+folds &lt;- vfold_cv(training(fev_split), v = 10)
+fit_resamples(wf, folds) |&gt; collect_metrics()</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again. The first run downloads R and the packages, which can take a minute or two.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0"># A tibble: 2 × 6
+  .metric .estimator  mean     n std_err .config        
+  &lt;chr&gt;   &lt;chr&gt;      &lt;dbl&gt; &lt;int&gt;   &lt;dbl&gt; &lt;chr&gt;          
+1 rmse    standard   0.402    10  0.0257 pre0_mod0_post0
+2 rsq     standard   0.772    10  0.0203 pre0_mod0_post0
+
+<i># 6. fit to all the training data, then get the error in the test set</i>
+last_fit(wf, fev_split) |&gt; collect_metrics()
+# A tibble: 2 × 4
+  .metric .estimator .estimate .config        
+  &lt;chr&gt;   &lt;chr&gt;          &lt;dbl&gt; &lt;chr&gt;          
+1 rmse    standard       0.432 pre0_mod0_post0
+2 rsq     standard       0.784 pre0_mod0_post0</pre></div><template class="su"></template></div></div></div></div><div class="row r2 mid"><div class="tx stackd0"><p>Both print the RMSE and <span class="math inline">\(R^2\)</span>, twice: once estimated by cross-validation inside the training data, and once in the test data. caret also gives the mean absolute error (MAE). The RMSE is about 0.4 L, so a typical prediction misses by about that much.</p></div><div class="stackd"><div class="noteb"><b>Run me!</b><p>The orange <strong>Run me!</strong> button under an example runs R in your browser. Change the code and run it again: for example, remove <code>height</code> and see what happens to the RMSE. Nothing is installed on your computer. To work on your own computer, install <a href="https://cran.r-project.org">R</a> and <a href="https://posit.co/download/rstudio-desktop/">RStudio</a>, then run <code>install.packages(c("caret", "tidymodels"))</code> once.</p></div></div></div><div class="row rt"><div class="tx stackd0"><h3 id="if-r-is-new-to-you">If R is new to you</h3><p>Section 2.3 of ISLR is a short introduction to R. You need to be comfortable with four things: reading a file with <code>read.csv()</code>, choosing rows and columns with <code>data[rows, columns]</code>, making a plot, and writing a model formula such as <code>y ~ x1 + x2</code>.</p></div><div class="stackd"><div class="live"><div class="ex runme"><div class="code"><header><span>R</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="2" aria-label="R code: live example">fev &lt;- read.csv(&quot;https://raw.githubusercontent.com/atpinto/MLB/main/data/FEV.csv&quot;)
+dim(fev)                                   # rows and columns</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0">[1] 654   6
+
+summary(fev$fev)                          <i> # one variable</i>
+   Min. 1st Qu.  Median    Mean 3rd Qu.    Max. 
+  0.791   1.981   2.547   2.637   3.119   5.793
+
+tapply(fev$fev, fev$smoke, mean)          <i> # mean FEV by smoking status</i>
+    current smoker non-current smoker 
+             3.277              2.566
+
+tapply(fev$age, fev$smoke, mean)          <i> # mean age by smoking status</i>
+    current smoker non-current smoker 
+            13.523              9.535
+
+plot(fev$height, fev$fev, xlab = "Height (inches)", ylab = "FEV (L)")</pre><div class="wh"><img alt="" height="990" loading="lazy" src="workflow_files/figure-html/r-basics-1.png" width="1540"/></div></div><template class="su"></template></div></div></div></div><div class="row"><div class="tx"><p>The smokers have a <em>higher</em> mean FEV. They are also older, and so taller. A model that predicts well would use this pattern, whatever its cause.</p></div></div><div class="qc" data-qs><h3>Quick check</h3><div class="qs"><div class="q" data-i="0"><p>Why do we keep a test set until the very end?</p><label data-ok="0" data-k="1"><input type="radio" name="q1-7" value="1"><span>To make the model faster to fit</span></label><label data-ok="1" data-k="2"><input type="radio" name="q1-7" value="2"><span>To get an honest estimate of the error, from people who played no part in any choice</span></label><label data-ok="0" data-k="3"><input type="radio" name="q1-7" value="3"><span>To have more training data</span></label><template><span data-k="1">Speed is not the reason.</span><span data-k="2">If the test set is used to choose the model, its error becomes too optimistic.</span><span data-k="3">Keeping a test set leaves fewer people for training.</span></template><div class="why" aria-live="polite"></div></div><div class="q" data-i="1"><p>The same model is fitted in caret and in tidymodels, and the cross-validated RMSE differs in the second decimal. What is the most likely reason?</p><label data-ok="0" data-k="1"><input type="radio" name="q1-8" value="1"><span>One of the packages has an error</span></label><label data-ok="1" data-k="2"><input type="radio" name="q1-8" value="2"><span>The data were split into different random parts</span></label><label data-ok="0" data-k="3"><input type="radio" name="q1-8" value="3"><span>tidymodels fits linear regression in another way</span></label><template><span data-k="1">Small differences are expected.</span><span data-k="2">The folds are random, so the estimate of the error changes a little each time.</span><span data-k="3">Both call the same function, lm().</span></template><div class="why" aria-live="polite"></div></div></div></div><nav class="pager" aria-label="Previous and next page"><a class="pv" href="accuracy.html"><small>Previous</small>1.2 How good is a model?</a><a class="nt" href="exercises.html"><small>Next</small>1.4 Exercises and homework</a></nav></section><dialog class="pop" id="ds-FEV"><header><strong>Lung function in children and adolescents</strong><button data-close>Close</button></header><div class="pb"><p><strong>File:</strong> <code>FEV.csv</code><br/>
+<strong>Dimensions:</strong> 654 rows × 6 columns</p>
+<h3 class="anchored">Description</h3>
+<p>Forced expiratory volume in one second (FEV, in litres) of 654 children and
+adolescents aged 3 to 19, seen in the Boston area in the 1970s, with their age,
+height, sex and smoking status. A classic teaching dataset (Rosner,
+<em>Fundamentals of Biostatistics</em>): smokers have a higher mean FEV because they
+are older and taller.</p>
+<h3 class="anchored">Data dictionary</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Description</th>
+<th>Type / values</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>id</td>
+<td>Subject ID</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>age</td>
+<td>Age (years)</td>
+<td>numeric, 3–19</td>
+</tr>
+<tr>
+<td>fev</td>
+<td>Forced expiratory volume in one second (L)</td>
+<td>numeric, 0.79–5.79</td>
+</tr>
+<tr>
+<td>height</td>
+<td>Height (inches)</td>
+<td>numeric, 46–74</td>
+</tr>
+<tr>
+<td>sex</td>
+<td>Sex</td>
+<td>female, male</td>
+</tr>
+<tr>
+<td>smoke</td>
+<td>Smoking status</td>
+<td>current smoker, non-current smoker</td>
+</tr>
+</tbody>
+</table></div></div></dialog>
+</main>
+<footer class="pad">Machine Learning for Biostatistics · <a href="https://profiles.sydney.edu.au/armando.teixeira-pinto">Teixeira-Pinto A</a></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script>const RX={"packages": [], "live": "", "ex": {}};</script>
+<script src="../../design/lib.js"></script><script src="../../design/rlive.js"></script><script src="../../design/app.js"></script>
+</body></html>

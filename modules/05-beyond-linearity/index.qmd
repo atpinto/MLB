@@ -1,0 +1,108 @@
+---
+title: "Module 5: Beyond linearity"
+engine: knitr
+webr:
+  packages: ["mgcv"]
+format:
+  live-html:
+    toc: false
+    fig-cap-location: margin
+  # Printable notes (index.pdf), linked from the page
+  typst:
+    papersize: a4
+    margin: {x: 2cm, y: 2cm}
+    fontsize: 10.5pt
+    toc: true
+    toc-depth: 2
+    fig-cap-location: bottom
+    filters: [../../_pdf/mlb-pdf.lua]
+---
+
+{{< include ../../_extensions/r-wasm/live/_knitr.qmd >}}
+
+```{r}
+#| label: setup
+#| include: false
+source(file.path(Sys.getenv("QUARTO_PROJECT_DIR", "../.."), "_setup.R"))
+```
+
+<!-- The interactive picture at the top of the web page. The drawing is START[5] in design/widgets.js. -->
+::: {.opening-picture alt="Triceps skinfold thickness against age with a curve made of two pieces that join at a movable knot."}
+Triceps skinfold thickness from birth to 50. The curve is made of two cubic pieces that join smoothly at the [**knot**]{.co}. Move the knot along the age axis and watch the error.
+:::
+
+::::: {.week-plan}
+
+:::: {.plan-objectives}
+## Learning objectives
+
+By the end of this module you should be able to:
+
+1. Model a curved relationship with polynomials, and say when they misbehave
+2. Fit piecewise polynomials, cubic splines and natural splines, and choose the knots
+3. Explain smoothing splines and effective degrees of freedom
+4. Fit and interpret a generalised additive model (GAM)
+5. Choose the flexibility of a curve by cross-validation
+
+::::
+
+:::: {.plan-activities}
+## Activities
+
+| | Activity | Where | Objectives |
+|-|----------|-------|:----------:|
+| ☐ | Bend the line | [5.1](polynomial.qmd) | 1 |
+| ☐ | Join simple pieces smoothly | [5.2](splines.qmd) | 2 |
+| ☐ | Penalise the wiggles | [5.3](smoothing.qmd) | 3 |
+| ☐ | Several curves in one model | [5.4](gam.qmd) | 4 |
+| ☐ | Practice and homework on curves | [5.5](exercises.qmd) | All |
+
+::::
+
+:::::
+
+::: {.column-margin}
+**Readings.** *An Introduction to Statistical Learning* (1st edition): 7.1 for 5.1; 7.2–7.4 for 5.2; 7.5–7.6 for 5.3; 7.7 for 5.4. The book is [free online](https://www.statlearning.com/s/ISLRSeventhPrinting.pdf).
+:::
+
+::: {.content-visible when-format="html"}
+## The notes for this module {.unnumbered}
+
+::: {.subpage-list}
+1. [**5.1** Polynomial regression](polynomial.qmd)
+2. [**5.2** Piecewise regression and splines](splines.qmd)
+3. [**5.3** Smoothing splines](smoothing.qmd)
+4. [**5.4** Generalised additive models](gam.qmd)
+5. [**5.5** Exercises and homework](exercises.qmd)
+:::
+:::
+
+<!-- The PDF (index.pdf) is the whole module in one document: -->
+::: {.content-visible when-format="typst"}
+## 5.1 Polynomial regression {#polynomial}
+
+{{< include _polynomial.qmd >}}
+
+## 5.2 Piecewise regression and splines {#splines}
+
+{{< include _splines.qmd >}}
+
+## 5.3 Smoothing splines {#smoothing}
+
+{{< include _smoothing.qmd >}}
+
+## 5.4 Generalised additive models {#gam}
+
+{{< include _gam.qmd >}}
+
+## 5.5 Exercises and homework {#exercises}
+
+{{< include _exercises.qmd >}}
+
+```{r}
+#| echo: false
+#| results: asis
+# PDF appendix: quick-check answers and the data dictionaries
+dataset_modals()
+```
+:::

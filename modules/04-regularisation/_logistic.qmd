@@ -1,0 +1,123 @@
+<!-- Section 4.5. Included by logistic.qmd (web page) and index.qmd (PDF notes). -->
+
+::: {.key-idea}
+The same penalties work for a binary outcome. Replace the RSS by the (negative) log-likelihood of the logistic regression, and the rest stays the same.
+:::
+
+Logistic regression is fitted by maximum likelihood. The penalised version minimises
+
+$$-\frac{1}{n}\sum_{i=1}^{n}\Big[y_i\log p(x_i) + (1 - y_i)\log\big(1 - p(x_i)\big)\Big] + \lambda\, P(\beta),$$
+
+where $p(x_i)$ is the predicted probability and $P(\beta)$ is the lasso or the ridge penalty.
+
+::: {.column-margin}
+**Reading:** ISLR, section 6.2, with section 4.3 for logistic regression.
+:::
+
+It is even more useful here than in linear regression. Logistic regression breaks down when some combination of predictors separates the two groups perfectly: the coefficients grow without limit. With many predictors and few events that happens easily. A penalty keeps them finite.
+
+### Example: breast cancer diagnosis
+
+The data in `r dataset("bdiag")` have 569 breast masses. A needle biopsy was photographed, and 30 features of the cell nuclei were measured by computer. We want to tell malignant (M) from benign (B).
+
+```{r}
+#| label: plr-separation
+#| run-me: true
+bdiag <- read.csv("https://raw.githubusercontent.com/atpinto/MLB/main/data/bdiag.csv")
+bdiag <- bdiag[, names(bdiag) != "id"]
+bdiag$y <- ifelse(bdiag$diagnosis == "M", 1, 0)
+
+# ordinary logistic regression with the 30 features
+fit <- suppressWarnings(glm(y ~ . - diagnosis, family = binomial, data = bdiag))
+summary(abs(coef(fit)))                                 # enormous coefficients
+```
+
+The fit gives the warning *fitted probabilities numerically 0 or 1 occurred* (hidden here): the 30 features separate the two groups perfectly in these data, and the coefficients make no sense. Now the lasso:
+
+```{r}
+#| label: plr-lasso
+library(glmnet)
+X <- as.matrix(bdiag[, !(names(bdiag) %in% c("diagnosis", "y"))])
+set.seed(1974)
+cv <- cv.glmnet(X, bdiag$y, family = "binomial", alpha = 1, type.measure = "auc")
+cv
+
+b <- as.matrix(coef(cv, s = "lambda.1se"))
+round(b[b[, 1] != 0, , drop = FALSE], 3)                # the features that stay
+```
+
+`type.measure` is the measure used to choose λ: `"auc"`, `"class"` for the error rate, or `"deviance"`, the default.
+
+### With a framework
+
+::: {.panel-tabset group="framework"}
+## caret
+
+```{r}
+#| label: plr-caret
+library(caret)
+d <- bdiag[, names(bdiag) != "y"]
+d$diagnosis <- factor(d$diagnosis, levels = c("M", "B"))     # malignant is the event
+
+set.seed(1974)
+in_train <- createDataPartition(d$diagnosis, p = 0.75, list = FALSE)
+fit <- train(diagnosis ~ ., data = d[in_train, ], method = "glmnet",
+             preProcess = c("center", "scale"),
+             tuneGrid   = expand.grid(alpha  = c(0, 0.5, 1),       # ridge, mix, lasso
+                                      lambda = 10^seq(-4, 0, length.out = 25)),
+             metric     = "ROC",
+             trControl  = trainControl(method = "cv", number = 10, classProbs = TRUE,
+                                       summaryFunction = twoClassSummary))
+fit$bestTune
+plot(fit, xTrans = log10)
+
+pred <- predict(fit, newdata = d[-in_train, ])
+confusionMatrix(pred, d$diagnosis[-in_train])$table
+```
+
+## tidymodels
+
+```{r}
+#| label: plr-tidy
+library(tidymodels)
+d <- bdiag[, names(bdiag) != "y"]
+d$diagnosis <- factor(d$diagnosis, levels = c("M", "B"))     # malignant is the event
+
+set.seed(1974)
+split <- initial_split(d, prop = 0.75, strata = diagnosis)
+folds <- vfold_cv(training(split), v = 10, strata = diagnosis)
+wf <- workflow(
+  recipe(diagnosis ~ ., data = training(split)) |> step_normalize(all_predictors()),
+  logistic_reg(penalty = tune(), mixture = tune()) |> set_engine("glmnet"))
+
+res <- tune_grid(wf, folds, metrics = metric_set(roc_auc),
+                 grid = expand_grid(mixture = c(0, 0.5, 1),       # ridge, mix, lasso
+                                    penalty = 10^seq(-4, 0, length.out = 25)))
+autoplot(res)
+select_best(res, metric = "roc_auc")
+
+final <- finalize_workflow(wf, select_best(res, metric = "roc_auc")) |> last_fit(split)
+collect_metrics(final) |> select(.metric, .estimate)
+collect_predictions(final) |> conf_mat(truth = diagnosis, estimate = .pred_class)
+```
+:::
+
+::: {.callout-tip}
+## Look at the mistakes
+
+In this problem a malignant tumour called benign is the serious mistake. A cut-off of 0.5 may not be the right one: see section 2.4.
+:::
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| quiz: true
+ask("Ordinary logistic regression gives coefficients in the hundreds and warns about probabilities of 0 or 1. What is the likely reason?",
+  c("The sample is too large", answer = "The predictors separate the two groups perfectly in the training data", "The outcome is not binary"),
+  c("More people make this less likely.", "The likelihood keeps improving as the coefficients grow, so there is no finite solution.", "The model would not run."))
+ask("The penalty in a logistic lasso is applied to...",
+  c(answer = "The log-odds ratios (the coefficients)", "The predicted probabilities", "The number of events"),
+  c("A coefficient of zero is an odds ratio of 1.", "They are only affected through the coefficients.", "The data don't change."))
+```
+:::::

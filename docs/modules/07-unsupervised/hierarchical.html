@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>7.3 Hierarchical clustering | MLB</title>
+<meta name="generator" content="Quarto, MLB design">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="../../images/favicon.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=IBM+Plex+Sans:wght@400;500;600&family=Spectral:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css"><link rel="stylesheet" href="../../design/style.css"></head>
+<body data-root="../../" data-n="7" data-page="hierarchical">
+<div class="bar pad"><a class="logo" href="../../index.html" aria-label="Unit home"><img src="../../images/bca-logo.png" width="440" height="435" alt="Biostatistics Collaboration of Australia"></a><button class="menu" id="menu"><i></i>Modules</button><nav aria-label="Sections in this module"><a href="index.html">Overview</a><a href="pca.html">7.1 PCA</a><a href="kmeans.html">7.2 K-means</a><a href="hierarchical.html" class="on" aria-current="page">7.3 Hierarchical</a><a href="exercises.html">7.4 Exercises</a></nav><div class="seg" id="lang" role="group" aria-label="R framework shown in the code"><button data-k="caret" aria-pressed="true">caret</button><button data-k="tidymodels" aria-pressed="false">tidymodels</button></div></div>
+<dialog class="draw" id="dlg" aria-label="All modules"><header><strong>Machine Learning for Biostatistics</strong><button id="shut">Close</button></header><div class="find"><label for="find">Search the notes</label><input type="search" id="find" autocomplete="off"><div id="found" aria-live="polite"></div></div><ol id="mods"><li><a href="../../index.html"><b></b><span>Unit home</span></a></li><li><a href="../../modules/01-introduction/index.html"><b>1</b><span>Introduction to machine learning</span></a></li><li><a href="../../modules/02-regression-classification/index.html"><b>2</b><span>Regression and classification</span></a></li><li><a href="../../modules/03-resampling/index.html"><b>3</b><span>Resampling methods</span></a></li><li><a href="../../modules/04-regularisation/index.html"><b>4</b><span>Regularisation and model selection</span></a></li><li><a href="../../modules/05-beyond-linearity/index.html"><b>5</b><span>Beyond linearity</span></a></li><li><a href="../../modules/06-beyond-additivity/index.html"><b>6</b><span>Beyond additivity</span></a></li><li><a href="../../modules/07-unsupervised/index.html" class="on"><b>7</b><span>Unsupervised learning</span></a></li><li><a href="../../modules/08-neural-networks/index.html"><b>8</b><span>Neural networks and deep learning</span></a></li><li><a href="../../modules/09-elective/index.html"><b>9</b><span>Elective topic</span></a></li></ol></dialog>
+<dialog class="pop" id="zoom" aria-label="Enlarged figure"><header><strong>Figure</strong><button data-close>Close</button></header><div class="pb"></div></dialog>
+<main>
+<section class="s pad" id="hierarchical"><div class="crumb"><a href="index.html">Module 7: Unsupervised learning</a><div class="get"><a class="btn nx" href="index.pdf">Download the notes (PDF)</a></div></div><div class="sh"><h2><small>7.3</small>Hierarchical clustering</h2><div class="key"><p>Hierarchical clustering starts with each person alone and joins the two closest groups, again and again, until everyone is together. The result is a tree, the <strong>dendrogram</strong>. Cut it at any height to get any number of clusters.</p></div></div><div class="row r2"><div class="tx stackd0"><h3 id="the-algorithm">The algorithm</h3><ol type="1">
+<li>Calculate the distance between each pair of people. Each person is a cluster.</li>
+<li>Join the two closest clusters. Record the distance at which they were joined.</li>
+<li>Calculate the distances from the new cluster to the others.</li>
+<li>Repeat 2 and 3 until only one cluster is left.</li>
+</ol><p>Step 3 needs a definition of the distance between two <em>groups</em>. It is called the <strong>linkage</strong>:</p><div class="readb"><b>Reading</b><p>ISLR, sections 10.3.2 and 10.3.3.</p></div></div><div class="stackd"><div class="scroll"><table>
+
+<thead>
+<tr>
+<th>Linkage</th>
+<th>Distance between two clusters</th>
+<th>Comment</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Complete</td>
+<td>Between the two people furthest apart</td>
+<td>Compact clusters</td>
+</tr>
+<tr>
+<td>Average</td>
+<td>Mean of all the pairs</td>
+<td>A compromise, often used</td>
+</tr>
+<tr>
+<td>Single</td>
+<td>Between the two closest people</td>
+<td>Tends to form long chains</td>
+</tr>
+<tr>
+<td>Ward</td>
+<td>The increase in the within-cluster sum of squares</td>
+<td>Similar in spirit to K-means</td>
+</tr>
+</tbody>
+</table></div></div></div><div class="row blk"><h3 id="reading-a-dendrogram">Reading a dendrogram</h3><div class="stackd"><div class="live"><div class="ex runme"><div class="code"><header><span>R</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="8" aria-label="R code: live example">bdiag &lt;- read.csv(&quot;https://raw.githubusercontent.com/atpinto/MLB/main/data/bdiag.csv&quot;)
+set.seed(5)
+some &lt;- bdiag[sample(nrow(bdiag), 30), ]           # 30 masses, to be able to read the tree
+X30  &lt;- scale(some[, 3:12])
+hc   &lt;- hclust(dist(X30), method = &quot;complete&quot;)
+
+plot(hc, labels = some$diagnosis, xlab = &quot;&quot;, sub = &quot;&quot;, main = &quot;&quot;, ylab = &quot;Height&quot;)
+rect.hclust(hc, k = 3, border = &quot;#C2581C&quot;)         # cut into 3 clusters</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><div class="wh"><img alt="" height="990" loading="lazy" src="hierarchical_files/figure-html/hclust-1.png" width="1540"/></div></div><template class="su"></template></div></div></div></div><div class="row"><div class="tx"><p>Each leaf at the bottom is a mass, with its diagnosis as the label. The <strong>height</strong> at which two branches join is the distance between them: low means similar. Two leaves that are next to each other on the page are not necessarily similar. Only the height at which they join matters.</p></div></div><div class="row rt"><div class="tx stackd0"><h3 id="all-the-masses">All the masses</h3><p><code>cutree()</code> cuts the tree, either into <code>k</code> clusters or at a height <code>h</code>.</p></div><div class="stackd"><div class="live"><div class="ex runme"><div class="code"><header><span>R</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="7" aria-label="R code: live example">X &lt;- scale(bdiag[, 3:12])
+D &lt;- dist(X)                                       # Euclidean distances
+for (link in c(&quot;complete&quot;, &quot;average&quot;, &quot;single&quot;, &quot;ward.D2&quot;)) {
+  cl &lt;- cutree(hclust(D, method = link), k = 2)
+  cat(&quot;\n&quot;, link, &quot;linkage\n&quot;)
+  print(table(cluster = cl, diagnosis = bdiag$diagnosis))
+}</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0">
+ complete linkage
+       diagnosis
+cluster   B   M
+      1   0  29
+      2 357 183
+
+ average linkage
+       diagnosis
+cluster   B   M
+      1 357 195
+      2   0  17
+
+ single linkage
+       diagnosis
+cluster   B   M
+      1 357 211
+      2   0   1
+
+ ward.D2 linkage
+       diagnosis
+cluster   B   M
+      1  47 170
+      2 310  42</pre></div><template class="su">bdiag &lt;- read.csv(&quot;https://raw.githubusercontent.com/atpinto/MLB/main/data/bdiag.csv&quot;)</template></div></div></div></div><div class="row"><div class="tx"><p>The linkage matters a lot. Single linkage puts one unusual mass on one side and the other 568 on the other. Average linkage also separates just a few outliers. Ward gives two large groups that match the diagnosis quite well.</p></div></div><div class="row blk"><h3 id="with-a-framework">With a framework</h3><div class="stackd"><div class="live"><div class="ex runme" data-l="caret"><div class="code"><header><span>caret</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="5" aria-label="R code: live example"># caret has no clustering, but its preProcess() can prepare the data for hclust()
+library(caret)
+Xs &lt;- predict(preProcess(bdiag[, 3:12], method = c(&quot;center&quot;, &quot;scale&quot;)), bdiag[, 3:12])
+hc &lt;- hclust(dist(Xs), method = &quot;ward.D2&quot;)
+table(cutree(hc, k = 2))</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again. The first run downloads R and the packages, which can take a minute or two.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0">
+  1   2 
+217 352</pre></div><template class="su">bdiag &lt;- read.csv(&quot;https://raw.githubusercontent.com/atpinto/MLB/main/data/bdiag.csv&quot;)</template></div><div class="code" data-l="tidymodels" hidden><header><span>tidymodels</span><button>Copy</button></header><pre class="" tabindex="0">library(tidymodels)
+library(tidyclust)
+rec &lt;- recipe(~ ., data = bdiag[, 3:12]) |&gt; step_normalize(all_predictors())
+fit &lt;- workflow(rec, hier_clust(num_clusters = 2, linkage_method = "ward.D2") |&gt;
+                       set_engine("stats")) |&gt;
+  fit(data = bdiag[, 3:12])
+extract_cluster_assignment(fit) |&gt; count(.cluster)</pre><pre class="out" tabindex="0"># A tibble: 2 × 2
+  .cluster      n
+  &lt;fct&gt;     &lt;int&gt;
+1 Cluster_1   217
+2 Cluster_2   352</pre></div></div></div></div><div class="row"><div class="tx"><h3 id="which-distance">Which distance?</h3><p>The Euclidean distance groups people with similar <em>values</em>. The <strong>correlation distance</strong>, one minus the correlation between two people across the variables, groups people with a similar <em>profile</em>, even if one has higher values in everything. It is common with gene expression. For categorical or mixed variables there is the Gower distance, <code>cluster::daisy(metric = "gower")</code>.</p></div></div><div class="row r2"><div class="tx stackd0"><h3 id="k-means-or-hierarchical">K-means or hierarchical?</h3><div class="noteb"><b>What to report</b><p>Clustering involves many small decisions: the variables, the scaling, the distance, the linkage, the number of clusters. Each can change the answer. Report them all, try a few sensible alternatives, and say which conclusions hold in all of them.</p></div></div><div class="stackd"><div class="scroll"><table>
+
+<thead>
+<tr>
+<th></th>
+<th>K-means</th>
+<th>Hierarchical</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Number of clusters</td>
+<td>Chosen before</td>
+<td>Chosen after, by looking at the tree</td>
+</tr>
+<tr>
+<td>Result</td>
+<td>Depends on the random start</td>
+<td>Always the same</td>
+</tr>
+<tr>
+<td>Large datasets</td>
+<td>Fast</td>
+<td>Slow: needs all the pairs of distances</td>
+</tr>
+<tr>
+<td>Shape</td>
+<td>Round groups of similar size</td>
+<td>Depends on the linkage</td>
+</tr>
+<tr>
+<td>Nested groups</td>
+<td>No</td>
+<td>Yes: once two people are together they stay together</td>
+</tr>
+</tbody>
+</table></div></div></div><div class="qc" data-qs><h3>Quick check</h3><div class="qs"><div class="q" data-i="0"><p>In a dendrogram, how do you see that two people are similar?</p><label data-ok="0" data-k="1"><input type="radio" name="q7-7" value="1"><span>They are next to each other at the bottom</span></label><label data-ok="1" data-k="2"><input type="radio" name="q7-7" value="2"><span>Their branches join at a low height</span></label><label data-ok="0" data-k="3"><input type="radio" name="q7-7" value="3"><span>They have the same label</span></label><template><span data-k="1">The order at the bottom is partly arbitrary.</span><span data-k="2">The height is the distance at which they are joined.</span><span data-k="3">The label was not used to build the tree.</span></template><div class="why" aria-live="polite"></div></div><div class="q" data-i="1"><p>Which linkage tends to form long chains of people?</p><label data-ok="0" data-k="1"><input type="radio" name="q7-8" value="1"><span>Complete</span></label><label data-ok="0" data-k="2"><input type="radio" name="q7-8" value="2"><span>Average</span></label><label data-ok="1" data-k="3"><input type="radio" name="q7-8" value="3"><span>Single</span></label><template><span data-k="1">It gives compact clusters.</span><span data-k="2">It is in between.</span><span data-k="3">One close pair is enough to join two groups.</span></template><div class="why" aria-live="polite"></div></div><div class="q" data-i="2"><p>You cut a dendrogram of 50 people at a height below the first join. How many clusters do you get?</p><div class="num"><input type="text" inputmode="decimal" id="q7-9" aria-label="Your answer" data-a="50" data-t="0.1"><button class="btn">Check</button></div><template><span>Nobody has been joined yet, so each person is a cluster.</span></template><div class="why" aria-live="polite"></div></div></div></div><nav class="pager" aria-label="Previous and next page"><a class="pv" href="kmeans.html"><small>Previous</small>7.2 K-means clustering</a><a class="nt" href="exercises.html"><small>Next</small>7.4 Exercises and homework</a></nav></section>
+</main>
+<footer class="pad">Machine Learning for Biostatistics · <a href="https://profiles.sydney.edu.au/armando.teixeira-pinto">Teixeira-Pinto A</a></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script>const RX={"packages": [], "live": "", "ex": {}};</script>
+<script src="../../design/lib.js"></script><script src="../../design/rlive.js"></script><script src="../../design/app.js"></script>
+</body></html>

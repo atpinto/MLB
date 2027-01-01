@@ -1,0 +1,150 @@
+<!-- Section 3.2. Included by cross-validation.qmd (web page) and index.qmd (PDF notes). -->
+
+::: {.key-idea}
+To estimate the error in new people, hide some people from the model and predict them. **Cross-validation** does it in turns, so that everyone is predicted once by a model that has not seen them.
+:::
+
+{{< video https://www.youtube.com/embed/QrcYxR5fd-w title="Cross-validation" aspect-ratio="16x9" >}}
+
+In Module 1 we saw that the training error is too optimistic, and that the test error is what matters. In a simulation we could draw 1000 new people. In real life we have one dataset, and we have to make the most of it.
+
+::: {.column-margin}
+**Reading:** ISLR, section 5.1.
+:::
+
+### The validation set approach
+
+Split the people at random into two parts, for example half and half. Fit the model in one part and calculate the error in the other. It is simple, but it has two problems:
+
+- The estimate depends a lot on the split. Another split gives another answer.
+- The model is trained with only part of the data, so the error tends to be **overestimated**: with all the data the model would be better.
+
+```{r}
+#| label: valset
+#| run-me: true
+bmd <- read.csv("https://raw.githubusercontent.com/atpinto/MLB/main/data/bmd.csv")
+set.seed(1974)
+one_split <- function() {
+  id  <- sample(nrow(bmd), nrow(bmd) / 2)            # half of the people
+  fit <- lm(bmd ~ age + sex + weight_kg, data = bmd[id, ])
+  sqrt(mean((bmd$bmd[-id] - predict(fit, bmd[-id, ]))^2))
+}
+round(replicate(8, one_split()), 3)                  # RMSE in 8 different splits
+```
+
+### K-fold cross-validation
+
+Split the people at random into $K$ parts, or **folds**, of about the same size. Fit the model with all the folds but the first, and predict the first. Then do the same leaving out the second, and so on. Each person is predicted exactly once.
+
+$$\text{CV}_{(K)} = \frac{1}{K}\sum_{k=1}^{K}\text{MSE}_k$$
+
+```{r}
+#| label: fig-folds
+#| fig-cap: "Five-fold cross-validation. Each row is one fit. The orange fold is hidden from the model and then predicted."
+#| fig-alt: "A grid of five rows and five columns. In each row a different block is orange."
+#| fig-height: 2.8
+g <- expand.grid(fold = 1:5, fit = 1:5)
+g$role <- ifelse(g$fold == g$fit, "predict", "train")
+ggplot(g, aes(fold, -fit, fill = role)) + geom_tile(colour = "white", linewidth = 2) +
+  scale_fill_manual(values = c(train = "#c9d6da", predict = mlb_orange), name = NULL) +
+  scale_y_continuous(breaks = -(1:5), labels = paste("Fit", 1:5)) +
+  scale_x_continuous(breaks = 1:5, labels = paste("Fold", 1:5), position = "top") +
+  labs(x = NULL, y = NULL) + theme(panel.grid = element_blank())
+```
+
+By hand, in a few lines:
+
+```{r}
+#| label: cv-hand
+#| run-me: true
+bmd <- read.csv("https://raw.githubusercontent.com/atpinto/MLB/main/data/bmd.csv")
+K <- 10
+set.seed(1974)
+fold <- sample(rep(1:K, length.out = nrow(bmd)))      # a fold for each person
+mse  <- numeric(K)
+for (k in 1:K) {
+  fit    <- lm(bmd ~ age + sex + weight_kg, data = bmd[fold != k, ])
+  hidden <- bmd[fold == k, ]
+  mse[k] <- mean((hidden$bmd - predict(fit, hidden))^2)
+}
+sqrt(mean(mse))                                       # cross-validated RMSE
+```
+
+**Leave-one-out cross-validation (LOOCV)** is the extreme case $K = n$: each person is a fold.
+
+### How many folds?
+
+| | Bias | Variance | Time |
+|---|---|---|---|
+| Validation set | High: trains with part of the data | High: depends on the split | 1 fit |
+| 5 or 10 folds | Small | Small | 5 or 10 fits |
+| Leave-one-out | Almost none | Can be high: the $n$ models are almost identical, so their errors are correlated | $n$ fits |
+
+In practice, 5 or 10 folds are a good compromise. If the estimate is still noisy, repeat the whole procedure with different folds and average: **repeated** cross-validation.
+
+::: {.callout-tip}
+## Keep the folds balanced
+
+For a binary outcome, make the folds **stratified**, so that each has about the same proportion of events. caret does it for you when the outcome is a factor. In tidymodels use `vfold_cv(strata = )`. If there are several rows per patient, all the rows of a patient must be in the same fold.
+:::
+
+### With a framework
+
+::: {.panel-tabset group="framework"}
+## caret
+
+```{r}
+#| label: cv-caret
+#| run-me: slow
+library(caret)
+bmd <- read.csv("https://raw.githubusercontent.com/atpinto/MLB/main/data/bmd.csv")
+cv <- function(...) {
+  set.seed(1974)
+  train(bmd ~ age + sex + weight_kg, data = bmd, method = "lm",
+        trControl = trainControl(...))$results[, c("RMSE", "Rsquared", "MAE")]
+}
+rbind(`5 folds`           = cv(method = "cv", number = 5),
+      `10 folds`          = cv(method = "cv", number = 10),
+      `10 folds, 5 times` = cv(method = "repeatedcv", number = 10, repeats = 5),
+      `leave-one-out`     = cv(method = "LOOCV"))
+```
+
+## tidymodels
+
+```{r}
+#| label: cv-tidy
+#| run-me: slow
+library(tidymodels)
+bmd <- read.csv("https://raw.githubusercontent.com/atpinto/MLB/main/data/bmd.csv")
+wf  <- workflow(bmd ~ age + sex + weight_kg, linear_reg())
+cv  <- function(folds) wf |> fit_resamples(folds) |> collect_metrics()
+
+set.seed(1974)
+bind_rows(`5 folds`           = cv(vfold_cv(bmd, v = 5)),
+          `10 folds`          = cv(vfold_cv(bmd, v = 10)),
+          `10 folds, 5 times` = cv(vfold_cv(bmd, v = 10, repeats = 5)),
+          .id = "method") |>
+  select(method, .metric, mean, std_err)
+```
+:::
+
+Is cross-validation a good estimate of the error of *this* model? Strictly, it estimates the average error of models trained with samples of this size. For choosing between models, that is what we need.
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| quiz: true
+ask_num("You have 200 people and use 10-fold cross-validation. How many people are used to fit each model?", 180, 0.5,
+  "Each fold has 20 people, and the other 180 are used to fit the model.")
+ask_num("With the same 200 people, how many models does leave-one-out cross-validation fit?", 200, 0.5,
+  "One for each person left out.")
+ask("Why does the validation set approach tend to overestimate the test error?",
+  c(answer = "The model is trained with fewer people than the final model will be", "The validation set is not random", "The model has seen the validation set"),
+  c("With less data the model is worse than the one you will use in the end.", "It is chosen at random.",
+    "It has not, and that would make the error too low."))
+ask("In cross-validation, how many times is each person used to measure the error?",
+  c(answer = "Once", "K − 1 times", "K times"),
+  c("Each person belongs to one fold, and that fold is predicted once.", "That is how many times each person is used to fit a model.", "A person is predicted only when their fold is left out."))
+```
+:::::

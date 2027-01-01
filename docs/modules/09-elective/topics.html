@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>9.1 Choosing a topic | MLB</title>
+<meta name="generator" content="Quarto, MLB design">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="../../images/favicon.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=IBM+Plex+Sans:wght@400;500;600&family=Spectral:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css"><link rel="stylesheet" href="../../design/style.css"></head>
+<body data-root="../../" data-n="9" data-page="topics">
+<div class="bar pad"><a class="logo" href="../../index.html" aria-label="Unit home"><img src="../../images/bca-logo.png" width="440" height="435" alt="Biostatistics Collaboration of Australia"></a><button class="menu" id="menu"><i></i>Modules</button><nav aria-label="Sections in this module"><a href="index.html">Overview</a><a href="topics.html" class="on" aria-current="page">9.1 Topics</a><a href="comparison.html">9.2 Fair comparison</a></nav><div class="seg" id="lang" role="group" aria-label="R framework shown in the code"><button data-k="caret" aria-pressed="true">caret</button><button data-k="tidymodels" aria-pressed="false">tidymodels</button></div></div>
+<dialog class="draw" id="dlg" aria-label="All modules"><header><strong>Machine Learning for Biostatistics</strong><button id="shut">Close</button></header><div class="find"><label for="find">Search the notes</label><input type="search" id="find" autocomplete="off"><div id="found" aria-live="polite"></div></div><ol id="mods"><li><a href="../../index.html"><b></b><span>Unit home</span></a></li><li><a href="../../modules/01-introduction/index.html"><b>1</b><span>Introduction to machine learning</span></a></li><li><a href="../../modules/02-regression-classification/index.html"><b>2</b><span>Regression and classification</span></a></li><li><a href="../../modules/03-resampling/index.html"><b>3</b><span>Resampling methods</span></a></li><li><a href="../../modules/04-regularisation/index.html"><b>4</b><span>Regularisation and model selection</span></a></li><li><a href="../../modules/05-beyond-linearity/index.html"><b>5</b><span>Beyond linearity</span></a></li><li><a href="../../modules/06-beyond-additivity/index.html"><b>6</b><span>Beyond additivity</span></a></li><li><a href="../../modules/07-unsupervised/index.html"><b>7</b><span>Unsupervised learning</span></a></li><li><a href="../../modules/08-neural-networks/index.html"><b>8</b><span>Neural networks and deep learning</span></a></li><li><a href="../../modules/09-elective/index.html" class="on"><b>9</b><span>Elective topic</span></a></li></ol></dialog>
+<dialog class="pop" id="zoom" aria-label="Enlarged figure"><header><strong>Figure</strong><button data-close>Close</button></header><div class="pb"></div></dialog>
+<main>
+<section class="s pad" id="topics"><div class="crumb"><a href="index.html">Module 9: Elective topic</a><div class="get"><a class="btn nx" href="index.pdf">Download the notes (PDF)</a></div></div><div class="sh"><h2><small>9.1</small>Choosing a topic</h2><div class="key"><p>New methods appear every year, and after this unit you will have to learn them by yourself. Use this module to practise: pick one method that we did not cover in depth, understand it, and explain it to a colleague.</p></div></div><div class="row blk"><h3 id="some-ideas">Some ideas</h3><div class="stackd"><div class="scroll"><table>
+<thead>
+<tr>
+<th>Topic</th>
+<th>In one sentence</th>
+<th>Where to start</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Support vector machines</strong></td>
+<td>The widest margin, and boundaries that bend with kernels</td>
+<td>Section 6.6; ISLR, chapter 9</td>
+</tr>
+<tr>
+<td><strong>Boosting and AdaBoost</strong></td>
+<td>Small trees added one after another. AdaBoost gives more weight to the people who were misclassified</td>
+<td>Section 6.5; ISLR, section 8.2.3</td>
+</tr>
+<tr>
+<td><strong>Kernel smoothing and local regression</strong></td>
+<td>A weighted average of the neighbours, with weights that fall with the distance</td>
+<td>Section 5.3; ISLR, section 7.6</td>
+</tr>
+<tr>
+<td><strong>Independent component analysis</strong></td>
+<td>Like PCA, but looks for <em>independent</em> sources, such as separate signals in an EEG</td>
+<td>R package <code>fastICA</code></td>
+</tr>
+<tr>
+<td><strong>Neural networks</strong></td>
+<td>A network for images, signals or text in your own area</td>
+<td>Module 8</td>
+</tr>
+<tr>
+<td><strong>Regularised survival models</strong></td>
+<td>The lasso and ridge for a time to an event, with the Cox model</td>
+<td><code>glmnet</code> with <code>family = "cox"</code></td>
+</tr>
+<tr>
+<td><strong>Survival trees and forests</strong></td>
+<td>Trees that split by differences in survival</td>
+<td>R packages <code>rpart</code> and <code>randomForestSRC</code></td>
+</tr>
+<tr>
+<td><strong>Super learner (stacking)</strong></td>
+<td>Combine several methods with weights chosen by cross-validation</td>
+<td>R packages <code>SuperLearner</code> and <code>stacks</code></td>
+</tr>
+<tr>
+<td><strong>Explaining black boxes</strong></td>
+<td>SHAP values and other tools that show what a model used for each prediction</td>
+<td>The free book <a href="https://christophm.github.io/interpretable-ml-book/">Interpretable Machine Learning</a></td>
+</tr>
+</tbody>
+</table></div></div></div><div class="row r2 mid"><div class="tx stackd0"><p>You can also suggest another topic. Check the assignment in Canvas for the rules and the dates.</p></div><div class="stackd"><div class="noteb"><p><strong>Free references:</strong> <a href="https://hastie.su.domains/ElemStatLearn/">The Elements of Statistical Learning</a> is the more mathematical companion of ISLR, and covers nearly all of these topics.</p></div></div></div><div class="row r2"><div class="tx"><h3 id="how-to-learn-a-method-by-yourself">How to learn a method by yourself</h3><ol type="1">
+<li><strong>Start with the problem.</strong> What can this method do that a regression can’t?</li>
+<li><strong>Find one good explanation</strong>, such as a chapter or a tutorial, before you read the original paper.</li>
+<li><strong>Write down the pieces.</strong> What does it minimise? What does it assume? Which settings must be tuned, and in which direction does each one move the bias and the variance?</li>
+<li><strong>Run it on simulated data</strong> where you know the truth. Does it find it? Break an assumption and see what happens.</li>
+<li><strong>Run it on real data</strong>, next to a method that you know.</li>
+<li><strong>Explain it in one page</strong>, without formulas, to someone from this unit. If you can’t, go back to step 2.</li>
+</ol></div><div class="tx"><h3 id="questions-that-a-good-answer-covers">Questions that a good answer covers</h3><ul>
+<li>What is the idea, in two sentences?</li>
+<li>For which kind of outcome and data is it made?</li>
+<li>What are the tuning parameters, and how are they chosen?</li>
+<li>What are its advantages and its limits, compared with the methods in the unit?</li>
+<li>How well did it work in your example, with an honest estimate of the error?</li>
+<li>When would you recommend it to a colleague, and when not?</li>
+</ul></div></div><nav class="pager" aria-label="Previous and next page"><a class="pv" href="index.html"><small>Previous</small>Module 9: Elective topic</a><a class="nt" href="comparison.html"><small>Next</small>9.2 A fair comparison</a></nav></section>
+</main>
+<footer class="pad">Machine Learning for Biostatistics · <a href="https://profiles.sydney.edu.au/armando.teixeira-pinto">Teixeira-Pinto A</a></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script src="../../design/lib.js"></script><script src="../../design/app.js"></script>
+</body></html>

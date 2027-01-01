@@ -1,0 +1,120 @@
+<!-- Section 5.1. Included by polynomial.qmd (web page) and index.qmd (PDF notes). -->
+
+::: {.key-idea}
+Add powers of a predictor to a linear regression and the line becomes a curve. It is the easiest way to leave linearity behind, and it works well for gentle curves. High degrees misbehave, above all at the ends of the data.
+:::
+
+{{< video https://www.youtube.com/embed/_ITRzgB6PPs title="Polynomial regression" aspect-ratio="16x9" >}}
+
+A polynomial of degree $d$ is
+
+$$Y = \beta_0 + \beta_1 X + \beta_2 X^2 + \dots + \beta_d X^d + \varepsilon.$$
+
+It is still a **linear model**: linear in the coefficients, not in $X$. We just create new predictors, $X^2$, $X^3$ and so on, and use least squares as usual.
+
+::: {.column-margin}
+**Reading:** ISLR, section 7.1.
+:::
+
+### Example: triceps skinfold
+
+The thickness of the skinfold over the triceps is a simple measure of body fat. The data in `r dataset("triceps")` have 892 girls and women from Gambia, from birth to about 50 years. The relationship with age is clearly not a line.
+
+```{r}
+#| label: fig-poly
+#| fig-cap: "Triceps skinfold (log scale) against age, with polynomials of degree 1, 4 and 15."
+#| fig-alt: "Scatter plot that falls in childhood, rises in adolescence and then levels off. The line misses the shape, degree 4 follows it roughly and degree 15 wiggles."
+#| fig-width: 8
+tri <- read.csv("https://raw.githubusercontent.com/atpinto/MLB/main/data/triceps.csv")
+g <- data.frame(age = seq(min(tri$age), max(tri$age), length = 400))
+cur <- do.call(rbind, lapply(c(1, 4, 15), function(d)
+  data.frame(g, degree = factor(d), y = predict(lm(logthick ~ poly(age, d), data = tri), g))))
+ggplot(tri, aes(age, logthick)) + geom_point(colour = "grey70", size = 0.8) +
+  geom_line(data = cur, aes(y = y, colour = degree), linewidth = 1) +
+  scale_colour_manual(values = c(mlb_green, mlb_blue, mlb_orange)) +
+  labs(x = "Age (years)", y = "log(triceps skinfold)", colour = "Degree")
+```
+
+```{r}
+#| label: poly
+#| run-me: true
+tri  <- read.csv("https://raw.githubusercontent.com/atpinto/MLB/main/data/triceps.csv")
+fit4 <- lm(logthick ~ poly(age, 4), data = tri)
+summary(fit4)$coefficients |> round(3)
+
+# test each model against the previous one
+fits <- lapply(1:6, function(d) lm(logthick ~ poly(age, d), data = tri))
+do.call(anova, fits)
+```
+
+::: {.callout-note}
+## What does `poly()` do?
+
+`poly(age, 4)` creates four *orthogonal* polynomials: combinations of age, age², age³ and age⁴ that are not correlated with each other. The fitted curve is the same as with the raw powers, and the calculations are more stable. The coefficients are hard to interpret, and so are those of the raw powers. **Look at the curve, not at the coefficients.**
+:::
+
+::: {.say-it}
+**Write:** The relationship between age and skinfold was modelled with a polynomial of degree 4 and is shown in the figure.
+
+**Not:** The logarithm of the skinfold falls by 0.24 for each unit of age².
+:::
+
+### Choosing the degree
+
+::: {.panel-tabset group="framework"}
+## caret
+
+```{r}
+#| label: poly-caret
+#| run-me: slow
+library(caret)
+cv_degree <- function(d) {
+  set.seed(1974)                                        # the same folds for each degree
+  f <- as.formula(paste0("logthick ~ poly(age, ", d, ")"))
+  train(f, data = tri, method = "lm",
+        trControl = trainControl(method = "cv", number = 10))$results$RMSE
+}
+errors <- sapply(1:12, cv_degree)
+round(errors, 4)
+which.min(errors)
+```
+
+## tidymodels
+
+```{r}
+#| label: poly-tidy
+#| run-me: slow
+library(tidymodels)
+set.seed(1974)
+folds <- vfold_cv(tri, v = 10)
+wf <- workflow(
+  recipe(logthick ~ age, data = tri) |> step_poly(age, degree = tune()),
+  linear_reg())
+res <- tune_grid(wf, folds, grid = tibble(degree = 1:12), metrics = metric_set(rmse))
+collect_metrics(res) |> select(degree, mean, std_err)
+select_by_one_std_err(res, degree, metric = "rmse")
+```
+:::
+
+The error falls quickly at first and then flattens.
+
+### Why not a very high degree?
+
+A polynomial is **global**: each coefficient affects the whole curve. To bend more in childhood it must also change its shape at 40. With a high degree the curve starts to wave, and at the ends, where there are few people to hold it, it can go anywhere. Outside the range of the data it is useless.
+
+The next section has a better idea: use simple curves, each in its own region.
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| quiz: true
+ask("Why is polynomial regression still called a linear model?",
+  c("Because the curve is almost a line", answer = "Because it is linear in the coefficients", "Because it uses a single predictor"),
+  c("The curve can have any number of bends.", "The powers of X are just extra predictors, and least squares works as usual.", "The number of predictors does not matter."))
+ask_num("How many coefficients, with the intercept, does a polynomial of degree 4 in one predictor have?", 5, 0.1, "One for each power from 1 to 4, and the intercept.")
+ask("Where is a polynomial of high degree least reliable?",
+  c("In the middle of the data", answer = "At the ends of the data and beyond them"),
+  c("There are people on both sides to hold the curve.", "There are few people there, and the highest powers grow very fast."))
+```
+:::::

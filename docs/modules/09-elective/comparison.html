@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>9.2 A fair comparison | MLB</title>
+<meta name="generator" content="Quarto, MLB design">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="../../images/favicon.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=IBM+Plex+Sans:wght@400;500;600&family=Spectral:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css"><link rel="stylesheet" href="../../design/style.css"></head>
+<body data-root="../../" data-n="9" data-page="comparison">
+<div class="bar pad"><a class="logo" href="../../index.html" aria-label="Unit home"><img src="../../images/bca-logo.png" width="440" height="435" alt="Biostatistics Collaboration of Australia"></a><button class="menu" id="menu"><i></i>Modules</button><nav aria-label="Sections in this module"><a href="index.html">Overview</a><a href="topics.html">9.1 Topics</a><a href="comparison.html" class="on" aria-current="page">9.2 Fair comparison</a></nav><div class="seg" id="lang" role="group" aria-label="R framework shown in the code"><button data-k="caret" aria-pressed="true">caret</button><button data-k="tidymodels" aria-pressed="false">tidymodels</button></div></div>
+<dialog class="draw" id="dlg" aria-label="All modules"><header><strong>Machine Learning for Biostatistics</strong><button id="shut">Close</button></header><div class="find"><label for="find">Search the notes</label><input type="search" id="find" autocomplete="off"><div id="found" aria-live="polite"></div></div><ol id="mods"><li><a href="../../index.html"><b></b><span>Unit home</span></a></li><li><a href="../../modules/01-introduction/index.html"><b>1</b><span>Introduction to machine learning</span></a></li><li><a href="../../modules/02-regression-classification/index.html"><b>2</b><span>Regression and classification</span></a></li><li><a href="../../modules/03-resampling/index.html"><b>3</b><span>Resampling methods</span></a></li><li><a href="../../modules/04-regularisation/index.html"><b>4</b><span>Regularisation and model selection</span></a></li><li><a href="../../modules/05-beyond-linearity/index.html"><b>5</b><span>Beyond linearity</span></a></li><li><a href="../../modules/06-beyond-additivity/index.html"><b>6</b><span>Beyond additivity</span></a></li><li><a href="../../modules/07-unsupervised/index.html"><b>7</b><span>Unsupervised learning</span></a></li><li><a href="../../modules/08-neural-networks/index.html"><b>8</b><span>Neural networks and deep learning</span></a></li><li><a href="../../modules/09-elective/index.html" class="on"><b>9</b><span>Elective topic</span></a></li></ol></dialog>
+<dialog class="pop" id="zoom" aria-label="Enlarged figure"><header><strong>Figure</strong><button data-close>Close</button></header><div class="pb"></div></dialog>
+<main>
+<section class="s pad" id="comparison"><div class="crumb"><a href="index.html">Module 9: Elective topic</a><div class="get"><a class="btn nx" href="index.pdf">Download the notes (PDF)</a></div></div><div class="sh"><h2><small>9.2</small>A fair comparison</h2><div class="key"><p>A new method is only interesting if it does something better than the one you would use otherwise. Compare them with the same people, the same folds and the same care in the tuning.</p></div></div><div class="row"><div class="tx"><h3 id="rules-for-a-fair-comparison">Rules for a fair comparison</h3><ol type="1">
+<li><strong>Same folds</strong> for all the methods, so that the differences come from the methods.</li>
+<li><strong>Same effort.</strong> Tune both. A well-tuned new method against an old one with default settings proves nothing.</li>
+<li><strong>Everything inside the folds</strong>: scaling, selection and tuning.</li>
+<li><strong>Choose the measure before you look</strong>, from the clinical question.</li>
+<li><strong>Show the uncertainty.</strong> Report the spread between the folds and not only the mean.</li>
+<li><strong>Include a simple model.</strong> Logistic or linear regression is the yardstick.</li>
+<li><strong>Report it all</strong>, also when the new method loses.</li>
+</ol></div></div><div class="row rt"><div class="tx stackd0"><h3 id="a-template">A template</h3><p>You can adapt this code to your topic. It compares a method from the unit (penalised logistic regression) with a <em>new</em> one (here a radial support vector machine) for coronary heart disease, in <button class="chip" data-dlg="ds-SA-heart">SA_heart.csv</button>.</p><div class="noteb"><b>Read the result with care</b><p>The cross-validated AUC of the best settings is slightly optimistic for both methods, because the same folds were used to tune. If you need an exact number for the report, use nested cross-validation or a test set (section 3.3). And remember that the folds share people, so a <em>t</em> test that treats them as independent gives p-values that are too small.</p></div></div><div class="stackd"><div class="code"><header><span data-l="caret">caret</span><span data-l="tidymodels" hidden>tidymodels</span><button>Copy</button></header><div data-l="caret"><pre class="" tabindex="0">library(caret)
+heart &lt;- read.csv("https://raw.githubusercontent.com/atpinto/MLB/main/data/SA_heart.csv")
+heart$y &lt;- factor(ifelse(heart$chd == 1, "yes", "no"), levels = c("yes", "no"))
+heart &lt;- heart[, !(names(heart) %in% c("id", "chd"))]
+
+<i># 1. the same folds for all</i>
+set.seed(1974)
+index &lt;- createMultiFolds(heart$y, k = 10, times = 3)
+ctrl  &lt;- trainControl(method = "repeatedcv", index = index, classProbs = TRUE,
+                      summaryFunction = twoClassSummary)
+run &lt;- function(...) train(y ~ ., data = heart, metric = "ROC", trControl = ctrl,
+                           preProcess = c("center", "scale"), ...)
+<i># 2. tune each method</i>
+known &lt;- run(method = "glmnet", tuneGrid = expand.grid(alpha = c(0, 0.5, 1), lambda = 10^seq(-3, 0, length.out = 10)))
+new   &lt;- run(method = "svmRadial", tuneGrid = expand.grid(C = c(0.1, 0.5, 1, 5), sigma = c(0.005, 0.02, 0.1)))
+
+<i># 3. compare them, fold by fold</i>
+both &lt;- resamples(list(known = known, new = new))
+summary(both, metric = "ROC")$statistics$ROC[, c("1st Qu.", "Mean", "3rd Qu.")]</pre><pre class="out" tabindex="0">      1st Qu.   Mean 3rd Qu.
+known  0.7422 0.7788  0.8177
+new    0.7365 0.7760  0.7995
+
+dotplot(both, metric = "ROC")</pre><div class="wh"><img alt="" height="660" loading="lazy" src="comparison_files/figure-html/cmp-caret-1.png" width="1540"/></div></div><div data-l="tidymodels" hidden><pre class="" tabindex="0">library(tidymodels)
+heart &lt;- read.csv("https://raw.githubusercontent.com/atpinto/MLB/main/data/SA_heart.csv")
+heart$y &lt;- factor(ifelse(heart$chd == 1, "yes", "no"), levels = c("yes", "no"))
+heart &lt;- heart[, !(names(heart) %in% c("id", "chd"))]
+
+<i># 1. the same folds for all</i>
+set.seed(1974)
+folds &lt;- vfold_cv(heart, v = 10, repeats = 3, strata = y)
+rec   &lt;- recipe(y ~ ., data = heart) |&gt;
+  step_dummy(all_nominal_predictors()) |&gt; step_normalize(all_predictors())
+<i># 2. tune each method</i>
+set &lt;- workflow_set(list(rec = rec), list(
+  known = logistic_reg(penalty = tune(), mixture = tune()) |&gt; set_engine("glmnet"),
+  new   = svm_rbf(cost = tune(), rbf_sigma = tune()) |&gt; set_engine("kernlab") |&gt; set_mode("classification")))
+set &lt;- workflow_map(set, "tune_grid", resamples = folds, grid = 12, seed = 1974,
+                    metrics = metric_set(roc_auc))
+
+<i># 3. compare the best version of each</i>
+rank_results(set, select_best = TRUE) |&gt; select(wflow_id, mean, std_err)</pre><pre class="out" tabindex="0"># A tibble: 2 × 3
+  wflow_id   mean std_err
+  &lt;chr&gt;     &lt;dbl&gt;   &lt;dbl&gt;
+1 rec_known 0.777  0.0103
+2 rec_new   0.774  0.0104
+
+autoplot(set, select_best = TRUE)</pre><div class="wh"><img alt="" height="660" loading="lazy" src="comparison_files/figure-html/cmp-tidy-1.png" width="1540"/></div></div></div></div></div><div class="row r2"><div class="tx stackd0"><h3 id="how-to-report-it">How to report it</h3><p>For a prediction model in health, the <a href="https://www.tripod-statement.org">TRIPOD+AI</a> statement lists what a paper should report: who the patients were, how many events there were, how missing values were treated, how the model was tuned and validated, how well it discriminates <em>and</em> is calibrated, and how to get the model.</p></div><div class="stackd"><div class="say"><b>How to say it</b><p><b>Write</b><span>In 462 men, the cross-validated AUC was similar for the support vector machine and for penalised logistic regression (see the table). We prefer the regression, because it gives odds ratios and is easier to use in practice.</span></p><p class=no><b>Not</b><span>The support vector machine is the best method for heart disease.</span></p></div></div></div><div class="qc" data-qs><h3>Quick check</h3><div class="qs"><div class="q" data-i="0"><p>A paper compares a tuned neural network with a logistic regression without a penalty or interactions, and the network wins. What is the problem?</p><label data-ok="0" data-k="1"><input type="radio" name="q9-1" value="1"><span>None</span></label><label data-ok="1" data-k="2"><input type="radio" name="q9-1" value="2"><span>The two methods did not get the same care</span></label><label data-ok="0" data-k="3"><input type="radio" name="q9-1" value="3"><span>Logistic regression should never be used as a comparison</span></label><template><span data-k="1">Part of the difference may come from the tuning.</span><span data-k="2">Tune both, or the comparison favours the new method.</span><span data-k="3">It is the best yardstick, if it is done well.</span></template><div class="why" aria-live="polite"></div></div><div class="q" data-i="1"><p>The mean AUC is 0.78 for one method and 0.77 for another, and it varies by 0.06 between folds. What do you conclude?</p><label data-ok="0" data-k="1"><input type="radio" name="q9-2" value="1"><span>The first method is better</span></label><label data-ok="1" data-k="2"><input type="radio" name="q9-2" value="2"><span>They perform about the same, so choose for other reasons, such as simplicity</span></label><template><span data-k="1">The difference is very small next to the variation.</span><span data-k="2">Simplicity, cost and ease of explanation can decide.</span></template><div class="why" aria-live="polite"></div></div></div></div><nav class="pager" aria-label="Previous and next page"><a class="pv" href="topics.html"><small>Previous</small>9.1 Choosing a topic</a><a class="nt" href="../../index.html"><small>Next</small>Unit home</a></nav></section><dialog class="pop" id="ds-SA-heart"><header><strong>South African heart disease</strong><button data-close>Close</button></header><div class="pb"><p><strong>File:</strong> <code>SA_heart.csv</code><br/>
+<strong>Dimensions:</strong> 462 rows × 11 columns</p>
+<h3 class="anchored">Description</h3>
+<p>A sample of men from a region of the Western Cape, South Africa, with a high risk
+of coronary heart disease (CHD). There are roughly two controls for each case, so
+the proportion with CHD in the file is not the prevalence in the population.
+Some of the men with CHD had treatment for blood pressure or other risk factors
+before these measurements were made. From Rousseauw et al. (1983), <em>South
+African Medical Journal</em>; distributed with Hastie, Tibshirani and Friedman, <em>The
+Elements of Statistical Learning</em>.</p>
+<h3 class="anchored">Data dictionary</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Description</th>
+<th>Type / values</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>id</td>
+<td>Subject ID</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>sbp</td>
+<td>Systolic blood pressure (mmHg)</td>
+<td>numeric, 101–218</td>
+</tr>
+<tr>
+<td>tobacco</td>
+<td>Cumulative tobacco (kg)</td>
+<td>numeric, 0–31.2</td>
+</tr>
+<tr>
+<td>ldl</td>
+<td>Low density lipoprotein cholesterol (mmol/L)</td>
+<td>numeric, 0.98–15.33</td>
+</tr>
+<tr>
+<td>adiposity</td>
+<td>Adiposity index</td>
+<td>numeric, 6.7–42.5</td>
+</tr>
+<tr>
+<td>famhist</td>
+<td>Family history of heart disease</td>
+<td>Absent, Present</td>
+</tr>
+<tr>
+<td>typea</td>
+<td>Type-A behaviour score</td>
+<td>numeric, 13–78</td>
+</tr>
+<tr>
+<td>obesity</td>
+<td>Body mass index (kg/m²)</td>
+<td>numeric, 14.7–46.6</td>
+</tr>
+<tr>
+<td>alcohol</td>
+<td>Current alcohol consumption</td>
+<td>numeric, 0–147</td>
+</tr>
+<tr>
+<td>age</td>
+<td>Age (years)</td>
+<td>numeric, 15–64</td>
+</tr>
+<tr>
+<td>chd</td>
+<td>Coronary heart disease</td>
+<td>0 = no, 1 = yes</td>
+</tr>
+</tbody>
+</table></div></div></dialog>
+</main>
+<footer class="pad">Machine Learning for Biostatistics · <a href="https://profiles.sydney.edu.au/armando.teixeira-pinto">Teixeira-Pinto A</a></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script src="../../design/lib.js"></script><script src="../../design/app.js"></script>
+</body></html>

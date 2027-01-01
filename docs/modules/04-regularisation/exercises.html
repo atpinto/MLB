@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>4.6 Exercises and homework | MLB</title>
+<meta name="generator" content="Quarto, MLB design">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="../../images/favicon.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=IBM+Plex+Sans:wght@400;500;600&family=Spectral:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css"><link rel="stylesheet" href="../../design/style.css"></head>
+<body data-root="../../" data-n="4" data-page="exercises">
+<div class="bar pad"><a class="logo" href="../../index.html" aria-label="Unit home"><img src="../../images/bca-logo.png" width="440" height="435" alt="Biostatistics Collaboration of Australia"></a><button class="menu" id="menu"><i></i>Modules</button><nav aria-label="Sections in this module"><a href="index.html">Overview</a><a href="best-subset.html">4.1 Best subset</a><a href="stepwise.html">4.2 Stepwise</a><a href="ridge.html">4.3 Ridge</a><a href="lasso.html">4.4 Lasso</a><a href="logistic.html">4.5 Binary outcomes</a><a href="exercises.html" class="on" aria-current="page">4.6 Exercises</a></nav><div class="seg" id="lang" role="group" aria-label="R framework shown in the code"><button data-k="caret" aria-pressed="true">caret</button><button data-k="tidymodels" aria-pressed="false">tidymodels</button></div></div>
+<dialog class="draw" id="dlg" aria-label="All modules"><header><strong>Machine Learning for Biostatistics</strong><button id="shut">Close</button></header><div class="find"><label for="find">Search the notes</label><input type="search" id="find" autocomplete="off"><div id="found" aria-live="polite"></div></div><ol id="mods"><li><a href="../../index.html"><b></b><span>Unit home</span></a></li><li><a href="../../modules/01-introduction/index.html"><b>1</b><span>Introduction to machine learning</span></a></li><li><a href="../../modules/02-regression-classification/index.html"><b>2</b><span>Regression and classification</span></a></li><li><a href="../../modules/03-resampling/index.html"><b>3</b><span>Resampling methods</span></a></li><li><a href="../../modules/04-regularisation/index.html" class="on"><b>4</b><span>Regularisation and model selection</span></a></li><li><a href="../../modules/05-beyond-linearity/index.html"><b>5</b><span>Beyond linearity</span></a></li><li><a href="../../modules/06-beyond-additivity/index.html"><b>6</b><span>Beyond additivity</span></a></li><li><a href="../../modules/07-unsupervised/index.html"><b>7</b><span>Unsupervised learning</span></a></li><li><a href="../../modules/08-neural-networks/index.html"><b>8</b><span>Neural networks and deep learning</span></a></li><li><a href="../../modules/09-elective/index.html"><b>9</b><span>Elective topic</span></a></li></ol></dialog>
+<dialog class="pop" id="zoom" aria-label="Enlarged figure"><header><strong>Figure</strong><button data-close>Close</button></header><div class="pb"></div></dialog>
+<main>
+<section class="s pad" id="exercises"><div class="crumb"><a href="index.html">Module 4: Regularisation and model selection</a><div class="get"><a class="btn nx" href="index.pdf">Download the notes (PDF)</a></div></div><div class="sh"><h2><small>4.6</small>Exercises and homework</h2><div class="key"><p>Select or shrink, choose the amount by cross-validation, and compare with plain least squares. Sometimes least squares wins.</p></div></div><div class="row"><div class="tx"><h3 id="practice-in-your-browser">Practice in your browser</h3><p>The prostate data are loaded: the 8 predictors are in the matrix <code>X</code> and the outcome, <code>lpsa</code>, in <code>y</code>.</p></div></div><div class="row r2"><div class="ex" data-ex="ex1"><h3>Count the survivors</h3><p>Fit the lasso and count the predictors with a coefficient different from zero when λ = 0.1.</p><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="3" aria-label="R code: Count the survivors">fit &lt;- glmnet(X, y, alpha = ______)
+b &lt;- coef(fit, s = 0.1)[-1]        # without the intercept
+sum(b != ______)</textarea><div class="btns"><button data-r="run" class="go">Run Code</button><button data-r="h">Hint</button><button data-r="s">Solution</button><button data-r="x">Start over</button></div><div class="rout" aria-live="polite"></div><div class="res" aria-live="polite"></div><template class="h">alpha = 1 is the lasso and alpha = 0 is ridge.</template><template class="s"><pre class="sol">fit &lt;- glmnet(X, y, alpha = 1)
+b &lt;- coef(fit, s = 0.1)[-1]
+sum(b != 0)</pre></template></div><div class="ex" data-ex="ex2"><h3>Soft thresholding</h3><p>Write a function that takes a least squares estimate <code>b</code> and returns the lasso estimate when the lasso subtracts <code>t</code> from its size, and never goes past zero.</p><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="2" aria-label="R code: Soft thresholding">soft &lt;- function(b, t) sign(b) * pmax(abs(b) - ______, ______)
+soft(c(-2, -0.3, 0.1, 1.5), t = 0.5)</textarea><div class="btns"><button data-r="run" class="go">Run Code</button><button data-r="h">Hint</button><button data-r="s">Solution</button><button data-r="x">Start over</button></div><div class="rout" aria-live="polite"></div><div class="res" aria-live="polite"></div><template class="h">pmax(a, 0) gives a when it is positive and 0 when it is not.</template><template class="s"><pre class="sol">soft &lt;- function(b, t) sign(b) * pmax(abs(b) - t, 0)
+soft(c(-2, -0.3, 0.1, 1.5), t = 0.5)</pre></template></div><div class="ex" data-ex="ex3"><h3>Choose λ</h3><p>Use 10-fold cross-validation to choose the penalty of a <strong>ridge</strong> regression, and give the λ with the lowest error.</p><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="3" aria-label="R code: Choose λ">set.seed(7)
+cv &lt;- cv.glmnet(X, y, alpha = ______)
+cv$______</textarea><div class="btns"><button data-r="run" class="go">Run Code</button><button data-r="h">Hint</button><button data-r="s">Solution</button><button data-r="x">Start over</button></div><div class="rout" aria-live="polite"></div><div class="res" aria-live="polite"></div><template class="h">The two choices of λ are called lambda.min and lambda.1se.</template><template class="s"><pre class="sol">set.seed(7)
+cv &lt;- cv.glmnet(X, y, alpha = 0)
+cv$lambda.min</pre></template></div></div><div class="row blk"><h3 id="homework">Homework</h3><div class="cols"><ol type="1">
+<li>With <button class="chip" data-dlg="ds-prostate">prostate.csv</button>, compare best subset selection, ridge, the lasso and least squares by repeated 10-fold cross-validation, with the same folds. Is any of them clearly better?</li>
+<li>With <button class="chip" data-dlg="ds-lowbwt">lowbwt.csv</button>, predict <code>low</code> from the mother’s variables, without <code>bwt</code>. <code>race</code> is coded 1, 2, 3: treat it as a categorical variable.
+<ol type="a">
+<li>Fit a logistic lasso and choose λ with the AUC.</li>
+<li>Which variables are left with <code>lambda.1se</code>? And with <code>lambda.min</code>?</li>
+<li>Repeat with five different seeds. Do the same variables stay?</li>
+</ol></li>
+<li>Simulate 100 people and 200 predictors from a standard normal distribution. Let the outcome depend on the first 5 predictors, with coefficients of 1, plus noise with standard deviation 2.
+<ol type="a">
+<li>What happens if you try least squares?</li>
+<li>Fit ridge and the lasso, and compare their errors in 1000 new people.</li>
+<li>How many of the 5 true predictors does the lasso find, and how many false ones?</li>
+<li>Repeat with all 200 coefficients equal to 0.15. Which method is better now?</li>
+</ol></li>
+</ol></div></div><div class="row hd"><h3 id="summary">Summary</h3></div><div class="row"><div class="keys"><h3>This module’s key concepts</h3><ol type="1">
+<li>Best subset selection compares all the models. Stepwise selection is a faster search that can miss the best one.</li>
+<li>Compare models of different sizes with the cross-validated error or a criterion with a penalty, never with the training RSS or R².</li>
+<li>Ridge and lasso shrink the coefficients: a little more bias, less variance.</li>
+<li>The lasso sets some coefficients to zero. Ridge keeps them all.</li>
+<li>Standardise the predictors, and choose λ by cross-validation.</li>
+<li>The usual p-values are not valid after selecting variables with the same data.</li>
+</ol></div></div><nav class="pager" aria-label="Previous and next page"><a class="pv" href="logistic.html"><small>Previous</small>4.5 Penalised logistic regression</a><a class="nt" href="../05-beyond-linearity/index.html"><small>Next</small>Module 5: Beyond linearity</a></nav></section><dialog class="pop" id="ds-prostate"><header><strong>Prostate cancer and PSA</strong><button data-close>Close</button></header><div class="pb"><p><strong>File:</strong> <code>prostate.csv</code><br/>
+<strong>Dimensions:</strong> 97 rows × 9 columns</p>
+<h3 class="anchored">Description</h3>
+<p>Clinical measurements in 97 men about to have a radical prostatectomy, from
+Stamey et al. (1989), <em>Journal of Urology</em>. The aim is to predict the log of
+prostate specific antigen (<code>lpsa</code>) from the other measurements. The file is the
+version in the R package <code>faraway</code>.</p>
+<h3 class="anchored">Data dictionary</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Description</th>
+<th>Type / values</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>lcavol</td>
+<td>log(cancer volume)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>lweight</td>
+<td>log(prostate weight)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>age</td>
+<td>Age (years)</td>
+<td>numeric, 41–79</td>
+</tr>
+<tr>
+<td>lbph</td>
+<td>log(amount of benign prostatic hyperplasia)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>svi</td>
+<td>Seminal vesicle invasion</td>
+<td>0 = no, 1 = yes</td>
+</tr>
+<tr>
+<td>lcp</td>
+<td>log(capsular penetration)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>gleason</td>
+<td>Gleason score</td>
+<td>numeric, 6–9</td>
+</tr>
+<tr>
+<td>pgg45</td>
+<td>Percentage of Gleason scores 4 or 5</td>
+<td>numeric, 0–100</td>
+</tr>
+<tr>
+<td>lpsa</td>
+<td>log(prostate specific antigen)</td>
+<td>numeric</td>
+</tr>
+</tbody>
+</table></div></div></dialog><dialog class="pop" id="ds-lowbwt"><header><strong>Low birth weight</strong><button data-close>Close</button></header><div class="pb"><p><strong>Files:</strong> <code>lowbwt.csv</code><br/>
+<strong>Dimensions:</strong> 189 rows × 11 columns</p>
+<h3 class="anchored">Description</h3>
+<p>Births at Baystate Medical Center, Springfield, Massachusetts, in 1986, from a
+study of risk factors for giving birth to a low birth weight baby (less than
+2500 g). Published in Hosmer, Lemeshow and Sturdivant, <em>Applied Logistic
+Regression</em>. Here it is used for trees, regularisation
+and for the prediction of low birth weight (<code>low</code>).</p>
+<h3 class="anchored">Data dictionary</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Description</th>
+<th>Type / values</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>id</td>
+<td>Identification code</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>low</td>
+<td>Low birth weight (bwt &lt; 2500 g)</td>
+<td>0 = no, 1 = yes</td>
+</tr>
+<tr>
+<td>age</td>
+<td>Mother's age (years)</td>
+<td>numeric, 14–45</td>
+</tr>
+<tr>
+<td>lwt</td>
+<td>Mother's weight at last menstrual period (pounds)</td>
+<td>numeric, 80–250</td>
+</tr>
+<tr>
+<td>race</td>
+<td>Mother's race</td>
+<td>1 = white, 2 = black, 3 = other</td>
+</tr>
+<tr>
+<td>smoke</td>
+<td>Smoked during pregnancy</td>
+<td>0 = no, 1 = yes</td>
+</tr>
+<tr>
+<td>ptl</td>
+<td>Number of previous premature labours</td>
+<td>numeric, 0–3</td>
+</tr>
+<tr>
+<td>ht</td>
+<td>History of hypertension</td>
+<td>0 = no, 1 = yes</td>
+</tr>
+<tr>
+<td>ui</td>
+<td>Uterine irritability</td>
+<td>0 = no, 1 = yes</td>
+</tr>
+<tr>
+<td>ftv</td>
+<td>Number of physician visits in the first trimester</td>
+<td>numeric, 0–6</td>
+</tr>
+<tr>
+<td>bwt</td>
+<td>Birth weight (grams)</td>
+<td>numeric, 709–4990</td>
+</tr>
+</tbody>
+</table></div></div></dialog>
+</main>
+<footer class="pad">Machine Learning for Biostatistics · <a href="https://profiles.sydney.edu.au/armando.teixeira-pinto">Teixeira-Pinto A</a></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script>const RX={"packages": ["glmnet"], "live": "", "ex": {"ex1": {"setup": "library(glmnet)\nprostate <- read.csv(\"https://raw.githubusercontent.com/atpinto/MLB/main/data/prostate.csv\")\nX <- as.matrix(prostate[, names(prostate) != \"lpsa\"])\ny <- prostate$lpsa", "check": "target <- sum(coef(glmnet(X, y, alpha = 1), s = 0.1)[-1] != 0)\nif (is.numeric(.result) && length(.result) == 1 && .result == target) {\n  list(correct = TRUE, message = sprintf(\"Correct! %d of the 8 predictors stay in the model.\", target))\n} else if (is.numeric(.result) && length(.result) == 1 && .result == 8) {\n  list(correct = FALSE, message = \"All 8 are different from zero, so you probably fitted ridge.\")\n} else list(correct = FALSE, message = \"Use alpha = 1 and count the coefficients that are not 0.\")"}, "ex2": {"setup": "library(glmnet)\nprostate <- read.csv(\"https://raw.githubusercontent.com/atpinto/MLB/main/data/prostate.csv\")\nX <- as.matrix(prostate[, names(prostate) != \"lpsa\"])\ny <- prostate$lpsa", "check": "if (is.numeric(.result) && length(.result) == 4 && all(abs(.result - c(-1.5, 0, 0, 1)) < 1e-8)) {\n  list(correct = TRUE, message = \"Correct! The two small estimates became exactly zero.\")\n} else list(correct = FALSE, message = \"The answer should be -1.5, 0, 0 and 1.\")"}, "ex3": {"setup": "library(glmnet)\nprostate <- read.csv(\"https://raw.githubusercontent.com/atpinto/MLB/main/data/prostate.csv\")\nX <- as.matrix(prostate[, names(prostate) != \"lpsa\"])\ny <- prostate$lpsa", "check": "set.seed(7)\ntarget <- cv.glmnet(X, y, alpha = 0)$lambda.min\nif (is.numeric(.result) && length(.result) == 1 && abs(.result - target) < 1e-8) {\n  list(correct = TRUE, message = sprintf(\"Correct! The best λ is %.3f.\", target))\n} else list(correct = FALSE, message = \"Ridge is alpha = 0, and you want lambda.min.\")"}}};</script>
+<script src="../../design/lib.js"></script><script src="../../design/rlive.js"></script><script src="../../design/app.js"></script>
+</body></html>

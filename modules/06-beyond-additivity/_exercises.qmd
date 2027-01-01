@@ -1,0 +1,152 @@
+<!-- Section 6.7. Included by exercises.qmd (web page) and index.qmd (PDF notes). -->
+
+::: {.key-idea}
+Start with one tree to see the structure. Then try an ensemble or a support vector machine to predict better, and always compare with a simple regression.
+:::
+
+### Practice in your browser {#practice-in-your-browser}
+
+```{webr}
+#| setup: true
+#| exercise: [ex1, ex2, ex3]
+library(rpart)
+library(randomForest)
+heart <- read.csv("https://raw.githubusercontent.com/atpinto/MLB/main/data/SA_heart.csv")
+heart <- heart[, names(heart) != "id"]
+heart$chd <- factor(ifelse(heart$chd == 1, "yes", "no"))
+heart$famhist <- factor(heart$famhist)
+```
+
+The data loaded are `heart`, with 462 men and the outcome `chd` ("yes" or "no").
+
+#### Exercise 1: the best first split
+
+Calculate the weighted Gini index after splitting the men by age: below 50, and 50 or more.
+
+```{webr}
+#| exercise: ex1
+gini  <- function(y) { p <- mean(y == "yes"); 2 * p * (1 - p) }
+left  <- heart$chd[heart$age < 50]
+right <- heart$chd[heart$age >= 50]
+n     <- nrow(heart)
+length(left) / n * gini(______) + length(right) / n * gini(______)
+```
+
+::: {.hint exercise="ex1"}
+Each group has its own Gini index, weighted by its share of the men.
+:::
+
+::: {.solution exercise="ex1"}
+```r
+gini  <- function(y) { p <- mean(y == "yes"); 2 * p * (1 - p) }
+left  <- heart$chd[heart$age < 50]
+right <- heart$chd[heart$age >= 50]
+n     <- nrow(heart)
+length(left) / n * gini(left) + length(right) / n * gini(right)
+```
+:::
+
+```{webr}
+#| exercise: ex1
+#| check: true
+g <- function(y) { p <- mean(y == "yes"); 2 * p * (1 - p) }
+a <- heart$age < 50
+target <- mean(a) * g(heart$chd[a]) + mean(!a) * g(heart$chd[!a])
+if (is.numeric(.result) && length(.result) == 1 && abs(.result - target) < 1e-8) {
+  list(correct = TRUE, message = sprintf("Correct! It falls from %.3f to %.3f.", g(heart$chd), target))
+} else list(correct = FALSE, message = "Use the Gini index of the left group and of the right group.")
+```
+
+#### Exercise 2: prune
+
+Prune the tree with `cp = 0.03` and count its leaves.
+
+```{webr}
+#| exercise: ex2
+set.seed(1)
+big   <- rpart(chd ~ ., data = heart, cp = 0.001)
+small <- ______(big, cp = ______)
+sum(small$frame$var == "<leaf>")
+```
+
+::: {.hint exercise="ex2"}
+The function is called prune().
+:::
+
+::: {.solution exercise="ex2"}
+```r
+set.seed(1)
+big   <- rpart(chd ~ ., data = heart, cp = 0.001)
+small <- prune(big, cp = 0.03)
+sum(small$frame$var == "<leaf>")
+```
+:::
+
+```{webr}
+#| exercise: ex2
+#| check: true
+set.seed(1)
+b0 <- rpart(chd ~ ., data = heart, cp = 0.001)
+target <- sum(prune(b0, cp = 0.03)$frame$var == "<leaf>")
+if (is.numeric(.result) && length(.result) == 1 && .result == target) {
+  list(correct = TRUE, message = sprintf("Correct! It goes from %d leaves to %d.", sum(b0$frame$var == "<leaf>"), target))
+} else list(correct = FALSE, message = "Use prune() with cp = 0.03.")
+```
+
+#### Exercise 3: a random forest
+
+Grow a random forest with 300 trees and `mtry = 2`, and give its out-of-bag error.
+
+```{webr}
+#| exercise: ex3
+set.seed(1)
+rf <- randomForest(chd ~ ., data = heart, ntree = ______, mtry = ______)
+rf$err.rate[300, "OOB"]
+```
+
+::: {.hint exercise="ex3"}
+ntree is the number of trees. mtry is the number of predictors that each split can choose from.
+:::
+
+::: {.solution exercise="ex3"}
+```r
+set.seed(1)
+rf <- randomForest(chd ~ ., data = heart, ntree = 300, mtry = 2)
+rf$err.rate[300, "OOB"]
+```
+:::
+
+```{webr}
+#| exercise: ex3
+#| check: true
+set.seed(1)
+target <- randomForest(chd ~ ., data = heart, ntree = 300, mtry = 2)$err.rate[300, "OOB"]
+if (is.numeric(.result) && length(.result) == 1 && abs(.result - target) < 1e-8) {
+  list(correct = TRUE, message = sprintf("Correct! The out-of-bag error is %.1f%%. Saying 'no' to everyone has an error of %.1f%%.", 100 * target, 100 * mean(heart$chd == "yes")))
+} else list(correct = FALSE, message = "Use ntree = 300 and mtry = 2.")
+```
+
+### Homework {#homework}
+
+1. With `r dataset("lowbwt")`, grow a classification tree for `low`, without `bwt`. `race` is categorical.
+   a. Choose the size by cross-validation. How many leaves are left?
+   b. Explain the tree in two sentences to someone who has never heard of trees.
+2. With `r dataset("fat")`, predict `brozek` with a pruned tree, bagging, a random forest and boosting. Leave out `siri`, `density` and `free`. Compare them with linear regression and with the lasso of Module 4, in the same folds.
+3. With `r dataset("SBI")`, predict any serious bacterial infection (`sbi` different from `NotApplicable`) from `age`, `wcc`, `crp`, `pct` and `fever_hours`.
+   a. Compare logistic regression, a random forest, boosting and a radial SVM by their cross-validated AUC.
+   b. Draw the partial dependence plot of `pct` for the best tree-based model. Would a straight line in a logistic regression be enough?
+4. In the SVM of question 3, use the training data to compare the error with `gamma` = 0.01 and `gamma` = 10. Then compare the cross-validated errors. What do you see?
+
+### Summary
+
+::: {.callout-tip}
+### This module's key concepts
+
+1. A tree asks one question at a time. It finds interactions, needs no scaling, and is easy to explain, but it is unstable.
+2. Grow a large tree and prune it with a penalty for the number of leaves, chosen by cross-validation.
+3. Bagging averages large trees grown in bootstrap samples. The out-of-bag error is an honest error for free.
+4. Random forests restrict each split to a few random predictors, so that the trees are less alike.
+5. Boosting adds small trees one after another, each fitted to what is left. Too many trees overfit.
+6. Support vector machines find the widest margin. The cost controls the violations, and kernels bend the boundary.
+7. Variable importance shows what a model used. It does not show causes.
+:::

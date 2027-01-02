@@ -115,12 +115,15 @@ export class Module{
     }).join('\n')
   }
   pane(p){
-    let out=''
+    let out='',codeEnd=-1                                  // where the last block of code ended
     const go=e=>{
       for(const c of e.elements){
         if(c.name==='pre'){
           const output=c.around(x=>x.has('cell-output'))
-          out+=`<pre class="${output?'out':''}" tabindex="0">${output?esc(c.text().trimEnd()):this.code(c)}</pre>`
+          // code right after code joins it; code after output starts a new block
+          if(!output&&codeEnd===out.length)out=out.slice(0,-'</pre>'.length)+'\n\n'+this.code(c)+'</pre>'
+          else out+=`<pre class="${output?'out':''}" tabindex="0">${output?esc(c.text().trimEnd()):this.code(c)}</pre>`
+          if(!output)codeEnd=out.length
         }
         else if(c.name==='details')go(c)
         else if(['summary','script','style'].includes(c.name))continue
@@ -131,7 +134,7 @@ export class Module{
         else go(c)
       }
     }
-    go(p);return out.replace(/<\/pre>(\s*)<pre class="" tabindex="0">/g,'\n\n')
+    go(p);return out
   }
   /** caret and tidymodels side by side; the switch at the top of the page chooses */
   tabset(t){

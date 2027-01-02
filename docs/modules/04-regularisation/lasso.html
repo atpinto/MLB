@@ -44,19 +44,19 @@ fat &lt;- fat[, !(names(fat) %in% c(&quot;id&quot;, &quot;siri&quot;, &quot;dens
 X &lt;- model.matrix(brozek ~ ., data = fat)[, -1]
 y &lt;- fat$brozek
 set.seed(1974)
-cv &lt;- cv.glmnet(X, y, alpha = 1)</template></div></div></div></div><div class="row"><div class="tx"><p><span data-rm-edit="10">With <code>lambda.1se</code> only a few of the 14 measurements are left, and the circumference of the abdomen does most of the work.</span></p></div></div><div class="row blk"><h3 id="with-a-framework"><span data-rm-edit="11">With a framework</span></h3><div class="stackd"><div class="live"><div class="ex runme" data-l="caret"><div class="code"><header><span>caret</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="7" aria-label="R code: live example">library(caret)
+cv &lt;- cv.glmnet(X, y, alpha = 1)</template></div></div></div></div><div class="row"><div class="tx"><p><span data-rm-edit="10">With <code>lambda.1se</code> only a few of the 14 measurements are left, and the circumference of the abdomen does most of the work.</span></p></div></div><div class="row blk"><h3 id="with-a-framework"><span data-rm-edit="11">With a framework</span></h3><div class="stackd"><div class="live"><div class="ex runme" data-l="caret"><div class="code"><header><span>caret</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="11" aria-label="R code: live example">library(caret)
 set.seed(1974)
 fit &lt;- train(brozek ~ ., data = fat, method = &quot;glmnet&quot;,
              tuneGrid = expand.grid(alpha = 1, lambda = 10^seq(-3, 1, length.out = 40)),
              trControl = trainControl(method = &quot;repeatedcv&quot;, number = 10, repeats = 5,
                                       selectionFunction = &quot;oneSE&quot;))      # one SE rule
-fit$bestTune</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again. The first run downloads R and the packages, which can take a minute or two.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0">   alpha lambda
-22     1 0.1425
+fit$bestTune
 
 min(fit$results$RMSE)
-[1] 4.102
 
-coef(fit$finalModel, s = fit$bestTune$lambda)
+coef(fit$finalModel, s = fit$bestTune$lambda)</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again. The first run downloads R and the packages, which can take a minute or two.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0">   alpha lambda
+22     1 0.1425
+[1] 4.102
 15 x 1 sparse Matrix of class "dgCMatrix"
              s=0.1425
 (Intercept) -5.408827
@@ -74,7 +74,7 @@ ankle        .
 biceps       .       
 forearm      0.244033
 wrist       -1.407154</pre></div><template class="su">fat &lt;- read.csv(&quot;https://raw.githubusercontent.com/atpinto/MLB/main/data/fat.csv&quot;)
-fat &lt;- fat[, !(names(fat) %in% c(&quot;id&quot;, &quot;siri&quot;, &quot;density&quot;, &quot;free&quot;))]</template></div><div class="ex runme" data-l="tidymodels" hidden><div class="code"><header><span>tidymodels</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="10" aria-label="R code: live example">library(tidymodels)
+fat &lt;- fat[, !(names(fat) %in% c(&quot;id&quot;, &quot;siri&quot;, &quot;density&quot;, &quot;free&quot;))]</template></div><div class="ex runme" data-l="tidymodels" hidden><div class="code"><header><span>tidymodels</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="16" aria-label="R code: live example">library(tidymodels)
 set.seed(1974)
 folds &lt;- vfold_cv(fat, v = 10, repeats = 5)
 wf &lt;- workflow(
@@ -83,17 +83,17 @@ wf &lt;- workflow(
 
 res &lt;- tune_grid(wf, folds, metrics = metric_set(rmse),
                  grid = tibble(penalty = 10^seq(-3, 1, length.out = 40)))
-show_best(res, metric = &quot;rmse&quot;, n = 1) |&gt; select(penalty, mean, std_err)</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again. The first run downloads R and the packages, which can take a minute or two.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0"># A tibble: 1 × 3
+show_best(res, metric = &quot;rmse&quot;, n = 1) |&gt; select(penalty, mean, std_err)
+
+best &lt;- select_by_one_std_err(res, desc(penalty), metric = &quot;rmse&quot;)       # one SE rule
+best$penalty
+
+# coefficients of the standardised predictors
+finalize_workflow(wf, best) |&gt; fit(data = fat) |&gt; tidy() |&gt; filter(estimate != 0)</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again. The first run downloads R and the packages, which can take a minute or two.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0"># A tibble: 1 × 3
   penalty  mean std_err
     &lt;dbl&gt; &lt;dbl&gt;   &lt;dbl&gt;
 1  0.0273  4.11  0.0704
-
-best &lt;- select_by_one_std_err(res, desc(penalty), metric = "rmse")      <i> # one SE rule</i>
-best$penalty
 [1] 0.1425
-
-<i># coefficients of the standardised predictors</i>
-finalize_workflow(wf, best) |&gt; fit(data = fat) |&gt; tidy() |&gt; filter(estimate != 0)
 # A tibble: 9 × 3
   term        estimate penalty
   &lt;chr&gt;          &lt;dbl&gt;   &lt;dbl&gt;

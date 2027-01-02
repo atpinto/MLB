@@ -136,20 +136,22 @@ id &lt;- sample(nrow(sbi), 0.7 * nrow(sbi))
 train &lt;- sbi[id, ]
 test &lt;- sbi[-id, ]
 model &lt;- glm(y ~ age + wcc + crp + pct, family = binomial, data = train)
-test$p &lt;- predict(model, newdata = test, type = &quot;response&quot;)</template></div><div class="ex runme" data-l="tidymodels" hidden><div class="code"><header><span>tidymodels</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="8" aria-label="R code: live example">library(tidymodels)
+test$p &lt;- predict(model, newdata = test, type = &quot;response&quot;)</template></div><div class="ex runme" data-l="tidymodels" hidden><div class="code"><header><span>tidymodels</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="13" aria-label="R code: live example">library(tidymodels)
 lev &lt;- c(&quot;SBI&quot;, &quot;no SBI&quot;)                     # the first level is the event
 results &lt;- tibble(
   observed  = factor(ifelse(test$y == 1, &quot;SBI&quot;, &quot;no SBI&quot;), levels = lev),
   p_SBI     = test$p,
   predicted = factor(ifelse(p_SBI &gt; 0.2, &quot;SBI&quot;, &quot;no SBI&quot;), levels = lev))
 
-conf_mat(results, truth = observed, estimate = predicted)</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again. The first run downloads R and the packages, which can take a minute or two.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0">          Truth
-Prediction SBI no SBI
-    SBI    142    284
-    no SBI  36    243
+conf_mat(results, truth = observed, estimate = predicted)
 
 several &lt;- metric_set(accuracy, sens, spec, ppv, npv, kap)
 several(results, truth = observed, estimate = predicted)
+
+roc_auc(results, truth = observed, p_SBI)</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again. The first run downloads R and the packages, which can take a minute or two.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0">          Truth
+Prediction SBI no SBI
+    SBI    142    284
+    no SBI  36    243
 # A tibble: 6 × 3
   .metric  .estimator .estimate
   &lt;chr&gt;    &lt;chr&gt;          &lt;dbl&gt;
@@ -159,8 +161,6 @@ several(results, truth = observed, estimate = predicted)
 4 ppv      binary         0.333
 5 npv      binary         0.871
 6 kap      binary         0.177
-
-roc_auc(results, truth = observed, p_SBI)
 # A tibble: 1 × 3
   .metric .estimator .estimate
   &lt;chr&gt;   &lt;chr&gt;          &lt;dbl&gt;

@@ -21,9 +21,14 @@ ggplot(dd, aes(x, d, colour = group, fill = group)) +
   geom_area(alpha = 0.25, position = "identity") +
   geom_vline(xintercept = cut_x, linetype = 2) +
   scale_colour_manual(values = c(mlb_orange, mlb_blue), aesthetics = c("colour", "fill")) +
-  labs(x = "BMD (g/cm²)", y = "Density × size of the group", colour = NULL, fill = NULL)</pre></details></figure></div></div><div class="row blk"><div class="stackd"><div class="live"><div class="ex runme"><div class="code"><header><span>R</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="3" aria-label="R code: live example">bmd &lt;- read.csv(&quot;https://raw.githubusercontent.com/atpinto/MLB/main/data/bmd.csv&quot;)
+  labs(x = "BMD (g/cm²)", y = "Density × size of the group", colour = NULL, fill = NULL)</pre></details></figure></div></div><div class="row blk"><div class="stackd"><div class="live"><div class="ex runme"><div class="code"><header><span>R</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="8" aria-label="R code: live example">bmd &lt;- read.csv(&quot;https://raw.githubusercontent.com/atpinto/MLB/main/data/bmd.csv&quot;)
 model &lt;- MASS::lda(fracture ~ bmd, data = bmd)
-model</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0">Call:
+model
+
+pred &lt;- predict(model)                     # class and probabilities
+head(round(pred$posterior, 3))
+
+table(predicted = pred$class, observed = bmd$fracture)</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0">Call:
 lda(fracture ~ bmd, data = bmd)
 
 Prior probabilities of groups:
@@ -38,9 +43,6 @@ no fracture 0.8502
 Coefficients of linear discriminants:
       LD1
 bmd 7.661
-
-pred &lt;- predict(model)                    <i> # class and probabilities</i>
-head(round(pred$posterior, 3))
   fracture no fracture
 1    0.059       0.941
 2    0.163       0.837
@@ -48,8 +50,6 @@ head(round(pred$posterior, 3))
 4    0.371       0.629
 5    0.170       0.830
 6    0.315       0.685
-
-table(predicted = pred$class, observed = bmd$fracture)
              observed
 predicted     fracture no fracture
   fracture          34           9

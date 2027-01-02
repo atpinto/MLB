@@ -74,25 +74,25 @@ patient &lt;- type_object(
 )
 
 note &lt;- "Mr A, 67, ex-smoker (quit 2010). On metformin. Aspirin stopped last month."
-chat$chat_structured(note, type = patient)</pre></div></div></div><div class="row"><div class="tx"><p><span data-rm-edit="29">Three good habits are hidden in this small example. The prompt allows the model to say that something is <strong>not stated</strong>. We ask for the <strong>exact words</strong> that support the answer, which makes checking quick. And the note is a difficult one on purpose: the aspirin was <em>stopped</em>.</span></p></div></div><div class="row rt"><div class="tx stackd0"><h3 id="measure-the-error"><span data-rm-edit="30">Measure the error</span></h3><p><span data-rm-edit="31">Take a random sample of notes, have them coded by people who don’t see the model’s answers, and compare. These are the tools of Module 2. Suppose that two clinicians agreed on the smoking status (current or not) in 200 notes:</span></p></div><div class="stackd"><div class="live"><div class="ex runme"><div class="code"><header><span>R</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="3" aria-label="R code: live example"># rows: the model; columns: the clinicians (invented numbers)
+chat$chat_structured(note, type = patient)</pre></div></div></div><div class="row"><div class="tx"><p><span data-rm-edit="29">Three good habits are hidden in this small example. The prompt allows the model to say that something is <strong>not stated</strong>. We ask for the <strong>exact words</strong> that support the answer, which makes checking quick. And the note is a difficult one on purpose: the aspirin was <em>stopped</em>.</span></p></div></div><div class="row rt"><div class="tx stackd0"><h3 id="measure-the-error"><span data-rm-edit="30">Measure the error</span></h3><p><span data-rm-edit="31">Take a random sample of notes, have them coded by people who don’t see the model’s answers, and compare. These are the tools of Module 2. Suppose that two clinicians agreed on the smoking status (current or not) in 200 notes:</span></p></div><div class="stackd"><div class="live"><div class="ex runme"><div class="code"><header><span>R</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="13" aria-label="R code: live example"># rows: the model; columns: the clinicians (invented numbers)
 tab &lt;- matrix(c(46, 4, 9, 141), 2, dimnames = list(model = c(&quot;smoker&quot;, &quot;not&quot;), human = c(&quot;smoker&quot;, &quot;not&quot;)))
-tab</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0">        human
+tab
+
+sens &lt;- binom.test(tab[&quot;smoker&quot;, &quot;smoker&quot;], sum(tab[, &quot;smoker&quot;]))
+spec &lt;- binom.test(tab[&quot;not&quot;, &quot;not&quot;], sum(tab[, &quot;not&quot;]))
+rbind(sensitivity = c(sens$estimate, sens$conf.int),
+      specificity = c(spec$estimate, spec$conf.int)) |&gt; round(2)
+
+# Cohen&#x27;s kappa: agreement beyond chance
+po &lt;- sum(diag(tab)) / sum(tab)
+pe &lt;- sum(rowSums(tab) * colSums(tab)) / sum(tab)^2
+(po - pe) / (1 - pe)</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0">        human
 model    smoker not
   smoker     46   9
   not         4 141
-
-sens &lt;- binom.test(tab["smoker", "smoker"], sum(tab[, "smoker"]))
-spec &lt;- binom.test(tab["not", "not"], sum(tab[, "not"]))
-rbind(sensitivity = c(sens$estimate, sens$conf.int),
-      specificity = c(spec$estimate, spec$conf.int)) |&gt; round(2)
             probability of success          
 sensitivity                   0.92 0.81 0.98
 specificity                   0.94 0.89 0.97
-
-<i># Cohen's kappa: agreement beyond chance</i>
-po &lt;- sum(diag(tab)) / sum(tab)
-pe &lt;- sum(rowSums(tab) * colSums(tab)) / sum(tab)^2
-(po - pe) / (1 - pe)
 [1] 0.8323</pre></div><template class="su"></template></div></div></div></div><div class="row r2 mid"><div class="tx stackd0"><p><span data-rm-edit="32">Look at the errors one by one too. If they are more frequent in some patients, for example in notes written by one hospital or about people with a language barrier, the errors will bias your study.</span></p></div><div class="stackd"><div class="warn"><b>Watch out: <span data-rm-edit="33">write the prompt before you test it</span></b><p><span data-rm-edit="34">If you improve the prompt by looking at the errors in the 200 notes, those notes are now training data. Use one set of notes to develop the prompt and another, untouched, to report the performance. A prompt is a tuning parameter.</span></p></div></div></div><div class="row r2"><div class="tx stackd0"><h3 id="before-you-use-one-in-a-study"><span data-rm-edit="35">Before you use one in a study</span></h3><ul>
 <li><span data-rm-edit="36"><strong>Privacy.</strong> Notes of patients must not go to a public service. Use a system approved by your institution, or a model that runs on your own computer, and make sure that the ethics approval covers it. Removing the names is not always enough to make a text anonymous.</span></li>
 <li><span data-rm-edit="37"><strong>Reproducibility.</strong> Online models change without notice. Record the name and version of the model, the date, the temperature, and the complete prompt. Save all the raw answers.</span></li>

@@ -27,14 +27,16 @@ for (it in 0:8) {
     points(ce, pch = 4, lwd = 4, cex = 2, col = cols)
   }
   cl &lt;- apply(sapply(1:3, function(k) (z$x - ce[k, 1])^2 + (z$y - ce[k, 2])^2), 1, which.min)
-}</pre></details></figure></div></div><div class="row blk"><h3 id="example-cell-nuclei"><span data-rm-edit="13">Example: cell nuclei</span></h3><div class="stackd"><div class="live"><div class="ex runme"><div class="code"><header><span>R</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="6" aria-label="R code: live example">bdiag &lt;- read.csv(&quot;https://raw.githubusercontent.com/atpinto/MLB/main/data/bdiag.csv&quot;)
+}</pre></details></figure></div></div><div class="row blk"><h3 id="example-cell-nuclei"><span data-rm-edit="13">Example: cell nuclei</span></h3><div class="stackd"><div class="live"><div class="ex runme"><div class="code"><header><span>R</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="10" aria-label="R code: live example">bdiag &lt;- read.csv(&quot;https://raw.githubusercontent.com/atpinto/MLB/main/data/bdiag.csv&quot;)
 X &lt;- scale(bdiag[, 3:12])                          # the 10 mean features, standardised
 
 set.seed(1974)
 km &lt;- kmeans(X, centers = 2, nstart = 25)
-km$size</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0">[1] 400 169
+km$size
 
-round(km$centers, 2)                              <i> # mean of each feature in each cluster</i>
+round(km$centers, 2)                               # mean of each feature in each cluster
+
+table(cluster = km$cluster, diagnosis = bdiag$diagnosis)</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0">[1] 400 169
   radius_mean texture_mean perimeter_mean area_mean smoothness_mean
 1       -0.47        -0.22          -0.49     -0.47           -0.28
 2        1.12         0.51           1.15      1.11            0.66
@@ -44,32 +46,30 @@ round(km$centers, 2)                              <i> # mean of each feature in 
   fractal_dimension_mean
 1                  -0.08
 2                   0.18
-
-table(cluster = km$cluster, diagnosis = bdiag$diagnosis)
        diagnosis
 cluster   B   M
       1 351  49
       2   6 163</pre></div><template class="su"></template></div></div></div></div><div class="row"><div class="tx"><p><span data-rm-edit="14">The centres help to describe the clusters: one has nuclei that are large and irregular, and the other small and regular. The last table uses the diagnosis, which the algorithm never saw, and the clusters agree with it in about 90% of the masses. The cluster numbers are only labels. With another seed they could be swapped.</span></p></div></div><div class="row rt"><div class="tx stackd0"><h3 id="how-many-clusters"><span data-rm-edit="15">How many clusters?</span></h3><p><span data-rm-edit="16">The sum of squares always falls when K increases, so it can’t choose K by itself. Two common aids:</span></p><ul>
 <li><span data-rm-edit="17"><strong>The elbow.</strong> Plot the within-cluster sum of squares against K, and look for the point where it stops falling fast.</span></li>
 <li><span data-rm-edit="18"><strong>The silhouette.</strong> For each person compare the mean distance to their own cluster (<span class="math inline">\(a\)</span>) with the mean distance to the closest other cluster (<span class="math inline">\(b\)</span>): <span class="math inline">\(s = (b - a)/\max(a, b)\)</span>. It is close to 1 when the person is clearly in the right cluster, and close to 0 on the border. Choose the K with the largest average.</span></li>
-</ul></div><div class="stackd"><div class="live"><div class="ex runme"><div class="code"><header><span>R</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="8" aria-label="R code: live example">library(cluster)
+</ul></div><div class="stackd"><div class="live"><div class="ex runme"><div class="code"><header><span>R</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="11" aria-label="R code: live example">library(cluster)
 set.seed(1974)
 D &lt;- dist(X)
 res &lt;- t(sapply(2:8, function(k) {
   km &lt;- kmeans(X, centers = k, nstart = 25)
   c(K = k, within_SS = km$tot.withinss, silhouette = mean(silhouette(km$cluster, D)[, 3]))
 }))
-round(res, 2)</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0">     K within_SS silhouette
+round(res, 2)
+
+plot(res[, &quot;K&quot;], res[, &quot;within_SS&quot;], type = &quot;b&quot;, pch = 16, col = &quot;#C2581C&quot;,
+     xlab = &quot;K&quot;, ylab = &quot;Within-cluster sum of squares&quot;)</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0">     K within_SS silhouette
 [1,] 2      3475       0.39
 [2,] 3      2845       0.32
 [3,] 4      2487       0.30
 [4,] 5      2185       0.22
 [5,] 6      2019       0.21
 [6,] 7      1876       0.20
-[7,] 8      1762       0.20
-
-plot(res[, "K"], res[, "within_SS"], type = "b", pch = 16, col = "#C2581C",
-     xlab = "K", ylab = "Within-cluster sum of squares")</pre><div class="wh"><img alt="" height="990" loading="lazy" src="kmeans_files/figure-html/km-k-1.png" width="1540"/></div></div><template class="su">bdiag &lt;- read.csv(&quot;https://raw.githubusercontent.com/atpinto/MLB/main/data/bdiag.csv&quot;)
+[7,] 8      1762       0.20</pre><div class="wh"><img alt="" height="990" loading="lazy" src="kmeans_files/figure-html/km-k-1.png" width="1540"/></div></div><template class="su">bdiag &lt;- read.csv(&quot;https://raw.githubusercontent.com/atpinto/MLB/main/data/bdiag.csv&quot;)
 X &lt;- scale(bdiag[, 3:12])</template></div></div></div></div><div class="row"><div class="tx"><p><span data-rm-edit="19">Here there is no sharp elbow, and the silhouette prefers two clusters.</span></p></div></div><div class="row"><div class="tx"><h3 id="would-we-see-the-same-improvement-by-chance"><span data-rm-edit="20">Would we see the same improvement by chance?</span></h3><p><span data-rm-edit="21">Even a single cloud of points becomes more compact when we divide it into groups. The <strong>gap statistic</strong> compares the observed log within-cluster dispersion with its average in simulated reference datasets that have no cluster structure. A large gap means the observed groups are unusually compact relative to that reference.</span></p><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><span class="fu">set.seed</span>(<span class="dv">7</span>)</span>
 <span id="cb11-2">gap <span class="ot">&lt;-</span> cluster<span class="sc">::</span><span class="fu">clusGap</span>(X, <span class="at">FUNcluster =</span> kmeans, <span class="at">nstart =</span> <span class="dv">20</span>, <span class="at">iter.max =</span> <span class="dv">100</span>,</span>
 <span id="cb11-3">                        <span class="at">K.max =</span> <span class="dv">8</span>, <span class="at">B =</span> <span class="dv">100</span>)</span>

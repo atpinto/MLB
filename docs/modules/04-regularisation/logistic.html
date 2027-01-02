@@ -28,9 +28,7 @@ Measure: AUC
 
      Lambda Index Measure      SE Nonzero
 min 0.00144    61   0.995 0.00198      17
-1se 0.00334    52   0.993 0.00296      13
-
-b &lt;- as.matrix(coef(cv, s = "lambda.1se"))
+1se 0.00334    52   0.993 0.00296      13</pre><pre class="" tabindex="0">b &lt;- as.matrix(coef(cv, s = "lambda.1se"))
 round(b[b[, 1] != 0, , drop = FALSE], 3)               <i> # the features that stay</i></pre><pre class="out" tabindex="0">                       lambda.1se
 (Intercept)               -29.387
 texture_mean                0.052
@@ -59,9 +57,7 @@ fit &lt;- train(diagnosis ~ ., data = d[in_train, ], method = "glmnet",
              trControl  = trainControl(method = "cv", number = 10, classProbs = TRUE,
                                        summaryFunction = twoClassSummary))
 fit$bestTune</pre><pre class="out" tabindex="0">   alpha   lambda
-34   0.5 0.002154
-
-plot(fit, xTrans = log10)</pre><div class="wh"><img alt="" height="990" loading="lazy" src="logistic_files/figure-html/plr-caret-1.png" width="1540"/></div><pre class="" tabindex="0">pred &lt;- predict(fit, newdata = d[-in_train, ])
+34   0.5 0.002154</pre><pre class="" tabindex="0">plot(fit, xTrans = log10)</pre><div class="wh"><img alt="" height="990" loading="lazy" src="logistic_files/figure-html/plr-caret-1.png" width="1540"/></div><pre class="" tabindex="0">pred &lt;- predict(fit, newdata = d[-in_train, ])
 confusionMatrix(pred, d$diagnosis[-in_train])$table</pre><pre class="out" tabindex="0">          Reference
 Prediction  M  B
          M 51  3
@@ -82,17 +78,13 @@ res &lt;- tune_grid(wf, folds, metrics = metric_set(roc_auc),
 autoplot(res)</pre><div class="wh"><img alt="" height="990" loading="lazy" src="logistic_files/figure-html/plr-tidy-1.png" width="1540"/></div><pre class="" tabindex="0">select_best(res, metric = "roc_auc")</pre><pre class="out" tabindex="0"># A tibble: 1 × 3
   penalty mixture .config         
     &lt;dbl&gt;   &lt;dbl&gt; &lt;chr&gt;           
-1 0.00147     0.5 pre0_mod23_post0
-
-final &lt;- finalize_workflow(wf, select_best(res, metric = "roc_auc")) |&gt; last_fit(split)
+1 0.00147     0.5 pre0_mod23_post0</pre><pre class="" tabindex="0">final &lt;- finalize_workflow(wf, select_best(res, metric = "roc_auc")) |&gt; last_fit(split)
 collect_metrics(final) |&gt; select(.metric, .estimate)</pre><pre class="out" tabindex="0"># A tibble: 3 × 2
   .metric     .estimate
   &lt;chr&gt;           &lt;dbl&gt;
 1 accuracy       0.979 
 2 roc_auc        0.991 
-3 brier_class    0.0202
-
-collect_predictions(final) |&gt; conf_mat(truth = diagnosis, estimate = .pred_class)</pre><pre class="out" tabindex="0">          Truth
+3 brier_class    0.0202</pre><pre class="" tabindex="0">collect_predictions(final) |&gt; conf_mat(truth = diagnosis, estimate = .pred_class)</pre><pre class="out" tabindex="0">          Truth
 Prediction  M  B
          M 51  1
          B  2 89</pre></div></div></div></div><div class="qc" data-qs><h3>Quick check</h3><div class="qs"><div class="q" data-i="0"><p><span data-rm-edit="13">Ordinary logistic regression gives coefficients in the hundreds and warns about probabilities of 0 or 1. What is the likely reason?</span></p><label data-ok="0" data-k="1"><input type="radio" name="q4-13" value="1"><span><span data-rm-edit="14">The sample is too large</span></span></label><label data-ok="1" data-k="2"><input type="radio" name="q4-13" value="2"><span><span data-rm-edit="15">The predictors separate the two groups perfectly in the training data</span></span></label><label data-ok="0" data-k="3"><input type="radio" name="q4-13" value="3"><span><span data-rm-edit="16">The outcome is not binary</span></span></label><template><span data-k="1"><span data-rm-edit="17">More people make this less likely.</span></span><span data-k="2"><span data-rm-edit="18">The likelihood keeps improving as the coefficients grow, so there is no finite solution.</span></span><span data-k="3"><span data-rm-edit="19">The model would not run.</span></span></template><div class="why" aria-live="polite"></div></div><div class="q" data-i="1"><p><span data-rm-edit="20">The penalty in a logistic lasso is applied to…</span></p><label data-ok="1" data-k="1"><input type="radio" name="q4-14" value="1"><span><span data-rm-edit="21">The log-odds ratios (the coefficients)</span></span></label><label data-ok="0" data-k="2"><input type="radio" name="q4-14" value="2"><span><span data-rm-edit="22">The predicted probabilities</span></span></label><label data-ok="0" data-k="3"><input type="radio" name="q4-14" value="3"><span><span data-rm-edit="23">The number of events</span></span></label><template><span data-k="1"><span data-rm-edit="24">A coefficient of zero is an odds ratio of 1.</span></span><span data-k="2"><span data-rm-edit="25">They are only affected through the coefficients.</span></span><span data-k="3"><span data-rm-edit="26">The data don’t change.</span></span></template><div class="why" aria-live="polite"></div></div></div></div><nav class="pager" aria-label="Previous and next page"><a class="pv" href="lasso.html"><small>Previous</small>4.4 The lasso</a><a class="nt" href="exercises.html"><small>Next</small>4.6 Exercises and homework</a></nav></section><dialog class="pop" id="ds-bdiag"><header><strong>Breast cancer diagnosis (Wisconsin)</strong><button data-close>Close</button></header><div class="pb"><p><strong>File:</strong> <code>bdiag.csv</code><br/>

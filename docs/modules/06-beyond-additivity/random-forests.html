@@ -43,15 +43,11 @@ fit$results[, c("mtry", "ROC", "Sens", "Spec")]</pre><pre class="out" tabindex="
 2    5 0.9925 0.9437 0.9739
 3   10 0.9917 0.9437 0.9738
 4   20 0.9919 0.9500 0.9701
-5   30 0.9950 0.9500 0.9702
-
-pred &lt;- predict(fit, newdata = bdiag[-in_train, ])
+5   30 0.9950 0.9500 0.9702</pre><pre class="" tabindex="0">pred &lt;- predict(fit, newdata = bdiag[-in_train, ])
 confusionMatrix(pred, bdiag$diagnosis[-in_train])$table</pre><pre class="out" tabindex="0">          Reference
 Prediction  M  B
          M 51  5
-         B  2 84
-
-plot(varImp(fit), top = 10)</pre><div class="wh"><img alt="" height="990" loading="lazy" src="random-forests_files/figure-html/rf-caret-1.png" width="1540"/></div></div><div data-l="tidymodels" hidden><pre class="" tabindex="0">library(tidymodels)
+         B  2 84</pre><pre class="" tabindex="0">plot(varImp(fit), top = 10)</pre><div class="wh"><img alt="" height="990" loading="lazy" src="random-forests_files/figure-html/rf-caret-1.png" width="1540"/></div></div><div data-l="tidymodels" hidden><pre class="" tabindex="0">library(tidymodels)
 set.seed(1974)
 split &lt;- initial_split(bdiag, prop = 0.75, strata = diagnosis)
 folds &lt;- vfold_cv(training(split), v = 10, strata = diagnosis)
@@ -67,15 +63,11 @@ collect_metrics(res) |&gt; select(mtry, mean, std_err)</pre><pre class="out" tab
 2     5 0.989 0.00428
 3    10 0.990 0.00421
 4    20 0.989 0.00449
-5    30 0.987 0.00484
-
-final &lt;- finalize_workflow(wf, select_best(res, metric = "roc_auc")) |&gt; last_fit(split)
+5    30 0.987 0.00484</pre><pre class="" tabindex="0">final &lt;- finalize_workflow(wf, select_best(res, metric = "roc_auc")) |&gt; last_fit(split)
 collect_predictions(final) |&gt; conf_mat(truth = diagnosis, estimate = .pred_class)</pre><pre class="out" tabindex="0">          Truth
 Prediction  M  B
          M 50  1
-         B  3 89
-
-imp &lt;- extract_fit_engine(final)$variable.importance
+         B  3 89</pre><pre class="" tabindex="0">imp &lt;- extract_fit_engine(final)$variable.importance
 tibble(variable = names(imp), importance = imp) |&gt; slice_max(importance, n = 10) |&gt;
   ggplot(aes(importance, reorder(variable, importance))) + geom_col() + labs(y = NULL)</pre><div class="wh"><img alt="" height="990" loading="lazy" src="random-forests_files/figure-html/rf-tidy-1.png" width="1540"/></div></div></div></div></div><div class="row rt"><div class="tx stackd0"><h3 id="seeing-the-shape-of-an-effect"><span data-rm-edit="16">Seeing the shape of an effect</span></h3><p><span data-rm-edit="17">A <strong>partial dependence plot</strong> shows how the average prediction changes when one predictor changes and the others stay as they are. It opens the black box a little.</span></p></div><div class="stackd"><div class="live"><div class="ex runme"><div class="code"><header><span>R</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="10" aria-label="R code: live example">set.seed(1974)
 rf &lt;- randomForest(diagnosis ~ ., data = bdiag, ntree = 300)

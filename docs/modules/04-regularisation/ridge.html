@@ -47,7 +47,7 @@ fat &lt;- fat[, !(names(fat) %in% c(&quot;id&quot;, &quot;siri&quot;, &quot;dens
 X &lt;- model.matrix(brozek ~ ., data = fat)[, -1]
 y &lt;- fat$brozek
 set.seed(1974)
-cv &lt;- cv.glmnet(X, y, alpha = 0)</template></div></div></div></div><div class="row"><div class="tx"><p><span data-rm-edit="15">Weight and the circumferences of the body are strongly correlated. Least squares gives <code>weight</code> a negative coefficient: among men with the same waist, chest, thighs and so on. It is hard to picture that comparison, and in another sample the coefficient could be quite different. Ridge spreads the effect over the correlated predictors.</span></p></div></div><div class="row blk"><h3 id="with-a-framework"><span data-rm-edit="16">With a framework</span></h3><div class="stackd"><div class="live"><div class="ex runme" data-l="caret"><div class="code"><header><span>caret</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="9" aria-label="R code: live example">library(caret)
+cv &lt;- cv.glmnet(X, y, alpha = 0)</template></div></div></div></div><div class="row"><div class="tx"><p><span data-rm-edit="15">Weight and the circumferences of the body are strongly correlated. Least squares gives <code>weight</code> a negative coefficient: among men with the same waist, chest, thighs and so on. It is hard to picture that comparison, and in another sample the coefficient could be quite different. Ridge spreads the effect over the correlated predictors.</span></p></div></div><div class="row blk"><h3 id="with-a-framework"><span data-rm-edit="16">With a framework</span></h3><div class="stackd"><div class="live"><div class="ex runme" data-l="caret"><div class="code"><header><span>caret</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="11" aria-label="R code: live example">library(caret)
 ctrl &lt;- trainControl(method = &quot;repeatedcv&quot;, number = 10, repeats = 5)
 grid &lt;- expand.grid(alpha = 0, lambda = 10^seq(-2, 2, length.out = 30))
 set.seed(1974)
@@ -55,10 +55,10 @@ fit_ridge &lt;- train(brozek ~ ., data = fat, method = &quot;glmnet&quot;,
                    tuneGrid = grid, trControl = ctrl)
 set.seed(1974)
 fit_ols &lt;- train(brozek ~ ., data = fat, method = &quot;lm&quot;, trControl = ctrl)
-fit_ridge$bestTune</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again. The first run downloads R and the packages, which can take a minute or two.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0">   alpha lambda
-13     0  0.452
+fit_ridge$bestTune
 
-c(ridge = min(fit_ridge$results$RMSE), least_squares = fit_ols$results$RMSE)
+c(ridge = min(fit_ridge$results$RMSE), least_squares = fit_ols$results$RMSE)</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again. The first run downloads R and the packages, which can take a minute or two.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0">   alpha lambda
+13     0  0.452
         ridge least_squares 
         4.321         4.218</pre></div><template class="su">library(glmnet)
 fat &lt;- read.csv(&quot;https://raw.githubusercontent.com/atpinto/MLB/main/data/fat.csv&quot;)
@@ -66,7 +66,7 @@ fat &lt;- fat[, !(names(fat) %in% c(&quot;id&quot;, &quot;siri&quot;, &quot;dens
 X &lt;- model.matrix(brozek ~ ., data = fat)[, -1]
 y &lt;- fat$brozek
 set.seed(1974)
-cv &lt;- cv.glmnet(X, y, alpha = 0)</template></div><div class="ex runme" data-l="tidymodels" hidden><div class="code"><header><span>tidymodels</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="11" aria-label="R code: live example">library(tidymodels)
+cv &lt;- cv.glmnet(X, y, alpha = 0)</template></div><div class="ex runme" data-l="tidymodels" hidden><div class="code"><header><span>tidymodels</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="16" aria-label="R code: live example">library(tidymodels)
 set.seed(1974)
 folds &lt;- vfold_cv(fat, v = 10, repeats = 5)
 rec   &lt;- recipe(brozek ~ ., data = fat) |&gt; step_normalize(all_predictors())
@@ -76,17 +76,17 @@ ridge &lt;- linear_reg(penalty = tune(), mixture = 0) |&gt;      # mixture = 0 i
 res &lt;- workflow(rec, ridge) |&gt;
   tune_grid(folds, grid = tibble(penalty = 10^seq(-2, 2, length.out = 30)),
             metrics = metric_set(rmse))
-show_best(res, metric = &quot;rmse&quot;, n = 3) |&gt; select(penalty, mean, std_err)</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again. The first run downloads R and the packages, which can take a minute or two.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0"># A tibble: 3 × 3
+show_best(res, metric = &quot;rmse&quot;, n = 3) |&gt; select(penalty, mean, std_err)
+
+# least squares in the same folds
+workflow(rec, linear_reg()) |&gt;
+  fit_resamples(folds, metrics = metric_set(rmse)) |&gt;
+  collect_metrics() |&gt; select(mean, std_err)</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again. The first run downloads R and the packages, which can take a minute or two.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0"># A tibble: 3 × 3
   penalty  mean std_err
     &lt;dbl&gt; &lt;dbl&gt;   &lt;dbl&gt;
 1  0.0924  4.14  0.0717
 2  0.0672  4.14  0.0705
 3  0.127   4.15  0.0730
-
-<i># least squares in the same folds</i>
-workflow(rec, linear_reg()) |&gt;
-  fit_resamples(folds, metrics = metric_set(rmse)) |&gt;
-  collect_metrics() |&gt; select(mean, std_err)
 # A tibble: 1 × 2
    mean std_err
   &lt;dbl&gt;   &lt;dbl&gt;

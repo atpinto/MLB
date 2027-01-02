@@ -61,7 +61,7 @@
 <td><span data-rm-edit="35"><code>last_fit()</code>, <code>predict()</code></span></td>
 </tr>
 </tbody>
-</table></div></div></div><div class="row rt"><div class="tx stackd0"><h3 id="a-first-example"><span data-rm-edit="36">A first example</span></h3><p><span data-rm-edit="37">We predict the forced expiratory volume (FEV) of children from age, height, sex and smoking, with linear regression. The data are in <button class="chip" data-dlg="ds-FEV">FEV.csv</button>.</span></p></div><div class="stackd"><div class="live"><div class="ex runme" data-l="caret"><div class="code"><header><span>caret</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="14" aria-label="R code: live example">library(caret)
+</table></div></div></div><div class="row rt"><div class="tx stackd0"><h3 id="a-first-example"><span data-rm-edit="36">A first example</span></h3><p><span data-rm-edit="37">We predict the forced expiratory volume (FEV) of children from age, height, sex and smoking, with linear regression. The data are in <button class="chip" data-dlg="ds-FEV">FEV.csv</button>.</span></p></div><div class="stackd"><div class="live"><div class="ex runme" data-l="caret"><div class="code"><header><span>caret</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="18" aria-label="R code: live example">library(caret)
 fev &lt;- read.csv(&quot;https://raw.githubusercontent.com/atpinto/MLB/main/data/FEV.csv&quot;)
 
 # 1. split: 75% to train, 25% to test
@@ -74,7 +74,11 @@ fev_test  &lt;- fev[-in_train, ]
 fit &lt;- train(fev ~ age + height + sex + smoke, data = fev_train,
              method = &quot;lm&quot;,
              trControl = trainControl(method = &quot;cv&quot;, number = 10))
-fit</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again. The first run downloads R and the packages, which can take a minute or two.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0">Linear Regression 
+fit
+
+# 6. error in the test set
+pred &lt;- predict(fit, newdata = fev_test)
+postResample(pred, fev_test$fev)</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again. The first run downloads R and the packages, which can take a minute or two.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0">Linear Regression 
 
 492 samples
   4 predictor
@@ -88,12 +92,8 @@ Resampling results:
   0.4162  0.779     0.3151
 
 Tuning parameter 'intercept' was held constant at a value of TRUE
-
-<i># 6. error in the test set</i>
-pred &lt;- predict(fit, newdata = fev_test)
-postResample(pred, fev_test$fev)
     RMSE Rsquared      MAE 
-  0.3968   0.7885   0.3158</pre></div><template class="su"></template></div><div class="ex runme" data-l="tidymodels" hidden><div class="code"><header><span>tidymodels</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="15" aria-label="R code: live example">library(tidymodels)
+  0.3968   0.7885   0.3158</pre></div><template class="su"></template></div><div class="ex runme" data-l="tidymodels" hidden><div class="code"><header><span>tidymodels</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="18" aria-label="R code: live example">library(tidymodels)
 fev &lt;- read.csv(&quot;https://raw.githubusercontent.com/atpinto/MLB/main/data/FEV.csv&quot;)
 
 # 1. split: 75% to train, 25% to test
@@ -107,34 +107,34 @@ wf &lt;- workflow() |&gt;
 
 # 4 and 5. 10-fold cross-validation in the training data
 folds &lt;- vfold_cv(training(fev_split), v = 10)
-fit_resamples(wf, folds) |&gt; collect_metrics()</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again. The first run downloads R and the packages, which can take a minute or two.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0"># A tibble: 2 × 6
+fit_resamples(wf, folds) |&gt; collect_metrics()
+
+# 6. fit to all the training data, then get the error in the test set
+last_fit(wf, fev_split) |&gt; collect_metrics()</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again. The first run downloads R and the packages, which can take a minute or two.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0"># A tibble: 2 × 6
   .metric .estimator  mean     n std_err .config        
   &lt;chr&gt;   &lt;chr&gt;      &lt;dbl&gt; &lt;int&gt;   &lt;dbl&gt; &lt;chr&gt;          
 1 rmse    standard   0.402    10  0.0257 pre0_mod0_post0
 2 rsq     standard   0.772    10  0.0203 pre0_mod0_post0
-
-<i># 6. fit to all the training data, then get the error in the test set</i>
-last_fit(wf, fev_split) |&gt; collect_metrics()
 # A tibble: 2 × 4
   .metric .estimator .estimate .config        
   &lt;chr&gt;   &lt;chr&gt;          &lt;dbl&gt; &lt;chr&gt;          
 1 rmse    standard       0.432 pre0_mod0_post0
-2 rsq     standard       0.784 pre0_mod0_post0</pre></div><template class="su"></template></div></div></div></div><div class="row r2 mid"><div class="tx stackd0"><p><span data-rm-edit="38">Both print the RMSE and <span class="math inline">\(R^2\)</span>, twice: once estimated by cross-validation inside the training data, and once in the test data. caret also gives the mean absolute error (MAE). The RMSE is about 0.4 L, so a typical prediction misses by about that much.</span></p></div><div class="stackd"><div class="noteb"><b><span data-rm-edit="39">Run me!</span></b><p><span data-rm-edit="40">The orange <strong>Run me!</strong> button under an example runs R in your browser. Change the code and run it again: for example, remove <code>height</code> and see what happens to the RMSE. Nothing is installed on your computer. To work on your own computer, install <a href="https://cran.r-project.org">R</a> and <a href="https://posit.co/download/rstudio-desktop/">RStudio</a>, then run <code>install.packages(c("caret", "tidymodels"))</code> once.</span></p></div></div></div><div class="row rt"><div class="tx stackd0"><h3 id="if-r-is-new-to-you"><span data-rm-edit="41">If R is new to you</span></h3><p><span data-rm-edit="42">Section 2.3 of ISLR is a short introduction to R. You need to be comfortable with four things: reading a file with <code>read.csv()</code>, choosing rows and columns with <code>data[rows, columns]</code>, making a plot, and writing a model formula such as <code>y ~ x1 + x2</code>.</span></p></div><div class="stackd"><div class="live"><div class="ex runme"><div class="code"><header><span>R</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="2" aria-label="R code: live example">fev &lt;- read.csv(&quot;https://raw.githubusercontent.com/atpinto/MLB/main/data/FEV.csv&quot;)
-dim(fev)                                   # rows and columns</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0">[1] 654   6
+2 rsq     standard       0.784 pre0_mod0_post0</pre></div><template class="su"></template></div></div></div></div><div class="row r2 mid"><div class="tx stackd0"><p><span data-rm-edit="38">Both print the RMSE and <span class="math inline">\(R^2\)</span>, twice: once estimated by cross-validation inside the training data, and once in the test data. caret also gives the mean absolute error (MAE). The RMSE is about 0.4 L, so a typical prediction misses by about that much.</span></p></div><div class="stackd"><div class="noteb"><b><span data-rm-edit="39">Run me!</span></b><p><span data-rm-edit="40">The orange <strong>Run me!</strong> button under an example runs R in your browser. Change the code and run it again: for example, remove <code>height</code> and see what happens to the RMSE. Nothing is installed on your computer. To work on your own computer, install <a href="https://cran.r-project.org">R</a> and <a href="https://posit.co/download/rstudio-desktop/">RStudio</a>, then run <code>install.packages(c("caret", "tidymodels"))</code> once.</span></p></div></div></div><div class="row rt"><div class="tx stackd0"><h3 id="if-r-is-new-to-you"><span data-rm-edit="41">If R is new to you</span></h3><p><span data-rm-edit="42">Section 2.3 of ISLR is a short introduction to R. You need to be comfortable with four things: reading a file with <code>read.csv()</code>, choosing rows and columns with <code>data[rows, columns]</code>, making a plot, and writing a model formula such as <code>y ~ x1 + x2</code>.</span></p></div><div class="stackd"><div class="live"><div class="ex runme"><div class="code"><header><span>R</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="10" aria-label="R code: live example">fev &lt;- read.csv(&quot;https://raw.githubusercontent.com/atpinto/MLB/main/data/FEV.csv&quot;)
+dim(fev)                                   # rows and columns
 
-summary(fev$fev)                          <i> # one variable</i>
+summary(fev$fev)                           # one variable
+
+tapply(fev$fev, fev$smoke, mean)           # mean FEV by smoking status
+
+tapply(fev$age, fev$smoke, mean)           # mean age by smoking status
+
+plot(fev$height, fev$fev, xlab = &quot;Height (inches)&quot;, ylab = &quot;FEV (L)&quot;)</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0">[1] 654   6
    Min. 1st Qu.  Median    Mean 3rd Qu.    Max. 
   0.791   1.981   2.547   2.637   3.119   5.793
-
-tapply(fev$fev, fev$smoke, mean)          <i> # mean FEV by smoking status</i>
     current smoker non-current smoker 
              3.277              2.566
-
-tapply(fev$age, fev$smoke, mean)          <i> # mean age by smoking status</i>
     current smoker non-current smoker 
-            13.523              9.535
-
-plot(fev$height, fev$fev, xlab = "Height (inches)", ylab = "FEV (L)")</pre><div class="wh"><img alt="" height="990" loading="lazy" src="workflow_files/figure-html/r-basics-1.png" width="1540"/></div></div><template class="su"></template></div></div></div></div><div class="row"><div class="tx"><p><span data-rm-edit="43">The smokers have a <em>higher</em> mean FEV. They are also older, and so taller. A model that predicts well would use this pattern, whatever its cause.</span></p></div></div><div class="row blk"><h3 id="r-refresher-with-the-bone-density-data"><span data-rm-edit="44">R refresher with the bone density data</span></h3><div class="cols"><p><span data-rm-edit="45">The 169 rows of <code>bmd.csv</code> each represent one patient. Before fitting a model, check the units and look at the observations. A long wait for a scan might be quite unusual, even if it barely changes the median waiting time.</span></p><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb18-1">base <span class="ot">&lt;-</span> <span class="st">"https://raw.githubusercontent.com/atpinto/MLB/main/data/"</span></span>
+            13.523              9.535</pre><div class="wh"><img alt="" height="990" loading="lazy" src="workflow_files/figure-html/r-basics-1.png" width="1540"/></div></div><template class="su"></template></div></div></div></div><div class="row"><div class="tx"><p><span data-rm-edit="43">The smokers have a <em>higher</em> mean FEV. They are also older, and so taller. A model that predicts well would use this pattern, whatever its cause.</span></p></div></div><div class="row blk"><h3 id="r-refresher-with-the-bone-density-data"><span data-rm-edit="44">R refresher with the bone density data</span></h3><div class="cols"><p><span data-rm-edit="45">The 169 rows of <code>bmd.csv</code> each represent one patient. Before fitting a model, check the units and look at the observations. A long wait for a scan might be quite unusual, even if it barely changes the median waiting time.</span></p><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb18-1">base <span class="ot">&lt;-</span> <span class="st">"https://raw.githubusercontent.com/atpinto/MLB/main/data/"</span></span>
 <span id="cb18-2">d <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="fu">paste0</span>(base, <span class="st">"bmd.csv"</span>))</span>
 <span id="cb18-3">d<span class="sc">$</span>age_months <span class="ot">&lt;-</span> <span class="dv">12</span> <span class="sc">*</span> d<span class="sc">$</span>age</span>
 <span id="cb18-4">d<span class="sc">$</span>age_group <span class="ot">&lt;-</span> <span class="fu">cut</span>(d<span class="sc">$</span>age, <span class="at">breaks =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">50</span>, <span class="dv">65</span>, <span class="cn">Inf</span>),</span>

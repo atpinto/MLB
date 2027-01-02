@@ -15,7 +15,7 @@
 <li>Join the two closest clusters. Record the distance at which they were joined.</li>
 <li>Calculate the distances from the new cluster to the others.</li>
 <li>Repeat 2 and 3 until only one cluster is left.</li>
-</ol><p>Step 3 needs a definition of the distance between two <em>groups</em>. It is called the <strong>linkage</strong>:</p><div class="readb"><b>Reading</b><p>ISLR, sections 10.3.2 and 10.3.3.</p></div></div><div class="stackd"><div class="scroll"><table>
+</ol><p>Step 3 needs a definition of the distance between two <em>groups</em>. It is called the <strong>linkage</strong>:</p></div><div class="stackd"><div class="scroll"><table>
 
 <thead>
 <tr>
@@ -41,12 +41,12 @@
 <td>Tends to form long chains</td>
 </tr>
 <tr>
-<td>Ward</td>
-<td>The increase in the within-cluster sum of squares</td>
-<td>Similar in spirit to K-means</td>
+<td>Centroid</td>
+<td>Euclidean distance between cluster means</td>
+<td>A later merge can have a lower height than an earlier one</td>
 </tr>
 </tbody>
-</table></div></div></div><div class="row blk"><h3 id="reading-a-dendrogram">Reading a dendrogram</h3><div class="stackd"><div class="live"><div class="ex runme"><div class="code"><header><span>R</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="8" aria-label="R code: live example">bdiag &lt;- read.csv(&quot;https://raw.githubusercontent.com/atpinto/MLB/main/data/bdiag.csv&quot;)
+</table></div></div></div><div class="row r2 mid"><div class="tx stackd0"><p>Ward | The increase in the within-cluster sum of squares | Similar in spirit to K-means |</p></div><div class="stackd"><div class="readb"><b>Reading</b><p>ISLR, sections 10.3.2 and 10.3.3.</p></div></div></div><div class="row blk"><h3 id="reading-a-dendrogram">Reading a dendrogram</h3><div class="stackd"><div class="live"><div class="ex runme"><div class="code"><header><span>R</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="8" aria-label="R code: live example">bdiag &lt;- read.csv(&quot;https://raw.githubusercontent.com/atpinto/MLB/main/data/bdiag.csv&quot;)
 set.seed(5)
 some &lt;- bdiag[sample(nrow(bdiag), 30), ]           # 30 masses, to be able to read the tree
 X30  &lt;- scale(some[, 3:12])

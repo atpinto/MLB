@@ -113,6 +113,24 @@ if (is.numeric(.result) && length(.result) == 1 && abs(.result - target) < 1e-8)
 } else list(correct = FALSE, message = "Ridge is alpha = 0, and you want lambda.min.")
 ```
 
+### Selection for a binary outcome
+
+Use `lowbwt.csv` to predict low birth weight. Exclude `id` and `bwt`. The latter determines the outcome. Start with four candidate terms so that you can check the stepwise result against all 16 subsets, including the intercept-only model.
+
+```r
+url <- "https://raw.githubusercontent.com/atpinto/MLB/main/data/"
+birth <- read.csv(paste0(url, "lowbwt.csv"))
+birth$race <- factor(birth$race)
+full <- glm(low ~ age + lwt + race + smoke,
+            family = binomial(), data = birth)
+back <- step(full, direction = "backward", trace = 0)
+forward <- step(update(full, . ~ 1), scope = formula(full),
+                direction = "forward", trace = 0)
+AIC(full, back, forward)
+```
+
+Keep the levels of race together as a single term. Rank the subsets by AIC. Do both searches find the minimum? Compare their predictions with ridge and lasso in the same outer folds, repeating selection and tuning inside the training data. Then predict birth weight in grams with linear regression, excluding `low`. Why would including it distort the comparison?
+
 ### Homework {#homework}
 
 1. With `r dataset("prostate")`, compare best subset selection, ridge, the lasso and least squares by repeated 10-fold cross-validation, with the same folds. Is any of them clearly better?

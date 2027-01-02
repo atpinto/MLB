@@ -20,7 +20,7 @@ max(km$size)</pre></template></div><div class="ex" data-ex="ex3"><h3>Cut a tree<
 cl &lt;- ______(hc, k = ______)
 min(table(cl))</textarea><div class="btns"><button data-r="run" class="go">Run Code</button><button data-r="h">Hint</button><button data-r="s">Solution</button><button data-r="x">Start over</button></div><div class="rout" aria-live="polite"></div><div class="res" aria-live="polite"></div><template class="h">The function that cuts a tree is cutree().</template><template class="s"><pre class="sol">hc &lt;- hclust(dist(scale(body)), method = "ward.D2")
 cl &lt;- cutree(hc, k = 3)
-min(table(cl))</pre></template></div></div><div class="row blk"><h3 id="homework">Homework</h3><div class="cols"><ol type="1">
+min(table(cl))</pre></template></div></div><div class="row r2"><div class="tx"><h3 id="do-the-two-methods-group-the-same-people-together">Do the two methods group the same people together?</h3><p>Standardise the ten circumferences from <code>neck</code> to <code>wrist</code> in <code>fat.csv</code>. Find the number of components needed for 95% of the variance. Form three groups using K-means with several starts and cut a complete-linkage dendrogram at three groups. Use all ten standardised measurements for clustering, then colour the same plot of the first two component scores by each set of labels. Cross-tabulate the labels. Group numbers are arbitrary, so look for matching memberships even if the numbers differ.</p></div><div class="tx"><h3 id="homework">Homework</h3><ol type="1">
 <li>With <button class="chip" data-dlg="ds-fat">fat.csv</button>, take the ten circumferences (<code>neck</code> to <code>wrist</code>).
 <ol type="a">
 <li>How many principal components do you need to explain 90% of the variance?</li>

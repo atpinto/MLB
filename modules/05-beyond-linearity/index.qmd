@@ -31,6 +31,14 @@ source(file.path(Sys.getenv("QUARTO_PROJECT_DIR", "../.."), "_setup.R"))
 Triceps skinfold thickness from birth to 50. The curve is made of two cubic pieces that join smoothly at the [**knot**]{.co}. Move the knot along the age axis and watch the error.
 :::
 
+::: {.module-introduction}
+## Introduction {.unnumbered}
+
+A straight line makes a strong assumption. In a model of triceps skinfold thickness, a one-year difference in age corresponds to the same change in fitted thickness in early childhood as in adolescence. How could we let the data tell us where the relationship is steep and where it levels off?
+
+We will start by adding powers of age to a regression model. A polynomial gives us one curve over the whole age range. Splines let us join several simpler curves, and smoothing splines let us control how much they bend. As we move to models with several predictors, we will ask how to combine these curves and how to tell whether an extra bend improves prediction.
+:::
+
 ::::: {.week-plan}
 
 :::: {.plan-objectives}

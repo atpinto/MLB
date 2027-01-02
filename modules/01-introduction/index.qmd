@@ -31,6 +31,14 @@ source(file.path(Sys.getenv("QUARTO_PROJECT_DIR", "../.."), "_setup.R"))
 The [**blue points**]{.cp} trained the model. The [**orange rings**]{.co} are new people from the same population. Move across the picture to make the curve more flexible, and watch the two errors part ways.
 :::
 
+::: {.module-introduction}
+## Introduction {.unnumbered}
+
+How does an email filter recognise spam? We could give it a list of rules, such as blocking messages that contain particular phrases. Or we could give it thousands of messages that people have already labelled and let it learn which combinations of words distinguish spam from ordinary mail. The first approach applies general rules to individual cases (deduction). The second infers a pattern from examples (induction).
+
+Much the same question arises in health research. Given measurements from patients who have had a bone density scan, can we predict the result for a new patient? If we had only the patients’ characteristics, could we identify groups with similar profiles? These two questions introduce supervised and unsupervised learning. The textbook calls this field *statistical learning*. Throughout the unit we will ask how well a pattern we find in one sample carries over to new observations.
+:::
+
 ::::: {.week-plan}
 
 :::: {.plan-objectives}

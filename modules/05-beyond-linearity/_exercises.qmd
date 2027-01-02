@@ -110,6 +110,12 @@ if (is.numeric(.result) && length(.result) == 2 && all(abs(.result - target) < 1
 } else list(correct = FALSE, message = "Use s() for both variables, in the order height, age.")
 ```
 
+### What happens near the ends of the curve?
+
+In `SA_heart.csv` model the log odds of coronary heart disease (`chd`) as a function of cumulative tobacco exposure (`tobacco`). Compare a straight line, a cubic polynomial and natural cubic splines with 5 and 10 degrees of freedom. Draw the predicted probabilities, mark the observed exposures along the axis and compare AIC and cross-validated AUC. Does a difference in shape necessarily change the ranking of patients?
+
+Repeat the comparison for lung function (`fev`) against height in `FEV.csv`. Include cubic B-spline bases and natural splines with the same degrees of freedom. Inspect the ends of the fitted curves and compare cross-validated MSE. Finally add a smooth effect of age and a term for sex in a GAM. Save the folds and predictions for comparison with trees in Module 6.
+
 ### Homework {#homework}
 
 1. With `r dataset("SBI")`, study how the probability of a serious bacterial infection changes with `wcc`.

@@ -31,6 +31,14 @@ source(file.path(Sys.getenv("QUARTO_PROJECT_DIR", "../.."), "_setup.R"))
 Each line is one predictor in the prostate cancer data. Move right to increase the penalty. Ridge shrinks every coefficient. The lasso sets them to zero, one after another.
 :::
 
+::: {.module-introduction}
+## Introduction {.unnumbered}
+
+If we have a dozen body measurements, do we need all of them to predict body fat? Waist and hip measurements, for instance, may carry similar information. In a different sample the fitted coefficient for one might increase while the other decreases. A good fit to the observed data can hide considerable uncertainty about the individual coefficients.
+
+We will compare two approaches. Best subset and stepwise methods search for a smaller set of predictors. Ridge and lasso change how we estimate the coefficients by penalising large values. The question is whether accepting some bias reduces variability enough to improve prediction for new individuals.
+:::
+
 ::::: {.week-plan}
 
 :::: {.plan-objectives}

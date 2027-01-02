@@ -85,6 +85,19 @@ plot(res[, "K"], res[, "within_SS"], type = "b", pch = 16, col = "#C2581C",
 
 Here there is no sharp elbow, and the silhouette prefers two clusters.
 
+### Would we see the same improvement by chance?
+
+Even a single cloud of points becomes more compact when we divide it into groups. The **gap statistic** compares the observed log within-cluster dispersion with its average in simulated reference datasets that have no cluster structure. A large gap means the observed groups are unusually compact relative to that reference.
+
+```r
+set.seed(7)
+gap <- cluster::clusGap(X, FUNcluster = kmeans, nstart = 20, iter.max = 100,
+                        K.max = 8, B = 100)
+print(gap, method = "Tibs2001SEmax")
+```
+
+The original rule selects the first K for which the gap at K is at least the gap at K + 1 minus the simulation standard error at K + 1. Unlike the silhouette, this comparison can suggest one cluster. Compare the result with the elbow and silhouette before looking at diagnosis.
+
 ### With a framework
 
 caret has no functions for clustering, so the code above, with `kmeans()`, is what you would use next to it. In tidymodels, the package `tidyclust` gives clustering the same form as the other models.

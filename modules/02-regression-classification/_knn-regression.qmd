@@ -1,7 +1,7 @@
 <!-- Section 2.2. Included by knn-regression.qmd (web page) and index.qmd (PDF notes). -->
 
 ::: {.key-idea}
-To predict the outcome of a new person, K nearest neighbours (KNN) finds the K most similar people in the training data and averages their outcomes. There is no formula to estimate. The only choice is K, which sets the flexibility.
+To predict the outcome of a new person, K nearest neighbours (KNN) finds the K most similar people in the training data and averages their outcomes. Once we choose the predictors, their scales and a distance measure, K controls how local the prediction is.
 :::
 
 {{< video https://www.youtube.com/embed/sTJApaBjong title="K nearest neighbours regression" aspect-ratio="16x9" >}}

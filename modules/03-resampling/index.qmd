@@ -31,6 +31,14 @@ source(file.path(Sys.getenv("QUARTO_PROJECT_DIR", "../.."), "_setup.R"))
 Draw patients [**with replacement**]{.co} from the sample on the left, take the mean, repeat. The pile on the right is the bootstrap distribution. Move over the picture to keep drawing.
 :::
 
+::: {.module-introduction}
+## Introduction {.unnumbered}
+
+Suppose we recruit a second sample of patients from the same population. How much might our estimate of median waiting time for a bone density scan change? And how accurately would a model fitted to the first sample predict bone density in the second? Both questions concern new samples, but they call for different experiments.
+
+The bootstrap mimics repeated sampling by drawing observations with replacement. We use the spread of the resulting estimates to quantify uncertainty. In cross-validation we set aside each group of patients in turn and predict their outcomes using a model fitted to the remaining groups. We can also use this approach to choose how many neighbours to include in a prediction.
+:::
+
 ::::: {.week-plan}
 
 :::: {.plan-objectives}

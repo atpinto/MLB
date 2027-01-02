@@ -10,6 +10,8 @@ Stepwise selection takes a shortcut: it adds (or removes) one predictor at a tim
 **Reading:** ISLR, sections 6.1.2 and 6.1.3.
 :::
 
+With 20 candidate predictors an exhaustive search has 1,048,576 subsets to consider. Suppose we can afford to fit only a few dozen models. Which variable would we try removing first? The answer depends on the variables already in the model. A predictor that adds little today may become useful after another one is removed.
+
 ### Forward, backward, and both
 
 **Forward selection** starts with no predictors. At each step it adds the one that improves the model the most. **Backward selection** starts with all of them and removes the least useful one at each step. A **mixed** version can add and remove.

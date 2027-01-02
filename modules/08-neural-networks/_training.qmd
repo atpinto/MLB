@@ -4,6 +4,8 @@
 To train a network, start with random weights, measure how wrong it is, and move each weight a little in the direction that reduces the error. Repeat thousands of times, and stop before it learns the noise.
 :::
 
+Imagine that a network assigns a probability of 0.8 to malignancy for a mass that turns out to be benign. A second network assigns 0.55. At a cut-off of 0.5 both predictions count as errors. Should the two networks receive the same penalty? The choice of loss determines what feedback the network gets from this observation.
+
 ### The loss
 
 As in the rest of the unit, we need a measure of error to minimise. In this field it is called the **loss**:

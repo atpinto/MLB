@@ -142,6 +142,12 @@ if (is.numeric(.result) && length(.result) == 3 && all(abs(.result - target) < 1
 } else list(correct = FALSE, message = "Divide the scores by temp in both places.")
 ```
 
+### Does a hidden layer help?
+
+Use the same two measurements and the same test cases as in the biopsy example in Module 2. Fit a logistic regression and a network with one hidden layer. Choose the number of hidden units and weight decay using only the training data. Repeat the network fit with several random seeds.
+
+For one mass near the logistic decision boundary, compare the predicted probabilities. Plot both boundaries, then compare test AUC and the kinds of errors made at a preselected threshold. Is the difference between methods large compared with the variation between network fits?
+
 ### Homework {#homework}
 
 1. With `r dataset("SA_heart")`, predict `chd` from all the other variables.

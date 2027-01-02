@@ -110,6 +110,10 @@ if (is.numeric(.result) && length(.result) == 1 && .result == target) {
 } else list(correct = FALSE, message = "Use cutree() with k = 3.")
 ```
 
+### Do the two methods group the same people together?
+
+Standardise the ten circumferences from `neck` to `wrist` in `fat.csv`. Find the number of components needed for 95% of the variance. Form three groups using K-means with several starts and cut a complete-linkage dendrogram at three groups. Use all ten standardised measurements for clustering, then colour the same plot of the first two component scores by each set of labels. Cross-tabulate the labels. Group numbers are arbitrary, so look for matching memberships even if the numbers differ.
+
 ### Homework {#homework}
 
 1. With `r dataset("fat")`, take the ten circumferences (`neck` to `wrist`).

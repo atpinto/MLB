@@ -41,6 +41,24 @@ for (b in 1:1000) {
 sd(boot_means)                                   # the bootstrap
 ```
 
+### How long does a patient typically wait?
+
+The mean has a familiar standard error. For the median waiting time in the same bone density study, we can use the same resampling idea without deriving a new formula. Run this after loading `bmd` above.
+
+```r
+wait <- bmd$waiting_time
+set.seed(17)
+med <- replicate(10000, median(sample(wait, replace = TRUE)))
+median(wait)
+sd(med)
+quantile(med, c(0.025, 0.975))
+stat <- function(x, rows) median(x[rows])
+result <- boot::boot(wait, statistic = stat, R = 10000)
+sd(result$t[, 1])
+```
+
+The sample median is 14 minutes. The bootstrap standard error is about 1.3 minutes and the middle 95% of the replicate medians give a percentile interval of roughly 13 to 18 minutes. This interval describes uncertainty about the population median. It tells us little about how long an individual patient might wait. Why do the two estimates of the standard error differ slightly?
+
 ### Where there is no easy formula
 
 How much of the variation in BMD do age and sex explain? The $R^2$ of the model is an estimate like any other, and it has its own uncertainty. The package `boot` does the loop for us. It needs a function with two arguments: the data, and the rows to use.

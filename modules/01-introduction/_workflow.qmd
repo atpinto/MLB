@@ -109,6 +109,28 @@ plot(fev$height, fev$fev, xlab = "Height (inches)", ylab = "FEV (L)")
 
 The smokers have a *higher* mean FEV. They are also older, and so taller. A model that predicts well would use this pattern, whatever its cause.
 
+### R refresher with the bone density data
+
+The 169 rows of `bmd.csv` each represent one patient. Before fitting a model, check the units and look at the observations. A long wait for a scan might be quite unusual, even if it barely changes the median waiting time.
+
+```r
+base <- "https://raw.githubusercontent.com/atpinto/MLB/main/data/"
+d <- read.csv(paste0(base, "bmd.csv"))
+d$age_months <- 12 * d$age
+d$age_group <- cut(d$age, breaks = c(0, 50, 65, Inf),
+                   right = FALSE)
+hist(d$waiting_time, xlab = "Minutes", main = "Time to scan")
+boxplot(bmd ~ fracture, data = d, ylab = "Hip BMD")
+library(ggplot2)
+ggplot(d, aes(age, bmd, colour = fracture)) + geom_point()
+mse <- function(observed, predicted) {
+  mean((observed - predicted)^2)
+}
+mse(d$bmd, mean(d$bmd))
+```
+
+What does the last line measure? Every patient receives the same prediction, the sample mean. This gives us a simple benchmark. For an honest test, calculate the mean in the training set and evaluate the function on the test set. Try the plots again by age group. What information do we lose by grouping age?
+
 ::::: {.activity .quick-check}
 ### Quick check
 

@@ -31,6 +31,14 @@ source(file.path(Sys.getenv("QUARTO_PROJECT_DIR", "../.."), "_setup.R"))
 Each point is a patient: [**diseased**]{.co} or [**healthy**]{.cp}. The background is what the classifier would say about a new patient there. Move left for few neighbours and a ragged border, right for many neighbours and a smooth one.
 :::
 
+::: {.module-introduction}
+## Introduction {.unnumbered}
+
+Imagine we have a patient’s age, height and weight. We could use these measurements to predict bone mineral density, or we could ask whether the patient has had a hip fracture. The predictors are the same. What changes is the outcome and, with it, what counts as a good prediction.
+
+For bone density we can measure how far our estimate falls from the observed value. For fracture status we might first estimate a probability and then choose a threshold for classifying the patient. This explains a potentially confusing name. Logistic regression estimates a probability and can therefore be used for classification. As we compare models, consider how the choice of threshold changes the kinds of mistakes we make. We will compare regression models with predictions based on similar patients and see how discriminant analysis uses the distribution of measurements within each group.
+:::
+
 ::::: {.week-plan}
 
 :::: {.plan-objectives}

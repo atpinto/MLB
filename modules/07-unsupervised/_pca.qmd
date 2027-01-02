@@ -125,6 +125,31 @@ workflow(rec, logistic_reg()) |>
 
 Principal components regression does not select variables: each component uses all of them.
 
+### How much of a picture can we keep?
+
+An image is also a data matrix. Think of each row as an observation and each column as a variable whose values are pixel intensities. We can store scores and loadings for a few components and multiply them back together to approximate the original image. Here we use the elevation map supplied with R so you can try the idea without downloading a photograph.
+
+```r
+z <- volcano
+fit <- prcomp(z, center = TRUE, scale. = FALSE)
+rebuild <- function(k) {
+  j <- seq_len(k)
+  approx <- fit$x[, j, drop = FALSE] %*%
+            t(fit$rotation[, j, drop = FALSE])
+  sweep(approx, 2, fit$center, "+")
+}
+old <- par(mfrow = c(1, 3))
+for (k in c(1, 5, 20)) {
+  image(rebuild(k), col = grey.colors(100), zlim = range(z),
+        main = paste(k, "components"))
+}
+par(old)
+```
+
+Which features are visible with just one component? Calculate `mean((z - rebuild(5))^2)` and repeat with 20 components. The column means have to be added back because PCA centred each column. For a colour photograph we could repeat the calculation separately for red, green and blue.
+
+For the standardised cell measurements earlier, compare `eigen(cor(X))$values` with `prcomp(X, scale. = TRUE)$sdev^2`. Each eigenvalue is the variance along one principal direction. Reversing the sign of a loading vector reverses the corresponding scores and leaves the reconstruction unchanged.
+
 ::::: {.activity .quick-check}
 ### Quick check
 

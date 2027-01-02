@@ -142,7 +142,9 @@ function buildModule(m,foot){
   // overview
   const main=M.clean(content(folder+'index.html')),title=parse(rawPage(folder+'index.html')).first('h1.title').inner
   const moved=main.all('script').find(s=>s.text().includes('var moved'))??''
-  let body=hero(title,main.first('.opening-picture'))+plan(main,m)+`<div class="toc pad"><h2>The notes for this module</h2><div class="cards">`
+  const intro=main.first('.module-introduction')
+  const introduction=intro?`<div class="module-introduction pad">${intro.inner}</div>`:''
+  let body=hero(title,main.first('.opening-picture'))+introduction+plan(main,m)+`<div class="toc pad"><h2>The notes for this module</h2><div class="cards">`
     +pages.map(p=>`<a href="${p.page}.html"><b>${p.no}</b>${p.title}</a>`).join('')+`</div>${links}</div><div class="pad">${pager(before,steps[1]??after)}</div>${moved}`
   done.push({page:'index',title,body:body+popups(body)})
   // sections

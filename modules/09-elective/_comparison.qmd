@@ -1,7 +1,7 @@
 <!-- Section 9.2. Included by comparison.qmd (web page) and index.qmd (PDF notes). -->
 
 ::: {.key-idea}
-A new method is only interesting if it does something better than the one you would use otherwise. Compare them with the same people, the same folds and the same care in the tuning.
+What would make you change methods? Compare predictions for the same people, use the same folds and give both methods the same care in tuning. Similar performance can be useful evidence.
 :::
 
 ### Rules for a fair comparison
@@ -81,6 +81,12 @@ autoplot(set, select_best = TRUE)
 
 The cross-validated AUC of the best settings is slightly optimistic for both methods, because the same folds were used to tune. If you need an exact number for the report, use nested cross-validation or a test set (section 3.3). And remember that the folds share people, so a *t* test that treats them as independent gives p-values that are too small.
 :::
+
+### A short worked example of a conclusion
+
+Suppose the two methods have almost identical prediction errors, but the new method needs three extra measurements. A useful conclusion would be “In this sample the additional measurements gave little improvement in prediction. We would retain the simpler model and check whether the result holds in another clinic.” Explain how much uncertainty surrounds the difference before making that recommendation.
+
+As a writing exercise, describe the method in one page, show the comparison in one or two tables or plots and interpret it in half a page. Use a unit dataset or a suitable dataset of your own. Cite the sources of the method and data, and put any exact quotation in quotation marks. Follow Canvas for the current submission requirements.
 
 ### How to report it
 

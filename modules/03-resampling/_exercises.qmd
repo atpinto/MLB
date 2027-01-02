@@ -136,6 +136,12 @@ if (is.numeric(.result) && length(.result) == 1 && .result == which.min(e0)) {
 } else list(correct = FALSE, message = "Find the position of the smallest error.")
 ```
 
+### Resampling a classification problem
+
+In `SBI.csv`, classify any serious bacterial infection (`sbi` other than `NotApplicable`) using age, white cell count and CRP. Keep the same folds for logistic regression and KNN. Within each training fold, standardise the KNN predictors and select K by inner cross-validation. Save one held-out probability per child for each model.
+
+Compare the ROC curves and then the confusion matrices at a common cut-off. If you lower the cut-off, which results change? Explain why a model can rank children well and still miss many infections at a particular cut-off.
+
 ### Homework {#homework}
 
 1. With `r dataset("FEV")`, use the bootstrap to get a 95% confidence interval for the ratio of the median FEV of smokers to the median FEV of non-smokers. Comment on the result, remembering who the smokers are.

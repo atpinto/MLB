@@ -126,6 +126,12 @@ if (is.numeric(.result) && length(.result) == 1 && abs(.result - target) < 1e-8)
 } else list(correct = FALSE, message = "Use ntree = 300 and mtry = 2.")
 ```
 
+### What do we gain by averaging trees?
+
+Return to the lung function example from Module 5. Use age, height and sex to predict `fev` with a pruned tree, 200 bagged trees and a random forest of 200 trees. Reuse the GAM folds and compare held-out MSE. Trace one child through the pruned tree. Which split allows the relationship with height to differ between age groups?
+
+For a binary outcome, use `age`, `sbp` and `tobacco` to predict `chd` in `SA_heart.csv`. Compare a single tree with bagging and a random forest, using 100 trees in each ensemble. For a held-out person, record all three predicted probabilities. Compare cross-validated AUC and confusion matrices at the same cut-off, then rank predictors by permutation importance. Does the first split in the single tree identify the most important predictor in both ensembles?
+
 ### Homework {#homework}
 
 1. With `r dataset("lowbwt")`, grow a classification tree for `low`, without `bwt`. `race` is categorical.

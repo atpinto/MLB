@@ -18,6 +18,8 @@ Step 3 needs a definition of the distance between two *groups*. It is called the
 | Complete | Between the two people furthest apart | Compact clusters |
 | Average | Mean of all the pairs | A compromise, often used |
 | Single | Between the two closest people | Tends to form long chains |
+| Centroid | Euclidean distance between cluster means | A later merge can have a lower height than an earlier one |
+
 | Ward | The increase in the within-cluster sum of squares | Similar in spirit to K-means |
 
 ::: {.column-margin}

@@ -144,6 +144,14 @@ if (is.numeric(.result) && length(.result) == 1 && abs(.result - target) < 1e-8)
 } else list(correct = FALSE, message = "You want the proportion of pairs in which the case has the higher risk.")
 ```
 
+### From a local average to a vote
+
+With `fat.csv`, predict body fat (`brozek`) from abdominal circumference (`abdom`). Draw the least squares line and the KNN predictions for K = 3, 5 and 11 on the same grid. Where do the curves differ most? Compare their MSE on the same held-out observations.
+
+Now use `texture_mean` and `radius_mean` in `bdiag.csv` to classify a mass as malignant (M) or benign (B). For five neighbours, three malignant and two benign, the estimated probability of malignancy is 0.6. What would you predict at cut-offs of 0.5 and 0.7?
+
+Fit logistic regression, LDA, QDA and five-neighbour KNN using the same training cases. Standardise the predictors for KNN using training means and standard deviations. Plot the classification boundaries and compare the test confusion matrices with M as the positive class. Which mistakes occur near a boundary?
+
 ### Homework {#homework}
 
 1. With `r dataset("fat")`, predict the percentage of body fat (`brozek`) from `age`, `weight`, `height`, `neck` and `abdom`. Compare the cross-validated RMSE of linear regression and of KNN with the best K. Which would you use, and why?

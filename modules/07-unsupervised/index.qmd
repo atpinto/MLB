@@ -31,6 +31,14 @@ source(file.path(Sys.getenv("QUARTO_PROJECT_DIR", "../.."), "_setup.R"))
 There is no outcome here, only patients and two measurements. K-means looks for groups. Move right to ask for more [**clusters**]{.co2}. It will always find as many as you ask for.
 :::
 
+::: {.module-introduction}
+## Introduction {.unnumbered}
+
+Imagine removing the diagnosis column from a dataset of breast tissue samples. We still have measurements of features such as size and shape. Can we summarise those measurements in a few dimensions? Do some samples resemble one another closely enough to form distinct groups?
+
+Principal component analysis addresses the first question. K-means and hierarchical clustering address the second. We will examine how the units of measurement affect both analyses. Only after forming the groups will we bring the diagnoses back and ask how closely the groups correspond to them.
+:::
+
 ::::: {.week-plan}
 
 :::: {.plan-objectives}

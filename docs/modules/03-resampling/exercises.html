@@ -38,7 +38,7 @@ ______(errors)</textarea><div class="btns"><button data-r="run" class="go">Run C
 }))
 errors &lt;- sapply(1:6, cv_mse)
 round(errors, 4)
-which.min(errors)</pre></template></div></div><div class="row blk"><h3 id="homework">Homework</h3><div class="cols"><ol type="1">
+which.min(errors)</pre></template></div></div><div class="row r2"><div class="tx"><h3 id="resampling-a-classification-problem">Resampling a classification problem</h3><p>In <code>SBI.csv</code>, classify any serious bacterial infection (<code>sbi</code> other than <code>NotApplicable</code>) using age, white cell count and CRP. Keep the same folds for logistic regression and KNN. Within each training fold, standardise the KNN predictors and select K by inner cross-validation. Save one held-out probability per child for each model.</p><p>Compare the ROC curves and then the confusion matrices at a common cut-off. If you lower the cut-off, which results change? Explain why a model can rank children well and still miss many infections at a particular cut-off.</p></div><div class="tx"><h3 id="homework">Homework</h3><ol type="1">
 <li>With <button class="chip" data-dlg="ds-FEV">FEV.csv</button>, use the bootstrap to get a 95% confidence interval for the ratio of the median FEV of smokers to the median FEV of non-smokers. Comment on the result, remembering who the smokers are.</li>
 <li>With <button class="chip" data-dlg="ds-lowbwt">lowbwt.csv</button>, predict <code>bwt</code> from the mother’s variables (without <code>low</code>, which is calculated from <code>bwt</code>).
 <ol type="a">

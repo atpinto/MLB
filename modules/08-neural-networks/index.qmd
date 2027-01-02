@@ -31,6 +31,14 @@ source(file.path(Sys.getenv("QUARTO_PROJECT_DIR", "../.."), "_setup.R"))
 Two measurements go in on the left and a probability comes out on the right. Move over the picture to change the [**inputs**]{.cp}, and follow the signal through the hidden layers to the [**output**]{.co}.
 :::
 
+::: {.module-introduction}
+## Introduction {.unnumbered}
+
+Suppose we want to predict whether a breast mass is malignant from measurements of cell nuclei. Logistic regression combines the measurements into a single score and turns that score into a probability. What would we gain by first calculating several scores, transforming each one and using the results as predictors in a second model?
+
+This is the idea behind a neural network with one hidden layer. We will follow one observation through a network and see how the prediction error guides changes to the weights during training. We will then consider what changes when the inputs are images, signals or text, and how to evaluate a model that has already been trained on other data.
+:::
+
 ::::: {.week-plan}
 
 :::: {.plan-objectives}

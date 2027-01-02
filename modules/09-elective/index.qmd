@@ -22,6 +22,14 @@ format:
 source(file.path(Sys.getenv("QUARTO_PROJECT_DIR", "../.."), "_setup.R"))
 ```
 
+::: {.module-introduction}
+## Introduction {.unnumbered}
+
+Suppose a paper reports that a new method predicts an outcome more accurately than the model you usually fit. Would it improve predictions for the people in your study? The answer may depend on the measurements available, the size of your sample and which errors matter most.
+
+In this elective you will choose a method, explain how it works and compare it with one you already know. Start with a question you can answer using a single dataset. A close result can be informative too, especially if one method is easier to explain or requires fewer measurements.
+:::
+
 ::::: {.week-plan}
 
 :::: {.plan-objectives}

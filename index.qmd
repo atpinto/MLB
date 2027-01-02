@@ -27,6 +27,8 @@ Notes, R code, lecture videos and exercises for the unit. Each dot is a patient.
 
 Welcome to Machine Learning for Biostatistics. The unit covers the main methods of statistical learning, from linear regression to neural networks, with examples from health research.
 
+The notes are developed by [Armando Teixeira-Pinto](https://profiles.sydney.edu.au/armando.teixeira-pinto) and [Andrew Grant](https://profiles.sydney.edu.au/andrew.grant1), University of Sydney.
+
 All the code is in R. Most analyses are shown in two frameworks, **caret** and **tidymodels**: pick one at the top of any page and every example follows your choice. The pages are written in Quarto Markdown, and the [source files are on GitHub](https://github.com/atpinto/MLB).
 
 Please let us know of any typos or bugs so we can update the notes.

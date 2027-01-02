@@ -12,6 +12,7 @@ project:
   resources:
     - "/images/*"
     - "/design/*"                    # style sheet and scripts of the design
+    - "/editor/*"                    # the lecturer editor
 
 website:
   title: "Machine Learning for Biostatistics"
@@ -167,7 +168,7 @@ website:
             href: modules/08-neural-networks/solutions.qmd
   page-footer:
     left: |
-      <span class="mlb-credits">Machine Learning for Biostatistics · <a href="https://profiles.sydney.edu.au/armando.teixeira-pinto">Teixeira-Pinto A</a></span>
+      <span class="mlb-credits">Machine Learning for Biostatistics · <a href="https://profiles.sydney.edu.au/armando.teixeira-pinto">Teixeira-Pinto A</a>, <a href="https://profiles.sydney.edu.au/andrew.grant1">Grant A</a></span>
 
 # Solutions pages carry `draft: true` until released.
 # With draft-mode: gone they are left out of the built site entirely.

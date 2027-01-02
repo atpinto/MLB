@@ -8,8 +8,9 @@
 //
 // It reads the pages in _site/ and writes the finished site to docs/. After a
 // render of one page it redoes only the module that page belongs to.
-import {copyFileSync,existsSync,mkdirSync,readFileSync,readdirSync,rmSync,rmdirSync,statSync,utimesSync,writeFileSync} from 'node:fs'
-import {dirname,join} from 'node:path'
+import {copyFileSync,existsSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,rmSync,rmdirSync,statSync,utimesSync,writeFileSync} from 'node:fs'
+import {delimiter,dirname,join} from 'node:path'
+import {tmpdir} from 'node:os'
 import {fileURLToPath} from 'node:url'
 import process from 'node:process'
 import {decode,escAll,parse} from './html.js'
@@ -29,7 +30,38 @@ const files=(dir,at='')=>readdirSync(join(dir,at),{withFileTypes:true}).flatMap(
 /** JSON with a space after , and : */
 const json=v=>Array.isArray(v)?'['+v.map(json).join(', ')+']':v&&typeof v==='object'?'{'+Object.entries(v).map(([k,x])=>JSON.stringify(k)+': '+json(x)).join(', ')+'}':JSON.stringify(v)
 
-const rawPage=rel=>read(join(RAW,rel))
+// ---- the lecturer editor (see mlb-editor/README.md) ------------------------------------
+// mlb-editor/mlb.mjs tags the passages that can be edited; the tags go through the layout
+// with the text. Without the mlb-editor folder the pages are built without the editor.
+let marked=null
+async function markPassages(){
+  const tool=new URL('../mlb-editor/mlb.mjs',import.meta.url)
+  if(!existsSync(tool)){console.log('  No mlb-editor folder, so no lecturer editor on the pages.');return}
+  const bin=process.env.QUARTO_BIN_PATH                      // Quarto comes with pandoc
+  if(bin){
+    const tools=join(bin,'tools'),dirs=existsSync(tools)?[tools,...readdirSync(tools,{withFileTypes:true}).filter(e=>e.isDirectory()).map(e=>join(tools,e.name))]:[]
+    process.env.PATH=[process.env.PATH||'',...dirs].join(delimiter)
+  }
+  const {mark}=await import(tool.href),out=mkdtempSync(join(tmpdir(),'mlb-marked-'))
+  const [pages,n]=mark(PROJECT,RAW,out)
+  console.log(`  lecturer editor: ${n} passages on ${pages} pages`)
+  marked=out
+}
+/** a page as Quarto made it, with the editor's tags if there are any */
+function rawPage(rel){const f=marked&&join(marked,rel);return read(f&&existsSync(f)?f:join(RAW,rel))}
+/** keeps the passages that are on the finished page and adds the editor's data */
+function attachEditor(page,rel,root){
+  const f=marked&&join(marked,rel.replace(/html$/,'json'))
+  if(!f||!existsSync(f))return page.replace(/<span data-rm-edit="\d+">/g,'<span>')
+  const data=JSON.parse(read(f)),tag=/data-rm-edit="(\d+)"/g
+  const shown=[...new Set([...page.matchAll(tag)].map(m=>Number(m[1])))].sort((a,b)=>a-b)   // in the order of the source
+  const place=new Map(shown.map((i,k)=>[i,k]))
+  data.blocks=shown.map((i,k)=>({...data.blocks[i],i:k}))
+  page=page.replace(tag,(_,i)=>`data-rm-edit="${place.get(Number(i))}"`)
+    .replace('</footer>',' <a class="btn nx mlb-lecturer" href="#edit">Lecturer editor</a></footer>')
+  const at=page.lastIndexOf('</body>')
+  return page.slice(0,at)+'<script id="mlb-data" type="application/json">'+json(data).replaceAll('<','\\u003c')+`</script><script src="${root}editor/editor.js"></script>\n`+page.slice(at)
+}
 
 // ---- the site's structure, from the sidebar in _quarto.yml -----------------------------
 const SHORT=JSON.parse(read(join(HERE,'short-names.json')))
@@ -160,7 +192,7 @@ function buildModule(m,foot){
   for(const {page,title,body,data} of done){
     const main=body.replace(/<a class="quarto-xref"[^>]*href="#([\w-]+)"[^>]*>[\s\S]*?<\/a>/g,(all,id)=>{
       const f=M.figures.get(id);return f?`<a class="quarto-xref" href="#${id}">${f[0]} ${m.n?m.n+'.':''}${f[1]}</a>`:all})
-    write(join(OUT,folder,page+'.html'),shell({title:title+' | MLB',main,root:'../../',module:m,page,nav:nav(page),css:M.css,data,foot}))
+    write(join(OUT,folder,page+'.html'),attachEditor(shell({title:title+' | MLB',main,root:'../../',module:m,page,nav:nav(page),css:M.css,data,foot}),folder+page+'.html','../../'))
   }
   console.log(`  ${m.dir}: ${done.length} pages, ${M.figureCount} figures, ${M.questions} quick-check questions`)
 }
@@ -173,7 +205,7 @@ function buildHome(foot){
     return `<a href="${a.get('href')}"><canvas data-n="${n.trimmed()}" aria-hidden="true"></canvas><strong>${n.trimmed()}. ${a.inner}</strong><span>${about.inner}</span></a>`}).join('')
   main.first('#modules > table').remove()
   const text=main.select('section.level2').filter(s=>s.get('id')!=='modules').map(s=>`<div>${M.tables(s).inner}</div>`).join('')
-  write(join(OUT,'index.html'),shell({title:'Machine Learning for Biostatistics',main:`<header class="hero pad"><div class="top"><h1>Machine Learning for Biostatistics</h1><div>${lead}</div></div><canvas id="hero" role="img" aria-label="Patients in two groups and the boundary that a nearest neighbours classifier draws between them"></canvas><div class="btns under"><div class="read-out" id="heroo" aria-live="polite"></div></div></header><div class="weeks pad">${weeks}</div><div class="pad about row r3">${text}</div>`,root:'',foot}))
+  write(join(OUT,'index.html'),attachEditor(shell({title:'Machine Learning for Biostatistics',main:`<header class="hero pad"><div class="top"><h1>Machine Learning for Biostatistics</h1><div>${lead}</div></div><canvas id="hero" role="img" aria-label="Patients in two groups and the boundary that a nearest neighbours classifier draws between them"></canvas><div class="btns under"><div class="read-out" id="heroo" aria-live="polite"></div></div></header><div class="weeks pad">${weeks}</div><div class="pad about row r3">${text}</div>`,root:'',foot}),'index.html',''))
 }
 
 // ---- everything else: figures, PDFs, videos, scripts, stand-alone pages ----------------
@@ -203,10 +235,11 @@ const home=join(OUT,'index.html')
 const design=[...readdirSync(HERE).map(f=>join(HERE,f)),join(PROJECT,'_quarto.yml')].some(f=>!existsSync(home)||changed(f)>changed(home))
 const fresh=[...pages].filter(f=>process.argv.includes('--all')||design||!existsSync(join(OUT,f))||changed(join(RAW,f))>changed(join(OUT,f)))
 console.log('Laying out the pages in docs')
-{
+try{
+  await markPassages()
   const foot=parse(read(join(RAW,'index.html'))).first('.mlb-credits')?.inner??'Machine Learning for Biostatistics'
   if(fresh.includes('index.html'))buildHome(foot)
   for(const m of MODULES)if(fresh.some(f=>f.startsWith(`modules/${m.dir}/`)))buildModule(m,foot)
-}
+}finally{if(marked)rmSync(marked,{recursive:true,force:true})}
 const left=[...pages].filter(f=>!existsSync(join(OUT,f))).sort()
 if(left.length)console.log('  not in the menu of _quarto.yml, so not in the site:',left.join(' '))

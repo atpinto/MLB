@@ -575,7 +575,7 @@
     "href": "index.html#about",
     "title": "Machine Learning for Biostatistics",
     "section": "About this site",
-    "text": "About this site\nWelcome to Machine Learning for Biostatistics. The unit covers the main methods of statistical learning, from linear regression to neural networks, with examples from health research.\nAll the code is in R. Most analyses are shown in two frameworks, caret and tidymodels: pick one at the top of any page and every example follows your choice. The pages are written in Quarto Markdown, and the source files are on GitHub.\nPlease let us know of any typos or bugs so we can update the notes.",
+    "text": "About this site\nWelcome to Machine Learning for Biostatistics. The unit covers the main methods of statistical learning, from linear regression to neural networks, with examples from health research.\nThe notes are developed by Armando Teixeira-Pinto and Andrew Grant, University of Sydney.\nAll the code is in R. Most analyses are shown in two frameworks, caret and tidymodels: pick one at the top of any page and every example follows your choice. The pages are written in Quarto Markdown, and the source files are on GitHub.\nPlease let us know of any typos or bugs so we can update the notes.",
     "crumbs": [
       "Unit home"
     ]

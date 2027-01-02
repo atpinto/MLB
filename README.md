@@ -4,6 +4,8 @@ The website of the unit: notes, R code, lecture videos and exercises, in nine mo
 
 **Website:** https://atpinto.github.io/MLB/
 
+**Developed by** [Armando Teixeira-Pinto](https://profiles.sydney.edu.au/armando.teixeira-pinto) and [Andrew Grant](https://profiles.sydney.edu.au/andrew.grant1), University of Sydney.
+
 It uses the same design as [RM1](https://github.com/atpinto/RM1). Quarto runs the R code and makes plain pages in `_site/`. Then `_design/redesign.js` lays them out in `docs/`, which GitHub Pages serves.
 
 ## Where things are
@@ -17,10 +19,17 @@ It uses the same design as [RM1](https://github.com/atpinto/RM1). Quarto runs th
 | `_setup.R` | Loaded by every page: dataset links, quick-check questions, figure style |
 | `_run-me.R` | Turns chunks into live code |
 | `_design/`, `design/` | The layout, and the interactive pictures (`design/widgets.js`) |
+| `editor/`, `mlb-editor/` | The lecturer editor: change the text of the site in the browser. See [how to use it](mlb-editor/README.md) |
 | `_pdf/` | The layout of the printable notes |
 | `_freeze/` | Saved results of the R code, so that slow code is not run each time |
 
-## Change something
+## Change the text in the browser
+
+Choose **Lecturer editor** at the bottom of any page of the website. You need write access to this repository. See [the instructions](mlb-editor/README.md).
+
+## Change something on your computer
+
+Run `git pull` first, to get changes made with the lecturer editor.
 
 1. Edit the `_section.qmd` file.
 2. Render the module: `quarto render modules/03-resampling`. This runs all its R code again and saves the results in `_freeze/`. `quarto render`, for the whole site, uses the saved results and takes about a minute. It does not notice a change in a file whose name starts with `_`, so render the module first.

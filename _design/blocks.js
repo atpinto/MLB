@@ -252,8 +252,9 @@ export class Module{
     this.tables(b)
     const body=this.items(b).map(([,h])=>h).join(''),folded=String(e).includes('callout-collapse')
     if(e.has('callout-warning')){
-      const keep=/^([A-Z]{2}|R |TabPFN|<)/.test(title)
-      return ['B',`<div class="warn"><b>${title.trim()==='Warning'?'Watch out':'Watch out: '+(keep?title:title[0].toLowerCase()+title.slice(1))}</b>${body}</div>`]
+      const tag=title.match(/^\s*(<span data-rm-edit[^>]*>)?/)[0],words=title.slice(tag.length)   // the lecturer editor's tag stays in front
+      const keep=/^([A-Z]{2}|R |TabPFN|<)/.test(words)
+      return ['B',`<div class="warn"><b>${words.trim()==='Warning'?'Watch out':'Watch out: '+tag+(keep?words:words[0].toLowerCase()+words.slice(1))}</b>${body}</div>`]
     }
     if(title.toLowerCase().includes('key concepts'))return ['W',`<div class="keys"><h3>${title}</h3>${body}</div>`]
     if(folded)return ['B',`<details class="deep"><summary>${title}</summary><div>${body}</div></details>`]

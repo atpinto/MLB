@@ -208,7 +208,7 @@ export function revise(b,value,source,html){
   if(typeof value!=='string'||JSON.stringify(code(value))!==JSON.stringify(code(b.value))||value.replace(/\x60[^\x60\n]+\x60/g,'').includes('\x60'))throw Error('Keep existing inline code unchanged.')
 
   if(typeof value!=='string'||/RM(LOCK|UNDER|START|END)/.test(value)||!value.trim()||value.trim()!==value||value.length>5000||/[\x00-\x09\x0b-\x1f]/.test(value)||/\{\{<|<\/?[a-zA-Z!]|!\[|\{[.#=]|\\(?:href|url|html|include|input|write|def|newcommand)/i.test(value.replaceAll('{.underline}','')))throw Error('Use plain text, Markdown emphasis, links or LaTeX. Keep code and HTML out of the text.')
-  if(b.mode!=='equation'&&(/\n|^(?:#{1,6}\s|:::|---|\d+\.\s|[-+*]\s)/.test(value)||(value.replace(/\x60[^\x60]+\x60/g,'').match(/\$/g)||[]).length%2))throw Error('Use one paragraph and pair the dollar signs around each equation.')
+  if(b.mode!=='equation'&&(/\n/.test(value)||b.kind!=='Table cell'&&/^(?:#{1,6}\s|:::|---|\d+\.\s|[-+*]\s)/.test(value)||(value.replace(/\x60[^\x60]+\x60/g,'').match(/\$/g)||[]).length%2))throw Error('Use one paragraph and pair the dollar signs around each equation.')
   if(b.mode==='equation'&&/\$|\n\s*\n/.test(value))throw Error('Enter only the LaTeX inside the display equation.')
   if(b.kind==='Table cell'&&value.includes('|'))throw Error('Keep table separators outside the cell.')
   if(b.mode==='literal'&&/[<>]|\*|\]\(/.test(value))throw Error('Use plain text and inline equations in this diagram caption.')

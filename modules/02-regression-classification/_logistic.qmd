@@ -68,7 +68,8 @@ round(exp(coef(model2)), 3)                            # odds ratios
 
 p <- predict(model2, type = "response")                # predicted probabilities
 summary(p)
-table(predicted = ifelse(p > 0.5, "SBI", "no SBI"), observed = sbi$sbi != "NotApplicable")
+table(predicted = factor(p > 0.5, labels = c("no SBI", "SBI")),
+      observed = sbi$sbi != "NotApplicable")
 ```
 
 Look at the table. The model finds few of the infected children (the column `TRUE`), because few children have a probability above 0.5. Nothing is wrong with the model. The cut-off of 0.5 treats a missed infection as no worse than an unnecessary test, which is not how a paediatrician sees it. The next section is about this choice.

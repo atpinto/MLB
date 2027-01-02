@@ -72,9 +72,9 @@ fit &lt;- train(chd ~ ., data = heart, method = &quot;rpart&quot;, metric = &quo
              trControl = trainControl(method = &quot;repeatedcv&quot;, number = 10, repeats = 5,
                                       classProbs = TRUE, summaryFunction = twoClassSummary))
 fit$results[, c(&quot;cp&quot;, &quot;ROC&quot;, &quot;Sens&quot;, &quot;Spec&quot;)]</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again. The first run downloads R and the packages, which can take a minute or two.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0">     cp    ROC   Sens   Spec
-1 0.002 0.6957 0.5038 0.7543
-2 0.005 0.6936 0.4863 0.7669
-3 0.010 0.6922 0.4662 0.7969
+1 0.002 0.6967 0.5012 0.7537
+2 0.005 0.6941 0.4863 0.7669
+3 0.010 0.6939 0.4662 0.7989
 4 0.020 0.6785 0.4412 0.8417
 5 0.030 0.6618 0.4662 0.8423
 6 0.050 0.6626 0.4300 0.8523
@@ -92,8 +92,8 @@ collect_metrics(res) |&gt; select(cost_complexity, .metric, mean) |&gt;
   pivot_wider(names_from = .metric, values_from = mean)</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again. The first run downloads R and the packages, which can take a minute or two.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0"># A tibble: 7 × 4
   cost_complexity roc_auc  sens  spec
             &lt;dbl&gt;   &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt;
-1           0.002   0.697 0.492 0.750
-2           0.005   0.697 0.485 0.763
+1           0.002   0.698 0.491 0.751
+2           0.005   0.697 0.484 0.764
 3           0.01    0.707 0.491 0.795
 4           0.02    0.697 0.482 0.851
 5           0.03    0.674 0.484 0.855

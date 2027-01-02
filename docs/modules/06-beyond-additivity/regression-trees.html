@@ -39,7 +39,7 @@ z  &lt;- matrix(predict(tree, expand.grid(abdom = ga, wrist = gw)), 300)
 pal &lt;- colorRampPalette(c("#dbe7ec", "#f6efe0", "#eba77d"))(50)
 image(ga, gw, z, col = pal, useRaster = TRUE, xlab = "Abdomen (cm)", ylab = "Wrist (cm)")
 contour(ga, gw, matrix(as.integer(factor(z)), 300), levels = seq_along(unique(c(z))) + 0.5, drawlabels = FALSE, add = TRUE, lwd = 1.5)
-points(fat$abdom, fat$wrist, pch = 16, cex = 0.5, col = "#00000066")</pre></details></figure></div></div><div class="row"><div class="tx"><p><span data-rm-edit="13">Each split uses one predictor and one cut-point, so the boxes always have horizontal and vertical sides. The wrist only matters in some of the boxes: that is an interaction, and the tree found it alone.</span></p></div></div><div class="row rt"><div class="tx stackd0"><h3 id="how-big-should-the-tree-be"><span data-rm-edit="14">How big should the tree be?</span></h3><p><span data-rm-edit="15">If we let the tree grow until each leaf has a handful of people, it learns the noise. A very small tree misses the pattern. The usual strategy is to grow a large tree and then <strong>prune</strong> it. Cost complexity pruning looks for the subtree that minimises</span></p><p><span data-rm-edit="16"><span class="math display">\[\text{RSS} + \alpha\,|T|,\]</span></span></p><p><span data-rm-edit="17">where <span class="math inline">\(|T|\)</span> is the number of leaves. Once more: fit plus a penalty. With <span class="math inline">\(\alpha = 0\)</span> we keep the whole tree, and as <span class="math inline">\(\alpha\)</span> grows the tree gets smaller. We choose <span class="math inline">\(\alpha\)</span> by cross-validation. In <code>rpart</code> it is called <code>cp</code>, and it is measured as a proportion of the RSS of a tree with no splits.</span></p></div><div class="stackd"><div class="live"><div class="ex runme"><div class="code"><header><span>R</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="11" aria-label="R code: live example">library(rpart)
+points(fat$abdom, fat$wrist, pch = 16, cex = 0.5, col = "#00000066")</pre></details></figure></div></div><div class="row"><div class="tx"><p><span data-rm-edit="13">Each split uses one predictor and one cut-point, so the boxes always have horizontal and vertical sides. The wrist only matters in some of the boxes: that is an interaction, and the tree found it alone.</span></p></div></div><div class="row rt"><div class="tx stackd0"><h3 id="how-big-should-the-tree-be"><span data-rm-edit="14">How big should the tree be?</span></h3><p><span data-rm-edit="15">If we let the tree grow until each leaf has a handful of people, it learns the noise. A very small tree misses the pattern. The usual strategy is to grow a large tree and then <strong>prune</strong> it. Cost complexity pruning looks for the subtree that minimises</span></p><p><span data-rm-edit="16"><span class="math display">\[\text{RSS} + \alpha\,|T|,\]</span></span></p><p><span data-rm-edit="17">where <span class="math inline">\(|T|\)</span> is the number of leaves. Once more: fit plus a penalty. With <span class="math inline">\(\alpha = 0\)</span> we keep the whole tree, and as <span class="math inline">\(\alpha\)</span> grows the tree gets smaller. We choose <span class="math inline">\(\alpha\)</span> by cross-validation. In <code>rpart</code> it is called <code>cp</code>, and it is measured as a proportion of the RSS of a tree with no splits.</span></p></div><div class="stackd"><div class="live"><div class="ex runme"><div class="code"><header><span>R</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="14" aria-label="R code: live example">library(rpart)
 fat &lt;- fat[, !(names(fat) %in% c(&quot;id&quot;, &quot;siri&quot;, &quot;density&quot;, &quot;free&quot;))]
 set.seed(1974)
 big &lt;- rpart(brozek ~ ., data = fat, control = rpart.control(cp = 0.001, minsplit = 10))
@@ -49,12 +49,12 @@ tab  &lt;- big$cptable
 best &lt;- which.min(tab[, &quot;xerror&quot;])
 lim  &lt;- tab[best, &quot;xerror&quot;] + tab[best, &quot;xstd&quot;]   # one standard error above the minimum
 pick &lt;- which(tab[, &quot;xerror&quot;] &lt;= lim)[1]          # the smallest tree below that limit
-tab[c(pick, best), ] |&gt; round(4)</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><div class="wh"><img alt="" height="990" loading="lazy" src="regression-trees_files/figure-html/tree-prune-1.png" width="1540"/></div><pre tabindex="0">      CP nsplit rel error xerror   xstd
+tab[c(pick, best), ] |&gt; round(4)
+
+small &lt;- rpart::prune(big, cp = tab[pick, &quot;CP&quot;])
+small</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><div class="wh"><img alt="" height="990" loading="lazy" src="regression-trees_files/figure-html/tree-prune-1.png" width="1540"/></div><pre tabindex="0">      CP nsplit rel error xerror   xstd
 4 0.0251      3    0.3357 0.4161 0.0348
 6 0.0121      5    0.2872 0.3965 0.0353
-
-small &lt;- rpart::prune(big, cp = tab[pick, "CP"])
-small
 n= 252 
 
 node), split, n, deviance, yval
@@ -66,12 +66,16 @@ node), split, n, deviance, yval
     5) abdom&gt;=85.45 66  1472.0 17.08 *
   3) abdom&gt;=91.9 120  3752.0 24.58  
     6) abdom&lt; 103 81  1497.0 22.30 *
-    7) abdom&gt;=103 39   953.3 29.33 *</pre></div><template class="su">fat &lt;- read.csv(&quot;https://raw.githubusercontent.com/atpinto/MLB/main/data/fat.csv&quot;)</template></div></div></div></div><div class="row"><div class="tx"><p><span data-rm-edit="18">In the table, <code>rel error</code> is the training error and <code>xerror</code> the cross-validated error, both relative to a model that predicts the mean for everyone.</span></p></div></div><div class="row blk"><h3 id="with-a-framework"><span data-rm-edit="19">With a framework</span></h3><div class="stackd"><div class="live"><div class="ex runme" data-l="caret"><div class="code"><header><span>caret</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="6" aria-label="R code: live example">library(caret)
+    7) abdom&gt;=103 39   953.3 29.33 *</pre></div><template class="su">fat &lt;- read.csv(&quot;https://raw.githubusercontent.com/atpinto/MLB/main/data/fat.csv&quot;)</template></div></div></div></div><div class="row"><div class="tx"><p><span data-rm-edit="18">In the table, <code>rel error</code> is the training error and <code>xerror</code> the cross-validated error, both relative to a model that predicts the mean for everyone.</span></p></div></div><div class="row blk"><h3 id="with-a-framework"><span data-rm-edit="19">With a framework</span></h3><div class="stackd"><div class="live"><div class="ex runme" data-l="caret"><div class="code"><header><span>caret</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="10" aria-label="R code: live example">library(caret)
 set.seed(1974)
 fit &lt;- train(brozek ~ ., data = fat, method = &quot;rpart&quot;,
              tuneGrid  = data.frame(cp = c(0.001, 0.003, 0.01, 0.02, 0.03, 0.05, 0.1)),
              trControl = trainControl(method = &quot;repeatedcv&quot;, number = 10, repeats = 5))
-fit$results[, c(&quot;cp&quot;, &quot;RMSE&quot;, &quot;Rsquared&quot;)]</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again. The first run downloads R and the packages, which can take a minute or two.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0">     cp  RMSE Rsquared
+fit$results[, c(&quot;cp&quot;, &quot;RMSE&quot;, &quot;Rsquared&quot;)]
+
+set.seed(1974)                                     # linear regression in the same folds
+train(brozek ~ ., data = fat, method = &quot;lm&quot;,
+      trControl = trainControl(method = &quot;repeatedcv&quot;, number = 10, repeats = 5))$results$RMSE</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again. The first run downloads R and the packages, which can take a minute or two.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0">     cp  RMSE Rsquared
 1 0.001 5.068   0.5930
 2 0.003 5.058   0.5943
 3 0.010 4.839   0.6174
@@ -79,12 +83,8 @@ fit$results[, c(&quot;cp&quot;, &quot;RMSE&quot;, &quot;Rsquared&quot;)]</textar
 5 0.030 4.765   0.6285
 6 0.050 4.765   0.6275
 7 0.100 5.609   0.4838
-
-set.seed(1974)                                    <i> # linear regression in the same folds</i>
-train(brozek ~ ., data = fat, method = "lm",
-      trControl = trainControl(method = "repeatedcv", number = 10, repeats = 5))$results$RMSE
 [1] 4.218</pre></div><template class="su">fat &lt;- read.csv(&quot;https://raw.githubusercontent.com/atpinto/MLB/main/data/fat.csv&quot;)
-fat &lt;- fat[, !(names(fat) %in% c(&quot;id&quot;, &quot;siri&quot;, &quot;density&quot;, &quot;free&quot;))]</template></div><div class="ex runme" data-l="tidymodels" hidden><div class="code"><header><span>tidymodels</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="9" aria-label="R code: live example">library(tidymodels)
+fat &lt;- fat[, !(names(fat) %in% c(&quot;id&quot;, &quot;siri&quot;, &quot;density&quot;, &quot;free&quot;))]</template></div><div class="ex runme" data-l="tidymodels" hidden><div class="code"><header><span>tidymodels</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="14" aria-label="R code: live example">library(tidymodels)
 set.seed(1974)
 folds &lt;- vfold_cv(fat, v = 10, repeats = 5)
 tree_spec &lt;- decision_tree(cost_complexity = tune()) |&gt;
@@ -92,7 +92,12 @@ tree_spec &lt;- decision_tree(cost_complexity = tune()) |&gt;
 res &lt;- workflow(brozek ~ ., tree_spec) |&gt;
   tune_grid(folds, metrics = metric_set(rmse),
             grid = tibble(cost_complexity = c(0.001, 0.003, 0.01, 0.02, 0.03, 0.05, 0.1)))
-collect_metrics(res) |&gt; select(cost_complexity, mean, std_err)</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again. The first run downloads R and the packages, which can take a minute or two.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0"># A tibble: 7 × 3
+collect_metrics(res) |&gt; select(cost_complexity, mean, std_err)
+
+# linear regression in the same folds
+workflow(brozek ~ ., linear_reg()) |&gt;
+  fit_resamples(folds, metrics = metric_set(rmse)) |&gt;
+  collect_metrics() |&gt; select(mean, std_err)</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again. The first run downloads R and the packages, which can take a minute or two.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0"># A tibble: 7 × 3
   cost_complexity  mean std_err
             &lt;dbl&gt; &lt;dbl&gt;   &lt;dbl&gt;
 1           0.001  5.11  0.0749
@@ -102,11 +107,6 @@ collect_metrics(res) |&gt; select(cost_complexity, mean, std_err)</textarea></di
 5           0.03   4.90  0.0864
 6           0.05   4.89  0.0934
 7           0.1    5.72  0.102
-
-<i># linear regression in the same folds</i>
-workflow(brozek ~ ., linear_reg()) |&gt;
-  fit_resamples(folds, metrics = metric_set(rmse)) |&gt;
-  collect_metrics() |&gt; select(mean, std_err)
 # A tibble: 1 × 2
    mean std_err
   &lt;dbl&gt;   &lt;dbl&gt;

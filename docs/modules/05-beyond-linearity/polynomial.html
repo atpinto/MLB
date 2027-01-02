@@ -17,18 +17,18 @@ cur &lt;- do.call(rbind, lapply(c(1, 4, 15), function(d)
 ggplot(tri, aes(age, logthick)) + geom_point(colour = "grey70", size = 0.8) +
   geom_line(data = cur, aes(y = y, colour = degree), linewidth = 1) +
   scale_colour_manual(values = c(mlb_green, mlb_blue, mlb_orange)) +
-  labs(x = "Age (years)", y = "log(triceps skinfold)", colour = "Degree")</pre></details></figure></div></div><div class="row rt"><div class="tx stackd0"><div class="noteb"><b><span data-rm-edit="8">What does <code>poly()</code> do?</span></b><p><span data-rm-edit="9"><code>poly(age, 4)</code> creates four <em>orthogonal</em> polynomials: combinations of age, age², age³ and age⁴ that are not correlated with each other. The fitted curve is the same as with the raw powers, and the calculations are more stable. The coefficients are hard to interpret, and so are those of the raw powers. <strong>Look at the curve, not at the coefficients.</strong></span></p></div><div class="say"><b>How to say it</b><p><b>Write</b><span><span data-rm-cut="Write:" data-rm-edit="10">The relationship between age and skinfold was modelled with a polynomial of degree 4 and is shown in the figure.</span></span></p><p class=no><b>Not</b><span><span data-rm-cut="Not:" data-rm-edit="11">The logarithm of the skinfold falls by 0.24 for each unit of age².</span></span></p></div></div><div class="stackd"><div class="live"><div class="ex runme"><div class="code"><header><span>R</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="3" aria-label="R code: live example">tri  &lt;- read.csv(&quot;https://raw.githubusercontent.com/atpinto/MLB/main/data/triceps.csv&quot;)
+  labs(x = "Age (years)", y = "log(triceps skinfold)", colour = "Degree")</pre></details></figure></div></div><div class="row rt"><div class="tx stackd0"><div class="noteb"><b><span data-rm-edit="8">What does <code>poly()</code> do?</span></b><p><span data-rm-edit="9"><code>poly(age, 4)</code> creates four <em>orthogonal</em> polynomials: combinations of age, age², age³ and age⁴ that are not correlated with each other. The fitted curve is the same as with the raw powers, and the calculations are more stable. The coefficients are hard to interpret, and so are those of the raw powers. <strong>Look at the curve, not at the coefficients.</strong></span></p></div><div class="say"><b>How to say it</b><p><b>Write</b><span><span data-rm-cut="Write:" data-rm-edit="10">The relationship between age and skinfold was modelled with a polynomial of degree 4 and is shown in the figure.</span></span></p><p class=no><b>Not</b><span><span data-rm-cut="Not:" data-rm-edit="11">The logarithm of the skinfold falls by 0.24 for each unit of age².</span></span></p></div></div><div class="stackd"><div class="live"><div class="ex runme"><div class="code"><header><span>R</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="7" aria-label="R code: live example">tri  &lt;- read.csv(&quot;https://raw.githubusercontent.com/atpinto/MLB/main/data/triceps.csv&quot;)
 fit4 &lt;- lm(logthick ~ poly(age, 4), data = tri)
-summary(fit4)$coefficients |&gt; round(3)</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0">              Estimate Std. Error t value Pr(&gt;|t|)
+summary(fit4)$coefficients |&gt; round(3)
+
+# test each model against the previous one
+fits &lt;- lapply(1:6, function(d) lm(logthick ~ poly(age, d), data = tri))
+do.call(anova, fits)</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0">              Estimate Std. Error t value Pr(&gt;|t|)
 (Intercept)      2.172      0.011 202.298     0.00
 poly(age, 4)1    7.382      0.321  23.017     0.00
 poly(age, 4)2   -0.242      0.321  -0.755     0.45
 poly(age, 4)3   -3.313      0.321 -10.329     0.00
 poly(age, 4)4    2.560      0.321   7.983     0.00
-
-<i># test each model against the previous one</i>
-fits &lt;- lapply(1:6, function(d) lm(logthick ~ poly(age, d), data = tri))
-do.call(anova, fits)
 Analysis of Variance Table
 
 Model 1: logthick ~ poly(age, d)
@@ -45,7 +45,7 @@ Model 6: logthick ~ poly(age, d)
 5    886  91.2  1      0.03   0.27  0.6049    
 6    885  90.4  1      0.78   7.67  0.0057 ** 
 ---
-Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1</pre></div><template class="su"></template></div></div></div></div><div class="row blk"><h3 id="choosing-the-degree"><span data-rm-edit="12">Choosing the degree</span></h3><div class="stackd"><div class="live"><div class="ex runme" data-l="caret"><div class="code"><header><span>caret</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="9" aria-label="R code: live example">library(caret)
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1</pre></div><template class="su"></template></div></div></div></div><div class="row blk"><h3 id="choosing-the-degree"><span data-rm-edit="12">Choosing the degree</span></h3><div class="stackd"><div class="live"><div class="ex runme" data-l="caret"><div class="code"><header><span>caret</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="11" aria-label="R code: live example">library(caret)
 cv_degree &lt;- function(d) {
   set.seed(1974)                                        # the same folds for each degree
   f &lt;- as.formula(paste0(&quot;logthick ~ poly(age, &quot;, d, &quot;)&quot;))
@@ -53,18 +53,20 @@ cv_degree &lt;- function(d) {
         trControl = trainControl(method = &quot;cv&quot;, number = 10))$results$RMSE
 }
 errors &lt;- sapply(1:12, cv_degree)
-round(errors, 4)</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again. The first run downloads R and the packages, which can take a minute or two.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0"> [1] 0.3498 0.3500 0.3326 0.3219 0.3226 0.3218 0.3152 0.3150 0.3152 0.3147
-[11] 0.3147 0.3149
+round(errors, 4)
 
-which.min(errors)
-[1] 10</pre></div><template class="su">tri &lt;- read.csv(&quot;https://raw.githubusercontent.com/atpinto/MLB/main/data/triceps.csv&quot;)</template></div><div class="ex runme" data-l="tidymodels" hidden><div class="code"><header><span>tidymodels</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="8" aria-label="R code: live example">library(tidymodels)
+which.min(errors)</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again. The first run downloads R and the packages, which can take a minute or two.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0"> [1] 0.3498 0.3500 0.3326 0.3219 0.3226 0.3218 0.3152 0.3150 0.3152 0.3147
+[11] 0.3147 0.3149
+[1] 10</pre></div><template class="su">tri &lt;- read.csv(&quot;https://raw.githubusercontent.com/atpinto/MLB/main/data/triceps.csv&quot;)</template></div><div class="ex runme" data-l="tidymodels" hidden><div class="code"><header><span>tidymodels</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="10" aria-label="R code: live example">library(tidymodels)
 set.seed(1974)
 folds &lt;- vfold_cv(tri, v = 10)
 wf &lt;- workflow(
   recipe(logthick ~ age, data = tri) |&gt; step_poly(age, degree = tune()),
   linear_reg())
 res &lt;- tune_grid(wf, folds, grid = tibble(degree = 1:12), metrics = metric_set(rmse))
-collect_metrics(res) |&gt; select(degree, mean, std_err)</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again. The first run downloads R and the packages, which can take a minute or two.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0"># A tibble: 12 × 3
+collect_metrics(res) |&gt; select(degree, mean, std_err)
+
+select_by_one_std_err(res, degree, metric = &quot;rmse&quot;)</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again. The first run downloads R and the packages, which can take a minute or two.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0"># A tibble: 12 × 3
    degree  mean std_err
     &lt;int&gt; &lt;dbl&gt;   &lt;dbl&gt;
  1      1 0.349 0.00964
@@ -79,8 +81,6 @@ collect_metrics(res) |&gt; select(degree, mean, std_err)</textarea></div><div cl
 10     10 0.316 0.00798
 11     11 0.317 0.00783
 12     12 0.317 0.00780
-
-select_by_one_std_err(res, degree, metric = "rmse")
 # A tibble: 1 × 2
   degree .config         
    &lt;int&gt; &lt;chr&gt;           

@@ -45,7 +45,7 @@ ggplot(d, aes(p, v, colour = m)) + geom_line(linewidth = 1) +
 before &lt;- gini(40 / 100)
 after  &lt;- 50/100 * gini(35 / 50) + 50/100 * gini(5 / 50)   # weighted by the size
 c(before = before, after = after, gain = before - after)</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0">before  after   gain 
-  0.48   0.30   0.18</pre></div><template class="su"></template></div></div></div></div><div class="row"><div class="tx"><p><span data-rm-edit="20">The tree tries all the predictors and cut-points, and takes the split with the largest gain.</span></p></div></div><div class="row blk"><h3 id="example-coronary-heart-disease"><span data-rm-edit="21">Example: coronary heart disease</span></h3><div class="stackd"><div class="live"><div class="ex runme"><div class="code"><header><span>R</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="9" aria-label="R code: live example">library(rpart)
+  0.48   0.30   0.18</pre></div><template class="su"></template></div></div></div></div><div class="row"><div class="tx"><p><span data-rm-edit="20">The tree tries all the predictors and cut-points, and takes the split with the largest gain.</span></p></div></div><div class="row blk"><h3 id="example-coronary-heart-disease"><span data-rm-edit="21">Example: coronary heart disease</span></h3><div class="stackd"><div class="live"><div class="ex runme"><div class="code"><header><span>R</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="12" aria-label="R code: live example">library(rpart)
 library(rpart.plot)
 heart &lt;- read.csv(&quot;https://raw.githubusercontent.com/atpinto/MLB/main/data/SA_heart.csv&quot;)
 heart &lt;- heart[, names(heart) != &quot;id&quot;]
@@ -53,7 +53,10 @@ heart$chd &lt;- factor(ifelse(heart$chd == 1, &quot;yes&quot;, &quot;no&quot;), 
 
 set.seed(1974)
 big  &lt;- rpart(chd ~ ., data = heart, control = rpart.control(cp = 0.005))
-round(big$cptable, 3)</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0">     CP nsplit rel error xerror  xstd
+round(big$cptable, 3)
+
+tree &lt;- rpart::prune(big, cp = 0.02)
+rpart.plot(tree, extra = 104, box.palette = &quot;OrBu&quot;, roundint = FALSE)</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0">     CP nsplit rel error xerror  xstd
 1 0.125      0     1.000  1.000 0.064
 2 0.100      1     0.875  1.019 0.064
 3 0.062      2     0.775  0.875 0.062
@@ -62,10 +65,7 @@ round(big$cptable, 3)</textarea></div><div class="btns"><button data-r="run" cla
 6 0.013      7     0.625  0.781 0.060
 7 0.009      8     0.613  0.812 0.060
 8 0.006     16     0.531  0.869 0.062
-9 0.005     19     0.513  0.919 0.063
-
-tree &lt;- rpart::prune(big, cp = 0.02)
-rpart.plot(tree, extra = 104, box.palette = "OrBu", roundint = FALSE)</pre><div class="wh"><img alt="" height="990" loading="lazy" src="classification-trees_files/figure-html/ctree-1.png" width="1540"/></div></div><template class="su"></template></div></div></div></div><div class="row r2 mid"><div class="tx stackd0"><p><span data-rm-edit="22">Each box shows the predicted category, the proportion in each category, and the percentage of all the men who are there. Follow the questions from the top. Notice that the questions after the first one are not the same on the two sides: that is an interaction.</span></p></div><div class="stackd"><div class="noteb"><b><span data-rm-edit="23">Two settings of <code>rpart()</code></span></b><p><span data-rm-edit="24"><code>parms = list(split = "information")</code> uses the entropy in place of the Gini index, and the trees are usually similar. <code>parms = list(loss = ...)</code> makes one kind of mistake more costly than the other, which is useful when missing a case is worse than a false alarm.</span></p></div></div></div><div class="row blk"><h3 id="with-a-framework"><span data-rm-edit="25">With a framework</span></h3><div class="stackd"><div class="live"><div class="ex runme" data-l="caret"><div class="code"><header><span>caret</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="7" aria-label="R code: live example">library(caret)
+9 0.005     19     0.513  0.919 0.063</pre><div class="wh"><img alt="" height="990" loading="lazy" src="classification-trees_files/figure-html/ctree-1.png" width="1540"/></div></div><template class="su"></template></div></div></div></div><div class="row r2 mid"><div class="tx stackd0"><p><span data-rm-edit="22">Each box shows the predicted category, the proportion in each category, and the percentage of all the men who are there. Follow the questions from the top. Notice that the questions after the first one are not the same on the two sides: that is an interaction.</span></p></div><div class="stackd"><div class="noteb"><b><span data-rm-edit="23">Two settings of <code>rpart()</code></span></b><p><span data-rm-edit="24"><code>parms = list(split = "information")</code> uses the entropy in place of the Gini index, and the trees are usually similar. <code>parms = list(loss = ...)</code> makes one kind of mistake more costly than the other, which is useful when missing a case is worse than a false alarm.</span></p></div></div></div><div class="row blk"><h3 id="with-a-framework"><span data-rm-edit="25">With a framework</span></h3><div class="stackd"><div class="live"><div class="ex runme" data-l="caret"><div class="code"><header><span>caret</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="7" aria-label="R code: live example">library(caret)
 set.seed(1974)
 fit &lt;- train(chd ~ ., data = heart, method = &quot;rpart&quot;, metric = &quot;ROC&quot;,
              tuneGrid  = data.frame(cp = c(0.002, 0.005, 0.01, 0.02, 0.03, 0.05, 0.1)),

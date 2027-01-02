@@ -17,17 +17,17 @@ cur &lt;- do.call(rbind, lapply(c(1, 20, 100), function(k) data.frame(grid, K = 
 cur$K &lt;- factor(cur$K, levels = unique(cur$K))
 ggplot(bmd, aes(age, bmd)) + geom_point(colour = mlb_blue, alpha = 0.4, size = 1.2) +
   geom_line(data = cur, colour = mlb_orange, linewidth = 0.9) + facet_wrap(~K) +
-  labs(x = "Age (years)", y = "BMD (g/cm²)")</pre></details></figure></div></div><div class="row rt"><div class="tx stackd0"><p><span data-rm-edit="7">A <strong>small K</strong> uses only the closest people, so the curve is flexible and changes a lot from sample to sample. A <strong>large K</strong> averages over many people, including some who are not very similar. Note that flexibility goes the other way from most methods in this unit: <em>small</em> K means <em>more</em> flexible.</span></p><p><span data-rm-edit="8">Here are the predictions at age 70, by hand for K = 20 and then with the <code>caret</code> function <code>knnreg()</code>.</span></p></div><div class="stackd"><div class="live"><div class="ex runme"><div class="code"><header><span>R</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="6" aria-label="R code: live example">library(caret)
+  labs(x = "Age (years)", y = "BMD (g/cm²)")</pre></details></figure></div></div><div class="row rt"><div class="tx stackd0"><p><span data-rm-edit="7">A <strong>small K</strong> uses only the closest people, so the curve is flexible and changes a lot from sample to sample. A <strong>large K</strong> averages over many people, including some who are not very similar. Note that flexibility goes the other way from most methods in this unit: <em>small</em> K means <em>more</em> flexible.</span></p><p><span data-rm-edit="8">Here are the predictions at age 70, by hand for K = 20 and then with the <code>caret</code> function <code>knnreg()</code>.</span></p></div><div class="stackd"><div class="live"><div class="ex runme"><div class="code"><header><span>R</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="10" aria-label="R code: live example">library(caret)
 bmd &lt;- read.csv(&quot;https://raw.githubusercontent.com/atpinto/MLB/main/data/bmd.csv&quot;)
 
 # by hand: the mean of the 20 people closest to age 70
 closest &lt;- order(abs(bmd$age - 70))[1:20]
-mean(bmd$bmd[closest])</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again. The first run downloads R and the packages, which can take a minute or two.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0">[1] 0.7627
+mean(bmd$bmd[closest])
 
-<i># the same with a function</i>
+# the same with a function
 model &lt;- knnreg(bmd ~ age, data = bmd, k = 20)
-predict(model, data.frame(age = 70))
-[1] 0.7627</pre></div><template class="su"></template></div></div></div></div><div class="row"><div class="tx"><h3 id="put-the-predictors-on-the-same-scale"><span data-rm-edit="9">Put the predictors on the same scale</span></h3><p><span data-rm-edit="10">Distance depends on units. If height is in centimetres and BMD in g/cm², a difference of 1 cm counts as much as a difference of 1 g/cm², which is enormous. The usual solution is to <strong>standardise</strong> each predictor (subtract the mean and divide by the standard deviation) before calculating distances. Both frameworks do it for you, if you ask. They learn the mean and standard deviation from the training data only.</span></p></div></div><div class="row rt"><div class="tx stackd0"><h3 id="choosing-k"><span data-rm-edit="11">Choosing K</span></h3><p><span data-rm-edit="12">We can’t choose K with the training error, because K = 1 always wins: the nearest neighbour of each person is that same person. We try several values of K and compare their cross-validated error.</span></p><div class="noteb"><b><span data-rm-edit="13">Weighted neighbours</span></b><p><span data-rm-edit="14">By default the <code>kknn</code> package behind tidymodels gives closer neighbours more weight. <code>weight_func = "rectangular"</code> gives all K neighbours the same weight, as in the formula above.</span></p></div></div><div class="stackd"><div class="live"><div class="ex runme" data-l="caret"><div class="code"><header><span>caret</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="9" aria-label="R code: live example">library(caret)
+predict(model, data.frame(age = 70))</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again. The first run downloads R and the packages, which can take a minute or two.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0">[1] 0.7627
+[1] 0.7627</pre></div><template class="su"></template></div></div></div></div><div class="row"><div class="tx"><h3 id="put-the-predictors-on-the-same-scale"><span data-rm-edit="9">Put the predictors on the same scale</span></h3><p><span data-rm-edit="10">Distance depends on units. If height is in centimetres and BMD in g/cm², a difference of 1 cm counts as much as a difference of 1 g/cm², which is enormous. The usual solution is to <strong>standardise</strong> each predictor (subtract the mean and divide by the standard deviation) before calculating distances. Both frameworks do it for you, if you ask. They learn the mean and standard deviation from the training data only.</span></p></div></div><div class="row rt"><div class="tx stackd0"><h3 id="choosing-k"><span data-rm-edit="11">Choosing K</span></h3><p><span data-rm-edit="12">We can’t choose K with the training error, because K = 1 always wins: the nearest neighbour of each person is that same person. We try several values of K and compare their cross-validated error.</span></p><div class="noteb"><b><span data-rm-edit="13">Weighted neighbours</span></b><p><span data-rm-edit="14">By default the <code>kknn</code> package behind tidymodels gives closer neighbours more weight. <code>weight_func = "rectangular"</code> gives all K neighbours the same weight, as in the formula above.</span></p></div></div><div class="stackd"><div class="live"><div class="ex runme" data-l="caret"><div class="code"><header><span>caret</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="11" aria-label="R code: live example">library(caret)
 bmd$bmi &lt;- bmd$weight_kg / (bmd$height_cm / 100)^2
 set.seed(1974)
 fit_knn &lt;- train(bmd ~ age + sex + bmi, data = bmd,
@@ -35,7 +35,9 @@ fit_knn &lt;- train(bmd ~ age + sex + bmi, data = bmd,
                  preProcess = c(&quot;center&quot;, &quot;scale&quot;),          # standardise
                  tuneGrid = data.frame(k = c(1, 5, 10, 15, 20, 30, 50, 80)),
                  trControl = trainControl(method = &quot;cv&quot;, number = 10))
-fit_knn$results[, c(&quot;k&quot;, &quot;RMSE&quot;, &quot;Rsquared&quot;)]</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again. The first run downloads R and the packages, which can take a minute or two.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0">   k   RMSE Rsquared
+fit_knn$results[, c(&quot;k&quot;, &quot;RMSE&quot;, &quot;Rsquared&quot;)]
+
+fit_knn$bestTune</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again. The first run downloads R and the packages, which can take a minute or two.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0">   k   RMSE Rsquared
 1  1 0.1672   0.2448
 2  5 0.1382   0.3571
 3 10 0.1333   0.3826
@@ -44,10 +46,8 @@ fit_knn$results[, c(&quot;k&quot;, &quot;RMSE&quot;, &quot;Rsquared&quot;)]</tex
 6 30 0.1387   0.3730
 7 50 0.1445   0.3236
 8 80 0.1490   0.3130
-
-fit_knn$bestTune
    k
-4 15</pre></div><template class="su">bmd &lt;- read.csv(&quot;https://raw.githubusercontent.com/atpinto/MLB/main/data/bmd.csv&quot;)</template></div><div class="ex runme" data-l="tidymodels" hidden><div class="code"><header><span>tidymodels</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="14" aria-label="R code: live example">library(tidymodels)
+4 15</pre></div><template class="su">bmd &lt;- read.csv(&quot;https://raw.githubusercontent.com/atpinto/MLB/main/data/bmd.csv&quot;)</template></div><div class="ex runme" data-l="tidymodels" hidden><div class="code"><header><span>tidymodels</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="16" aria-label="R code: live example">library(tidymodels)
 bmd$bmi &lt;- bmd$weight_kg / (bmd$height_cm / 100)^2
 set.seed(1974)
 folds &lt;- vfold_cv(bmd, v = 10)
@@ -60,7 +60,9 @@ knn &lt;- nearest_neighbor(neighbors = tune(), weight_func = &quot;rectangular&q
 
 res &lt;- workflow(rec, knn) |&gt;
   tune_grid(folds, grid = tibble(neighbors = c(1, 5, 10, 15, 20, 30, 50, 80)))
-collect_metrics(res) |&gt; filter(.metric == &quot;rmse&quot;) |&gt; select(neighbors, mean, std_err)</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again. The first run downloads R and the packages, which can take a minute or two.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0"># A tibble: 8 × 3
+collect_metrics(res) |&gt; filter(.metric == &quot;rmse&quot;) |&gt; select(neighbors, mean, std_err)
+
+select_best(res, metric = &quot;rmse&quot;)</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again. The first run downloads R and the packages, which can take a minute or two.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0"># A tibble: 8 × 3
   neighbors  mean std_err
       &lt;dbl&gt; &lt;dbl&gt;   &lt;dbl&gt;
 1         1 0.171 0.0128 
@@ -71,8 +73,6 @@ collect_metrics(res) |&gt; filter(.metric == &quot;rmse&quot;) |&gt; select(neig
 6        30 0.140 0.00957
 7        50 0.144 0.00990
 8        80 0.149 0.00980
-
-select_best(res, metric = "rmse")
 # A tibble: 1 × 2
   neighbors .config        
       &lt;dbl&gt; &lt;chr&gt;          

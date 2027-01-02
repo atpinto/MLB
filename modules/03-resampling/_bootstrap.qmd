@@ -124,6 +124,6 @@ ask("You increase the number of bootstrap samples from 1000 to 100 000. What hap
   c("Only more patients reduce the standard error of the estimate.", "More samples reduce the simulation noise, not the uncertainty from having few patients.",
     "The uncertainty comes from the number of patients."))
 ask_num("About what percentage of the original people are missing from a bootstrap sample, when n is large?", 37, 1,
-  "(1 − 1/n)ⁿ is close to 0.37.")
+  "$(1 - 1/n)^n$ is close to 0.37.")
 ```
 :::::

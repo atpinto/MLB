@@ -248,4 +248,11 @@ local function pandoc_filter(doc)
   return doc
 end
 
-return { { Callout = callout, Tabset = tabset }, { Pandoc = pandoc_filter } }
+-- the boxes of the checklist are drawn: the fonts of some computers don't have the character
+local function checkbox(s)
+  if s.text == "☐" then
+    return pandoc.RawInline("typst", "#box(width: 0.75em, height: 0.75em, stroke: 0.6pt, baseline: 0.08em)")
+  end
+end
+
+return { { Callout = callout, Tabset = tabset }, { Str = checkbox }, { Pandoc = pandoc_filter } }
